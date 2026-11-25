@@ -143,7 +143,7 @@ const Login = () => {
             <div className="text-right text-xs mt-1">
               <Link
                 to="/shop/forgot-password"
-                className="text-orange-700 hover:underline"
+                className="tap inline-block text-orange-700 hover:underline"
               >
                 Forgot password?
               </Link>

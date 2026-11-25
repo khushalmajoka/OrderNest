@@ -37,14 +37,14 @@ const OrderTableHeader = ({
       <tr className="text-left text-gray-700">
         {selectable && (
           <th className="pl-3 pr-1 py-3 w-8">
-            <input
+            <label className="tick-hit-sm"><input
               ref={box}
               type="checkbox"
               checked={allSelected}
               onChange={onToggleAll}
               aria-label="Select all orders on this page"
               className="w-4 h-4 accent-orange-500"
-            />
+            /></label>
           </th>
         )}
         {columns.map((column) =>

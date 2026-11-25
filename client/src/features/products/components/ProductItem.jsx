@@ -13,7 +13,7 @@ const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onCopy, onA
   const more = p.sizes.length - shown.length;
 
   const tick = isAdmin && (
-    <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Tick ${p.name}`} className="w-5 h-5 accent-orange-500 shrink-0" />
+    <label className="tick-hit"><input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Tick ${p.name}`} className="w-5 h-5 accent-orange-500 shrink-0" /></label>
   );
   const details = (
     <div className="min-w-0">

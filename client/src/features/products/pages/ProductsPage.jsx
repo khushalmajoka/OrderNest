@@ -443,13 +443,13 @@ const ProductsPage = () => {
                   {showHeading && (
                     <div className="flex items-center gap-2 mb-2">
                       {isAdmin && g.items.length > 0 && (
-                        <input
+                        <label className="tick-hit"><input
                           type="checkbox"
                           checked={allTicked}
                           onChange={() => toggleGroup(g.items)}
                           aria-label={`Tick all products in ${g.name}`}
                           className="w-5 h-5 accent-orange-500 shrink-0"
-                        />
+                        /></label>
                       )}
                       <button
                         type="button"

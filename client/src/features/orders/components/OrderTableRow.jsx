@@ -147,13 +147,13 @@ const OrderTableRow = ({
       >
         {selectable && (
           <td className="pl-3 pr-1 py-2 align-top w-8 border-l-4 border-l-transparent">
-            <input
+            <label className="tick-hit-sm"><input
               type="checkbox"
               checked={selected}
               onChange={() => onToggleSelect(order._id)}
               aria-label={`Select order ${order.orderId}`}
               className="w-4 h-4 mt-0.5 accent-orange-500"
-            />
+            /></label>
           </td>
         )}
         {rowColumns.map((column, index) => (

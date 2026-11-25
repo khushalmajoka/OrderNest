@@ -139,13 +139,13 @@ const OrderMobileCard = ({
     >
       <div className="flex items-start justify-between gap-3">
         {selectable && (
-          <input
+          <label className="tick-hit"><input
             type="checkbox"
             checked={selected}
             onChange={() => onToggleSelect(order._id)}
             aria-label={`Select order ${order.orderId}`}
             className="w-5 h-5 mt-1 shrink-0 accent-orange-500"
-          />
+          /></label>
         )}
         <div className="min-w-0 flex-1">
           <p className="text-xs text-gray-600">Order ID</p>

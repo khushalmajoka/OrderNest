@@ -151,7 +151,7 @@ const ShopProfileCard = ({ shop, onSaved }) => {
             required
             value={form.category}
             onChange={(e) => set("category", e.target.value)}
-            className={inputClass}
+            className={`${inputClass} min-h-[44px]`}
           >
             <option value="">Select category</option>
             {categories.map((category) => (

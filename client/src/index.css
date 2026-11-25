@@ -71,3 +71,58 @@ input[type="number"] {
 .scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
+
+/* Bigger press area without changing how anything looks.
+   A small button gets an invisible area around it so a finger can hit it
+   (44px on a phone or touch screen, 32px with a mouse). Big buttons are not
+   changed. Used by every button and by anything marked class "tap". */
+:root {
+  --tap: 32px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
+}
+button,
+[role="button"],
+[role="menuitem"],
+[role="tab"],
+.tap {
+  position: relative;
+}
+button::after,
+[role="button"]::after,
+[role="menuitem"]::after,
+[role="tab"]::after,
+.tap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--tap));
+  height: max(100%, var(--tap));
+  transform: translate(-50%, -50%);
+}
+/* A tick box with its words: the whole row can be pressed, and it is tall enough */
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  min-height: var(--tap);
+  align-items: center;
+}
+/* A lone tick box (no words next to it, like the one on an order row) is put
+   in a label of the press size; the negative margin keeps the page as it was */
+.tick-hit,
+.tick-hit-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  width: var(--tap);
+  height: var(--tap);
+  margin: calc((20px - var(--tap)) / 2);
+}
+.tick-hit-sm {
+  margin: calc((16px - var(--tap)) / 2);
+}

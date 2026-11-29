@@ -51,7 +51,9 @@ public class ActivityLog {
         List<Document> changed = changes.stream()
                 .map(c -> new Document("field", c.field()).append("from", cut(c.from(), 200)).append("to", cut(c.to(), 200)))
                 .toList();
-        Document line = new Document("shop", shop)
+        // the id is given here, so two lines of one action keep their order
+        Document line = new Document("_id", new ObjectId())
+                .append("shop", shop)
                 .append("byDeveloper", developer != null)
                 .append("actor", actor)
                 .append("kind", kind)

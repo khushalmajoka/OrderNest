@@ -1,5 +1,5 @@
 // Node and Java on ONE database, as they are while the backend moves: what one
-// server makes (accounts, logins, password fingerprints, emailed codes, shops, staff) must
+// server makes (accounts, logins, password fingerprints, emailed codes, shops, staff, products) must
 // work on the other. Everything is on this computer with a throwaway database.
 //
 //   node compare-tests/cross.js     (build Java first: cd server-java && ./mvnw package)
@@ -142,6 +142,34 @@ const main = async () => {
       for (const server of [node, java]) {
         ok((await call(server, "GET", `/api/shop/${there.data.user._id}`, null, there.data.token)).status === 401, `${label}: the old staff login ended on both`);
       }
+      // products: made on one server, used on the other and by Node's orders
+      const category = await call(from, "POST", "/api/products/categories", { name: "Frames" }, me.token);
+      ok(category.status === 201, `${label}: add a category`, category.status);
+      ok((await call(to, "POST", "/api/products/categories", { name: "frames" }, me.token)).status === 400, `${label}: the other server sees the name is taken`);
+      const product = await call(from, "POST", "/api/products/families", { name: "Frame", category: category.data.category._id, inCatalog: true, sizes: [{ size: { kind: "dimensions", length: 10, breadth: 8 }, price: 250.5 }] }, me.token);
+      ok(product.status === 201, `${label}: add a product`, product.status);
+      const sizeId = product.data.sizes[0]._id;
+      const familyId = product.data.family._id;
+      const seenByOther = await call(to, "GET", "/api/products", null, me.token);
+      ok(seenByOther.data.products?.some((p) => p._id === sizeId && p.price === 250.5 && p.category === category.data.category._id), `${label}: the other server lists it`);
+      const lineOrder = await call(node, "POST", "/api/orders/create", { total: 501, lines: [{ product: sizeId, quantity: 2, unitPrice: 250.5 }] }, me.token);
+      ok(lineOrder.status === 201 && /Frame \(8 x 10 inch\)/.test(lineOrder.data.order.item), `${label}: Node makes an order from the product`, `${lineOrder.status} ${JSON.stringify(lineOrder.data)}`);
+      ok((await call(to, "PUT", `/api/products/${sizeId}`, { price: 300 }, me.token)).status === 200, `${label}: change the price on the other server`);
+
+      const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40, 5)]);
+      const picture = await call(from, "POST", `/api/products/${familyId}/images`, { full: jpg.toString("base64"), thumb: jpg.toString("base64") }, me.token);
+      ok(picture.status === 201, `${label}: add a picture`, picture.status);
+      const on = await call(from, "PUT", "/api/catalog-settings", { enabled: true, showPrices: true }, me.token);
+      ok(on.status === 200 && on.data.token, `${label}: switch the catalog on`, on.status);
+      for (const server of [from, to]) {
+        const page = await call(server, "GET", `/api/catalog/${on.data.token}`);
+        ok(page.data.products?.[0]?.sizes[0].price === 300 && page.data.categories.length === 1, `${label}: the customer page is right on both`, JSON.stringify(page.data).slice(0, 200));
+        const res = await fetch(`${server.base}/api/catalog/${on.data.token}/images/${picture.data.image._id}?size=thumb`);
+        ok(res.status === 200 && res.headers.get("content-type") === "image/jpeg" && Buffer.from(await res.arrayBuffer()).equals(jpg), `${label}: the same picture from both`);
+      }
+      ok((await call(to, "DELETE", `/api/products/images/${picture.data.image._id}`, null, me.token)).status === 200, `${label}: remove the picture on the other server`);
+      ok((await call(to, "DELETE", `/api/products/categories/${category.data.category._id}`, null, me.token)).data?.productsMoved === 1, `${label}: delete the category on the other server`);
+
       const history = (await call(to, "GET", "/api/activity?kind=staff", null, me.token)).data.items.map((i) => i.action);
       ok(["staff.create", "staff.update", "staff.password_requested", "staff.password_approved", "staff.password_changed"].every((a) => history.includes(a)), `${label}: history from both servers reads together`, history.join());
     }

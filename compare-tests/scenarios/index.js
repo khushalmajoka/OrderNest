@@ -8,4 +8,5 @@ module.exports = [
   ...require("./reports"),
   ...require("./accounts"),
   ...require("./shopSeeded"),
+  ...require("./productsSeeded"),
 ];

@@ -162,13 +162,21 @@ const orderLines = {
   ],
 };
 
+// written straight into the database: only the product pages are being compared here
+const oldOrders = (items, extra = () => ({})) => ({
+  db: async (db) => {
+    const shop = await db.collection("shops").findOne({});
+    await db.collection("orders").insertMany(
+      items.map((item, i) => ({ orderId: `old-${i}`, shop: shop._id, item, total: 100 + i, status: "Delivered", createdAt: new Date("2026-01-01"), updatedAt: new Date("2026-01-01"), ...extra(i) }))
+    );
+  },
+});
+
 const fromOrders = {
   name: "products from old orders, tidy sizes, old products",
   steps: [
     ...onboard(),
-    ...["Frame 8x10", "frame 10 x 8", "Frame 8 x 10 inch", "Cake 1kg", "Cake 1 kg", "Mug", "Mug", "Visiting card"].map((item, i) =>
-      post(`old order ${i}`, "/api/orders/create", { item, total: 100 + i }, { as: "admin", status: 201 })
-    ),
+    oldOrders(["Frame 8x10", "frame 10 x 8", "Frame 8 x 10 inch", "Cake 1kg", "Cake 1 kg", "Mug", "Mug", "Visiting card"]),
     get("suggestions", "/api/products/from-orders", { as: "admin" }),
     get("suggestions from one order", "/api/products/from-orders?min=1", { as: "admin" }),
     post("add chosen", "/api/products/from-orders", { items: [{ name: "Frame", size: { kind: "dimensions", length: 8, breadth: 10 }, price: 200 }, { name: "Mug" }, { name: "mug" }] }, { as: "admin", status: 201 }),

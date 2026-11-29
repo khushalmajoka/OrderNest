@@ -9,8 +9,8 @@ import axios from "axios";
 // To try parts in one browser only, open the app once with ?java=reports,auth.
 // ?java=off keeps that browser on Node, ?java=default forgets the choice.
 //
-// axios calls are redirected by themselves. A call made with fetch must wrap
-// its address in backendUrl().
+// axios calls are redirected by themselves. A call made with fetch, or an
+// address given to an <img>, must be wrapped in backendUrl().
 const JAVA = process.env.REACT_APP_JAVA_URL || "";
 const NODE = process.env.REACT_APP_BASE_URL || "";
 
@@ -21,6 +21,8 @@ const PARTS = {
   auth: ["/api/auth"],
   // shop set-up, settings and staff accounts
   shop: ["/api/shop", "/api/staff"],
+  // products, categories, pictures and the customer catalog
+  products: ["/api/products", "/api/catalog", "/api/catalog-settings"],
 };
 
 const KEY = "javaParts";
@@ -55,7 +57,8 @@ export const backendUrl = (url) =>
 // is opened, and keep it awake while the app is being looked at (as the open
 // dashboard already does for Node), so a moved page does not keep anyone
 // waiting. Someone about to log in has no login yet, so the shop's own pages
-// wake it too when login has moved. Customers' pages use no moved part.
+// wake it too when login has moved. A customer's catalog page needs no extra
+// call: opening it is what wakes the server.
 const keepAwake = () => {
   let woken = 0;
   const needed = () =>

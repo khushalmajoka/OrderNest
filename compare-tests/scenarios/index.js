@@ -7,4 +7,5 @@ module.exports = [
   ...require("./extra"),
   ...require("./reports"),
   ...require("./accounts"),
+  ...require("./shopSeeded"),
 ];

@@ -19,6 +19,8 @@ const PARTS = {
   reports: ["/api/activity", "/api/usage", "/api/developer"],
   // sign-up, login, passwords and email codes
   auth: ["/api/auth"],
+  // shop set-up, settings and staff accounts
+  shop: ["/api/shop", "/api/staff"],
 };
 
 const KEY = "javaParts";

@@ -103,7 +103,7 @@ public class AccountService {
         Document saved = user.get("permissions") instanceof Document d ? d : new Document();
         Map<String, Boolean> all = new LinkedHashMap<>();
         for (Permission p : Permission.values()) {
-            all.put(p.key(), Boolean.TRUE.equals(saved.get(p.key())));
+            all.put(p.key(), Permission.isOn(saved.get(p.key())));
         }
         return all;
     }

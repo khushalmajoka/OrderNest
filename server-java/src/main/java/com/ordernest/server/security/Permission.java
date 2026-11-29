@@ -15,6 +15,17 @@ public enum Permission {
         this.key = key;
     }
 
+    /** A saved on/off value, read the way the Node server reads one (older records may not hold true or false). */
+    public static boolean isOn(Object saved) {
+        return switch (saved) {
+            case null -> false;
+            case Boolean yes -> yes;
+            case Number number -> number.doubleValue() == 1;
+            case String text -> text.equals("true") || text.equals("1") || text.equals("yes");
+            default -> false;
+        };
+    }
+
     /** The name saved in the database. */
     public String key() {
         return key;

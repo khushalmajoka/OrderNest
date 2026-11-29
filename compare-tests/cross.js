@@ -1,5 +1,5 @@
 // Node and Java on ONE database, as they are while the backend moves: what one
-// server makes (accounts, logins, password fingerprints, emailed codes) must
+// server makes (accounts, logins, password fingerprints, emailed codes, shops, staff) must
 // work on the other. Everything is on this computer with a throwaway database.
 //
 //   node compare-tests/cross.js     (build Java first: cd server-java && ./mvnw package)
@@ -101,6 +101,50 @@ const main = async () => {
     // both made accounts of the same shape
     const shapes = (await db.collection("users").find().toArray()).map((u) => Object.keys(u).sort().join());
     ok(shapes.length === 2 && shapes[0] === shapes[1], "accounts made by Node and by Java have the same fields", JSON.stringify(shapes));
+    // ---------- shop and staff: made on one server, used on the other (orders are still Node's) ----------
+    await db.collection("users").deleteMany({});
+    const owner = async (server, email) => {
+      const before = mail.box.a.length;
+      await call(server, "POST", "/api/auth/register", { name: "Asha", email, password: "pass-word-1" });
+      await call(server, "POST", "/api/auth/verify-email", { email, code: await lastCode(before) });
+      return (await login(server, email, "pass-word-1")).data;
+    };
+    for (const [from, to, label] of [[java, node, "Java shop on Node"], [node, java, "Node shop on Java"]]) {
+      const tag = from === java ? "java" : "node";
+      const me = await owner(from, `shop.${tag}@example.test`);
+      const made = await call(from, "POST", "/api/shop/setup", { name: "Asha Prints", phone: "9876543210", category: "Printing" }, me.token);
+      ok(made.status === 201, `${label}: set up`, made.status);
+      const seen = await call(to, "GET", `/api/shop/${me.user._id}`, null, me.token);
+      ok(seen.status === 200 && seen.data.shop._id === made.data.shop._id, `${label}: the other server finds it`, seen.status);
+      const order = await call(node, "POST", "/api/orders/create", { customerName: "Sunil", phone: "9876501234", item: "Frame", total: 100 }, me.token);
+      ok(order.status === 201, `${label}: Node takes an order for it`, order.status);
+      ok((await call(to, "PUT", "/api/shop/settings/needs-review", { enabled: true, days: 9 }, me.token)).status === 200, `${label}: change a setting`);
+      const after = (await call(from, "GET", `/api/shop/${me.user._id}`, null, me.token)).data.shop;
+      ok(after.needsReview.days === 9 && after.totalOrderCount === 1, `${label}: setting and order count both kept`, JSON.stringify(after));
+
+      const staff = await call(from, "POST", "/api/staff", { name: "Ravi", username: `ravi.${tag}`, password: LONG.slice(0, 40), permissions: { createOrders: true } }, me.token);
+      ok(staff.status === 201, `${label}: add staff`, staff.status);
+      const there = await login(to, `ravi.${tag}`, LONG.slice(0, 40));
+      ok(there.status === 200, `${label}: staff log in on the other server`, there.status);
+      const byStaff = await call(node, "POST", "/api/orders/create", { customerName: "Neha", phone: "9876501235", item: "Banner", total: 50 }, there.data.token);
+      ok(byStaff.status === 201, `${label}: staff make an order on Node`, `${byStaff.status} ${JSON.stringify(byStaff.data)}`);
+
+      const id = staff.data.staff._id;
+      const path = `/api/staff/${id}`;
+      ok((await call(to, "PUT", path, { permissions: {} }, me.token)).status === 200, `${label}: take a power away on the other server`);
+      ok((await call(node, "POST", "/api/orders/create", { customerName: "Neha", phone: "9876501235", item: "Banner", total: 50 }, there.data.token)).status === 403, `${label}: Node refuses at once`);
+
+      ok((await call(from, "POST", "/api/staff/me/password-request", {}, there.data.token)).status === 200, `${label}: staff ask`);
+      ok((await call(to, "POST", `${path}/password-request/approve`, {}, me.token)).status === 200, `${label}: admin approves on the other server`);
+      await env.sleep(1100);
+      ok((await call(from, "POST", "/api/staff/me/password", { currentPassword: LONG.slice(0, 40), newPassword: "staff-new-pass" }, there.data.token)).status === 200, `${label}: staff change it`);
+      ok((await login(to, `ravi.${tag}`, "staff-new-pass")).status === 200, `${label}: the new staff password works on both`);
+      for (const server of [node, java]) {
+        ok((await call(server, "GET", `/api/shop/${there.data.user._id}`, null, there.data.token)).status === 401, `${label}: the old staff login ended on both`);
+      }
+      const history = (await call(to, "GET", "/api/activity?kind=staff", null, me.token)).data.items.map((i) => i.action);
+      ok(["staff.create", "staff.update", "staff.password_requested", "staff.password_approved", "staff.password_changed"].every((a) => history.includes(a)), `${label}: history from both servers reads together`, history.join());
+    }
   } finally {
     servers.forEach((s) => s.child.kill());
     mail?.server.close();

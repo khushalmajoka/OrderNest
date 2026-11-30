@@ -9,6 +9,7 @@ import { Toaster } from "react-hot-toast";
 import LoadingScreen from "./common/components/LoadingScreen";
 import ErrorBoundary from "./common/components/ErrorBoundary";
 import PageTitle from "./common/components/PageTitle";
+import DevStrip from "./common/components/DevStrip";
 import { pages } from "./common/utils/pages";
 
 const {
@@ -20,6 +21,7 @@ function App() {
   return (
     <Router>
       <PageTitle />
+      <DevStrip />
       <Toaster position="bottom-right" />
       <ErrorBoundary>
         <Suspense fallback={<LoadingScreen message="Just a moment" />}>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { IS_DEV_COPY } from "./DevStrip";
 
 // The name of each page in the browser tab (and what a screen reader says when
 // a page opens). A page not listed here (like the developer page) is just "OrderNest".
@@ -23,7 +24,8 @@ const PageTitle = () => {
   useEffect(() => {
     // the catalog page puts the shop's name in once it has it
     const name = pathname.startsWith("/c/") ? "Catalog" : TITLES[pathname.replace(/\/+$/, "") || "/"];
-    document.title = name ? `${name} - OrderNest` : "OrderNest";
+    const title = name ? `${name} - OrderNest` : "OrderNest";
+    document.title = IS_DEV_COPY ? `DEV - ${title}` : title;
   }, [pathname]);
   return null;
 };

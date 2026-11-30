@@ -5,13 +5,12 @@ import LoadingScreen from "../../../common/components/LoadingScreen";
 import { getShopLogo } from "../../../common/utils/utils";
 import { whatsappLink, whatsappNumber } from "../../../common/utils/whatsapp";
 import { sortSizes } from "../../products/utils/productOptions";
-import { backendUrl } from "../../../common/utils/javaBackend";
 
 // The customer catalog (no login). It only ever gets what the server sends for
 // this secret link: shop name, logo, phone and the products ticked for it.
 // Plain fetch on purpose: nothing about any shop login is sent.
 const API = process.env.REACT_APP_BASE_URL;
-const imageUrl = (token, id, size) => backendUrl(`${API}/api/catalog/${token}/images/${id}?size=${size}`);
+const imageUrl = (token, id, size) => `${API}/api/catalog/${token}/images/${id}?size=${size}`;
 
 const priceText = (s) =>
   s.price === undefined ? "" : `₹${Number(s.price).toLocaleString("en-IN")}${s.priceUnit && s.priceUnit !== "piece" ? ` per ${s.priceUnit}` : ""}`;
@@ -172,7 +171,7 @@ const CatalogPage = () => {
     setProblem(null);
     setSlow(false);
     const timer = setTimeout(() => alive && setSlow(true), 5000);
-    fetch(backendUrl(`${API}/api/catalog/${encodeURIComponent(token)}`))
+    fetch(`${API}/api/catalog/${encodeURIComponent(token)}`)
       .then(async (res) => {
         if (res.status === 404) return alive && setProblem("gone");
         if (!res.ok) throw new Error("failed");

@@ -3,49 +3,85 @@
 Order management and tracking for small shops. The shop owner (admin) and staff
 manage orders; customers track an order with the Order ID and their phone number.
 
-- **client/**: React app (Create React App, Tailwind). Deployed on Vercel.
-- **server/**: Express + MongoDB API. Deployed on Render.
-
-Both deploy automatically from the `master` branch on GitHub.
+| Folder | What it is |
+|---|---|
+| `client/` | The web app: React, Tailwind. Deployed on Vercel |
+| `server-java/` | **The API in use:** Java 21, Spring Boot 4, MongoDB. Docker image, deployed on Render |
+| `server/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
+| `compare-tests/` | Sends the same requests to both servers and compares answers and database changes |
 
 ## What it does
 
-- Orders: create, edit, delete, Excel upload and export, search, filters, sorting, paging
-- Status colours and table columns chosen by the admin (Settings)
-- Delivery slip (PDF / print) with settings for what is printed
-- Roles: admin and staff (staff log in with a username; the admin decides what they may do)
-- Admin tools: Staff page, Activity history, change password, change email, forgot password by emailed code
-- Public order tracking page for customers
+- Orders: create (pick products or just type), edit in place, bulk status change, delete,
+  Excel upload and export, search, filters, sorting, paging
+- Products with sizes, prices, categories and pictures; a public catalog behind a secret link
+- Roles: admin and staff (the admin decides what each staff member may do)
+- Delivery slip, share picture, ready-made WhatsApp messages
+- Activity history, needs-review list, tools to close old orders and clean up names
+- Sign-up with an emailed code, forgot password, change password and email
+- Public order tracking for customers
 
 ## Run it on your computer
 
+You need Java 21, Node 22 or newer, and a MongoDB on your computer (for example
+`docker run -d -p 27017:27017 mongo:8.0`). Never point it at a live database.
+
 1. Install: `npm run install:all`
-2. Copy `server/.env.example` to `server/.env` and fill it in (database address,
-   a long random `JWT_SECRET`). Use a **test** database, not the live one.
-3. Create `client/.env` with `REACT_APP_BASE_URL=http://localhost:5000`
-4. Start both: `npm start`
+2. Create `client/.env` with `REACT_APP_BASE_URL=http://localhost:8080`
+3. Start both:
 
-For local work without email set up, add `REQUIRE_EMAIL_VERIFICATION=false` to
-`server/.env`, so new accounts do not need an emailed code.
+```bash
+JWT_SECRET=any-long-local-secret REQUIRE_EMAIL_VERIFICATION=false npm start
+```
 
-## Settings on the server (Render)
+The server uses `mongodb://localhost:27017/ordernest-test` unless `MONGO_URI` says otherwise.
+`REQUIRE_EMAIL_VERIFICATION=false` lets new accounts work without an emailed code.
 
-See `server/.env.example`. The important ones:
+## Server settings (environment variables)
 
 | Name | What it is |
 |---|---|
-| `MONGO_URI` | database address |
+| `MONGO_URI` | database address, including the database name |
 | `JWT_SECRET` | secret used for logins |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | the email account that sends codes (for Gmail, `SMTP_PASS` is an App password) |
-| `CORS_ORIGINS` | optional: your website's address (e.g. `https://your-app.vercel.app`, several allowed, comma separated). Only those websites may call the API from a browser. Leave it out to allow every website |
+| `CORS_ORIGINS` | the website address(es) allowed to call the API, comma separated. Not set = any |
+| `BREVO_API_KEY`, `MAIL_FROM` | sends the emailed codes through Brevo (works on Render's free plan) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | another way to send mail, where mail ports are open |
+| `DEVELOPER_EMAILS` | accounts that may open the developer page and work inside a shop |
+| `APP_TIMEZONE` | the shop's time zone for "today" and order numbers (default `Asia/Kolkata`) |
 
-Without the `SMTP_*` settings no emails are sent: sign-up, forgot password and
-change email show that email is not set up.
+The website needs one setting: `REACT_APP_BASE_URL`, the server's address.
+`REACT_APP_ENV_NAME=dev` shows a "DEV - test copy" strip.
+
+The server never creates or changes database indexes.
+
+## Live and dev
+
+| | Branch | Website | Server | Database |
+|---|---|---|---|---|
+| Live | `master` | Vercel | Render | its own |
+| Dev (testing) | `dev` | a second Vercel project | a second Render service | its own, a copy with made-up customer details |
+
+Both deploy by themselves when their branch is pushed. A change goes: small branch,
+then `dev`, then tried by hand, then `master`.
+
+## Tests
+
+```bash
+cd server-java && ./mvnw verify          # Java tests (needs Docker)
+node compare-tests/run.js --b java       # Java against Node, every endpoint (needs Docker)
+node compare-tests/cross.js              # both servers on one database
+```
+
+GitHub runs these on every push that touches a server.
+
+The API is described in [server-java/openapi.yaml](server-java/openapi.yaml).
 
 ## Good to know
 
 - Order IDs look like `ORD-20261112-5-3` (date, shop running number, day number)
-  and are unique per shop.
+  and are unique per shop, also when many are made at the same moment.
 - Every request is checked on the server for the person's role and powers, so
   hiding a button on screen is never the only protection.
 - Activity lines are kept for 6 months and then removed automatically.
+- The free server plan sleeps after 15 quiet minutes. The app wakes it when the
+  login page opens.

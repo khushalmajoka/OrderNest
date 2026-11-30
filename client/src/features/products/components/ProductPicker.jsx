@@ -10,15 +10,17 @@ const inputClass =
   "w-full border border-gray-300 rounded px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-400";
 
 // "Choose from your products": search the shop's product list and pick one.
-// Every new order takes its products from here.
 //   selected: the picked product ({ _id, name, sizeLabel, price, priceUnit }) or null
 //   onPick(product) / onClear()
 //   showPrice: false for people who may not see prices
 //   canCreate: the person may add products ("Manage products"): when nothing
 //     matches, "Add ... as a new product" is offered; canSetPrice: may type its price
+//   onType(text): given when plain text is allowed instead of a listed product
+//     (Create order). The box is then always there, whatever the list does.
+//   useTyped: the typed text will become the order's product (nothing picked yet)
 // While the list is loading, if it cannot be loaded, or if the shop has no
 // products and the person cannot add one, a line says so (never an empty space).
-const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate = false, canSetPrice = false, label = "Search your products" }) => {
+const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate = false, canSetPrice = false, label = "Search your products", onType, useTyped = false }) => {
   const [products, setProducts] = useState(null); // null = loading
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -56,6 +58,16 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
   }, [products, query]);
 
 
+  const tryAgain = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+
+  const type = (text) => {
+    setQuery(text);
+    onType?.(text);
+  };
+
   const createProduct = async () => {
     const name = adding.name.trim();
     if (!name) return toast.error("Please type the product name.");
@@ -70,7 +82,7 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
       setProducts((list) => [...(list || []), created]);
       setAdding(null);
       setOpen(false);
-      setQuery("");
+      type("");
       toast.success("Product added to your list.");
       onPick(created);
     } catch (err) {
@@ -79,16 +91,13 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
     }
   };
 
-  if (!selected && failed) {
+  if (!selected && failed && !onType) {
     return (
       <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 space-y-2">
         <p>Your products could not be loaded. Check the internet and try again.</p>
         <button
           type="button"
-          onClick={() => {
-            setFailed(false);
-            setAttempt((n) => n + 1);
-          }}
+          onClick={tryAgain}
           className="px-4 py-2 min-h-[44px] rounded border border-red-300 bg-white font-medium"
         >
           Try again
@@ -96,14 +105,14 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
       </div>
     );
   }
-  if (!selected && !products) {
+  if (!selected && !products && !onType) {
     return (
       <p role="status" className="rounded border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600">
         Loading your products...
       </p>
     );
   }
-  if (!selected && products.length === 0 && !canCreate) {
+  if (!selected && products?.length === 0 && !canCreate && !onType) {
     return (
       <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         Your shop has no products yet. Ask the admin to add them on the Products page.
@@ -131,21 +140,48 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
     );
   }
 
+  const typedText = query.trim();
+  // when the typed text will be used, the list shows only if it has something to
+  // offer: matching products, or "add it as a new product" (the line above says the rest)
+  const showList = open && (!onType || matches.length > 0 || (typedText && (canCreate || !useTyped)));
+
   return (
     <div>
       <input
         type="search"
         aria-label="Search your products"
-        placeholder={label === "Search your products" ? "Search your products..." : `${label}: search...`}
+        placeholder={onType && useTyped ? "Type the product name..." : label === "Search your products" ? "Search your products..." : `${label}: search...`}
         value={query}
+        maxLength={onType ? 200 : undefined}
         onChange={(e) => {
-          setQuery(e.target.value);
+          type(e.target.value);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          // Enter here only closes the list: it must not save the order by surprise
+          if (onType && e.key === "Enter") {
+            e.preventDefault();
+            setOpen(false);
+          }
+        }}
         className={inputClass}
       />
-      {open && (
+      {useTyped && typedText && (
+        <p role="status" className="mt-1 text-xs text-gray-600">
+          {matches.length > 0 ? "Pick from the list, or tap Create to use" : "Not in your products. Tap Create to use"} <b className="break-all">{typedText}</b> as it is.
+        </p>
+      )}
+      {onType && !failed && !products && <p role="status" className="mt-1 text-xs text-gray-600">Loading your products...</p>}
+      {onType && failed && (
+        <div role="alert" className="mt-1 flex items-center justify-between gap-2 text-xs text-red-800">
+          <p>Your products could not be loaded. You can still type the product name.</p>
+          <button type="button" onClick={tryAgain} className="shrink-0 px-3 py-2 min-h-[44px] rounded border border-red-300 bg-white font-medium">
+            Try again
+          </button>
+        </div>
+      )}
+      {showList && (
         <ul role="listbox" aria-label="Your products" className="mt-1 max-h-64 overflow-y-auto rounded border border-gray-200 bg-white divide-y divide-gray-100">
           {matches.length === 0 ? (
             <li className="px-3 py-2 text-sm text-gray-500 space-y-2">
@@ -164,7 +200,7 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
             matches.map((g) => {
               const pick = (p) => {
                 setOpen(false);
-                setQuery("");
+                type("");
                 setExpanded(null);
                 onPick(p);
               };

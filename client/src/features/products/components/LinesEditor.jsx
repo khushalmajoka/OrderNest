@@ -8,7 +8,8 @@ import { priceText, productLabel, quantityUnit } from "../utils/productOptions";
 //   onChange(lines)
 //   showPrice: false for people who may not see prices
 //   canCreate / canSetPrice: may add a brand new product when nothing matches
-const LinesEditor = ({ lines, onChange, showPrice = true, canCreate = false, canSetPrice = false }) => {
+//   onType(text): plain text may be used instead of a listed product (Create order)
+const LinesEditor = ({ lines, onChange, showPrice = true, canCreate = false, canSetPrice = false, onType }) => {
   const setQuantity = (index, quantity) =>
     onChange(lines.map((l, i) => (i === index ? { ...l, quantity } : l)));
   const setNote = (index, note) =>
@@ -102,6 +103,8 @@ const LinesEditor = ({ lines, onChange, showPrice = true, canCreate = false, can
         canCreate={canCreate}
         canSetPrice={canSetPrice}
         label={lines.length ? "Add another product" : "Choose from your products"}
+        onType={onType}
+        useTyped={Boolean(onType) && !lines.length}
       />
     </div>
   );

@@ -33,6 +33,9 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
   const [loading, setLoading] = useState(false);
   // The products picked from the shop's list (optional): [{ product, quantity }]
   const [lines, setLines] = useState([]);
+  // What is typed in the product box. With no product picked, this text is the
+  // order's product (a shop need not keep a product list to take orders)
+  const [typed, setTyped] = useState("");
   // The total we filled in ourselves (sum of price x quantity). It follows the
   // products only until the person types their own total.
   const autoTotal = useRef("");
@@ -46,7 +49,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
   };
 
   // Anything typed yet? Then tapping outside or Escape will not close the window
-  const dirty = JSON.stringify(formData) !== JSON.stringify(initial) || lines.length > 0;
+  const dirty = JSON.stringify(formData) !== JSON.stringify(initial) || lines.length > 0 || typed.trim() !== "";
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -85,7 +88,9 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
     // The name may be empty, but not a placeholder like "N" or "NA"
     const badName = nameProblem(formData.customerName);
     if (badName) return toast.error(badName);
-    if (!lines.length) return toast.error("Please choose at least one product from your products.");
+    if (!lines.length && !typed.trim()) return toast.error("Please type the product name, or choose it from your products.");
+    // typed in the "add another" box but not picked: say so, never drop it silently
+    if (lines.length && typed.trim()) return toast.error(`"${typed.trim()}" is not added yet. Pick it from the list, or clear that box.`);
     if (lines.some((l) => !(Number(l.quantity) > 0))) return toast.error("Please enter the quantity (more than 0) for each product.");
 
     setLoading(true);
@@ -97,6 +102,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
         `${process.env.REACT_APP_BASE_URL}/api/orders/create`,
         {
           ...formData,
+          item: lines.length ? formData.item : typed.trim(),
           ...(lines.length
             ? {
                 lines: lines.map((l) => ({
@@ -133,10 +139,11 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
       onClose={onClose}
       onSubmit={handleSubmit}
     >
-      <p className="text-sm font-medium text-gray-800">Products <span className="font-normal text-gray-500">(choose from your products)</span></p>
+      <p className="text-sm font-medium text-gray-800">Product <span className="font-normal text-gray-500">(choose from your products, or just type it)</span></p>
       <LinesEditor
         lines={lines}
         onChange={changeLines}
+        onType={setTyped}
         showPrice={canSeePrices}
         canCreate={canManageProducts}
         canSetPrice={canManageProducts && canSeePrices}

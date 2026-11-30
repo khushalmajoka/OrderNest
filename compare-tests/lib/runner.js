@@ -39,6 +39,21 @@ const send = async (side, step) => {
   return { res, buffer };
 };
 
+// One action can write two history lines at almost the same moment, and then
+// even Node does not always list them in the same order. Lines made within
+// 50 ms of each other are put in one fixed order before comparing.
+const settleHistory = (body) => {
+  const items = body?.items;
+  if (!Array.isArray(items) || !items.every((i) => i?.actor && i.action && i.createdAt)) return body;
+  const text = (i) => `${i.action} ${i.summary}`;
+  const settled = [];
+  for (let from = 0, to = 1; from < items.length; from = to, to += 1) {
+    while (to < items.length && Math.abs(Date.parse(items[to - 1].createdAt) - Date.parse(items[to].createdAt)) <= 50) to += 1;
+    settled.push(...items.slice(from, to).sort((a, b) => text(a).localeCompare(text(b))));
+  }
+  return { ...body, items: settled };
+};
+
 const describe = (side, { res, buffer }) => {
   const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   const headers = {};
@@ -50,7 +65,7 @@ const describe = (side, { res, buffer }) => {
   let json;
   if (type === "application/json") {
     json = JSON.parse(buffer.toString());
-    out.body = normalizeJson(parseKeepingNumbers(buffer.toString()), side.label);
+    out.body = normalizeJson(settleHistory(parseKeepingNumbers(buffer.toString())), side.label);
   } else if (type.startsWith("image/")) {
     out.body = `picture ${buffer.length} bytes ${crypto.createHash("sha1").update(buffer).digest("hex").slice(0, 10)}`;
   } else {
@@ -130,4 +145,4 @@ const runStep = async (step, sides, report) => {
   if (diff.length) report.diffs.push({ step: step.name, diff });
 };
 
-module.exports = { runStep, differences, value, normalizeBson };
+module.exports = { runStep, differences, value, normalizeBson, settleHistory };

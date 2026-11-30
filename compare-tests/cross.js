@@ -1,5 +1,5 @@
 // Node and Java on ONE database, as they are while the backend moves: what one
-// server makes (accounts, logins, password fingerprints, emailed codes, shops, staff, products) must
+// server makes (accounts, logins, password fingerprints, emailed codes, shops, staff, products, orders) must
 // work on the other. Everything is on this computer with a throwaway database.
 //
 //   node compare-tests/cross.js     (build Java first: cd server-java && ./mvnw package)
@@ -101,7 +101,7 @@ const main = async () => {
     // both made accounts of the same shape
     const shapes = (await db.collection("users").find().toArray()).map((u) => Object.keys(u).sort().join());
     ok(shapes.length === 2 && shapes[0] === shapes[1], "accounts made by Node and by Java have the same fields", JSON.stringify(shapes));
-    // ---------- shop and staff: made on one server, used on the other (orders are still Node's) ----------
+    // ---------- shop and staff: made on one server, used on the other (orders too) ----------
     await db.collection("users").deleteMany({});
     const owner = async (server, email) => {
       const before = mail.box.a.length;
@@ -121,6 +121,44 @@ const main = async () => {
       ok((await call(to, "PUT", "/api/shop/settings/needs-review", { enabled: true, days: 9 }, me.token)).status === 200, `${label}: change a setting`);
       const after = (await call(from, "GET", `/api/shop/${me.user._id}`, null, me.token)).data.shop;
       ok(after.needsReview.days === 9 && after.totalOrderCount === 1, `${label}: setting and order count both kept`, JSON.stringify(after));
+
+      // orders: made on one server, read and changed on the other
+      const mine = `/api/orders/shop/${made.data.shop._id}`;
+      const body = (n) => ({ customerName: "Sunil", phone: "9876501234", item: `Frame ${n}`, total: 100 + n, advance: 10, expectedDeliveryDate: "2026-01-15", orderExecutive: "Ravi" });
+      const first = await call(from, "POST", "/api/orders/create", body(1), me.token);
+      ok(first.status === 201, `${label}: make an order`, first.status);
+      // many at the same moment on BOTH servers: no number twice, none skipped
+      const together = await Promise.all(Array.from({ length: 60 }, (_, i) => call(i % 2 ? java : node, "POST", "/api/orders/create", body(i), me.token)));
+      ok(together.every((r) => r.status === 201), `${label}: 60 orders at once on both servers`, together.map((r) => r.status).join());
+      const uploads = await Promise.all([node, java, node, java].map((server) => call(server, "POST", "/api/orders/bulk-upload", { orders: Array(25).fill({ item: "up" }) }, me.token)));
+      ok(uploads.every((r) => r.status === 201), `${label}: 4 uploads at once on both servers`, uploads.map((r) => r.status).join());
+      const stored = await db.collection("orders").find({ shop: new (env.need("mongodb").ObjectId)(made.data.shop._id) }).toArray();
+      const numbers = stored.map((o) => Number(o.orderId.split("-")[2])).sort((a, b) => a - b);
+      ok(stored.length === numbers.length && new Set(numbers).size === numbers.length, `${label}: every order number is different`);
+      ok(numbers.length === 162 && numbers[0] === 1 && numbers.at(-1) === 162, `${label}: no number skipped`, `${numbers.length} ${numbers[0]} ${numbers.at(-1)}`);
+
+      const orderId = first.data.order._id;
+      const same = async (path, what) => {
+        const [a, b] = [await call(node, "GET", path, null, me.token), await call(java, "GET", path, null, me.token)];
+        // the order of the fields inside a record does not matter
+        const text = (data) => JSON.stringify(data, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+        const [x, y] = [text(a.data), text(b.data)];
+        const at = [...x].findIndex((c, i) => c !== y[i]);
+        ok(a.status === 200 && x === y, `${label}: both servers give the same ${what}`, `${a.status} ${b.status} node: ${x.slice(at - 100, at + 100)} java: ${y.slice(at - 100, at + 100)}`);
+        return a.data;
+      };
+      ok((await call(to, "PUT", `/api/orders/${orderId}`, { ...body(1), status: "Dispatched" }, me.token)).status === 200, `${label}: edit it on the other server`);
+      for (const [path, what] of [["?limit=200&sortBy=orderId&sortDir=asc", "list"], ["/summary", "numbers"], ["/changes", "change mark"], ["/executives", "names"], ["/export?sortBy=total", "Excel rows"], ["/name-check", "name check"], ["/close-check?basis=delivery&before=2026-02-01&statuses=Dispatched,Order%20Received", "old order check"]]) {
+        await same(mine + path, what);
+      }
+      await same("/api/orders/review", "review list");
+      for (const server of [node, java]) {
+        const found = await call(server, "POST", "/api/orders/track", { orderId: first.data.order.orderId.toLowerCase(), phone: "+91 98765 01234" });
+        ok(found.data.orders?.[0]?.status === "Dispatched", `${label}: the customer can track it on both`, JSON.stringify(found.data));
+      }
+      ok((await call(to, "POST", "/api/orders/bulk-status", { ids: [orderId], status: "Delivered" }, me.token)).data?.changed === 1, `${label}: change the status on the other server`);
+      ok((await call(to, "DELETE", `/api/orders/${orderId}`, null, me.token)).status === 200, `${label}: delete it on the other server`);
+      ok((await call(from, "DELETE", `/api/orders/${orderId}`, null, me.token)).status === 404, `${label}: gone on both`);
 
       const staff = await call(from, "POST", "/api/staff", { name: "Ravi", username: `ravi.${tag}`, password: LONG.slice(0, 40), permissions: { createOrders: true } }, me.token);
       ok(staff.status === 201, `${label}: add staff`, staff.status);

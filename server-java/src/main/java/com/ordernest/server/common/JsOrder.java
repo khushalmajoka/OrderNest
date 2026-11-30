@@ -47,6 +47,10 @@ public final class JsOrder {
         if (c >= '0' && c <= '9') {
             return 1000 + c - '0';
         }
+        // Hindi letters, vowel signs and the halant sort in their Unicode order, after English letters
+        if (c >= 0x0900 && c <= 0x097F) {
+            return 200_000 + c;
+        }
         return Character.isLetter(c) ? 100_000 + Character.toLowerCase(c) : 2000 + c;
     }
 }

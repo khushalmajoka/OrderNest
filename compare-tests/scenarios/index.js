@@ -9,4 +9,5 @@ module.exports = [
   ...require("./accounts"),
   ...require("./shopSeeded"),
   ...require("./productsSeeded"),
+  ...require("./ordersSeeded"),
 ];

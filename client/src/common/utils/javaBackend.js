@@ -23,6 +23,8 @@ const PARTS = {
   shop: ["/api/shop", "/api/staff"],
   // products, categories, pictures and the customer catalog
   products: ["/api/products", "/api/catalog", "/api/catalog-settings"],
+  // orders, the dashboard numbers, Excel and customer tracking
+  orders: ["/api/orders"],
 };
 
 const KEY = "javaParts";

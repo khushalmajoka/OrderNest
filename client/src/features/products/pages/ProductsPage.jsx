@@ -14,6 +14,7 @@ import ProductFormModal from "../components/ProductFormModal";
 import BuildFromOrdersDialog from "../components/BuildFromOrdersDialog";
 import TidySizesDialog from "../components/TidySizesDialog";
 import CategoriesDialog from "../components/CategoriesDialog";
+import { categoriesOf, orderCategories, withSubCategories } from "../utils/categoryTree";
 import ProductItem from "../components/ProductItem";
 import { sortSizes } from "../utils/productOptions";
 import PictureViewer from "../components/PictureViewer";
@@ -129,26 +130,42 @@ const ProductsPage = () => {
     }
   };
 
+  const ordered = useMemo(() => orderCategories(categories), [categories]);
+
+  // how many products are in each category (a product in two categories counts in both);
+  // "in:id" is a top-level category with everything inside it
   const counts = useMemo(() => {
     const c = { none: 0 };
-    const known = new Set(categories.map((x) => x._id));
+    const known = new Set(ordered.map((x) => x._id));
     (products || []).forEach((p) => {
-      const key = p.category && known.has(p.category) ? p.category : "none";
-      c[key] = (c[key] || 0) + 1;
+      const mine = categoriesOf(p).filter((id) => known.has(id));
+      if (!mine.length) c.none += 1;
+      mine.forEach((id) => {
+        c[id] = (c[id] || 0) + 1;
+      });
     });
+    ordered
+      .filter((x) => x.depth === 0)
+      .forEach((top) => {
+        const ids = withSubCategories(ordered, top._id);
+        c[`in:${top._id}`] = (products || []).filter((p) => categoriesOf(p).some((id) => ids.has(id))).length;
+      });
     return c;
-  }, [products, categories]);
+  }, [products, ordered]);
 
-  // the groups shown: each category, then Uncategorized (empty groups only when nothing is searched)
+  // the groups shown: each category (a sub-category right after its category), then Uncategorized
+  // (empty groups only when nothing is searched). A product shows in each of its categories.
   const groups = useMemo(() => {
     if (!products) return [];
-    const known = new Set(categories.map((x) => x._id));
+    const known = new Set(ordered.map((x) => x._id));
     const all = [
-      ...categories.map((c) => ({ id: c._id, name: c.name, items: products.filter((p) => p.category === c._id) })),
-      { id: "none", name: "Uncategorized", items: products.filter((p) => !p.category || !known.has(p.category)) },
+      ...ordered.map((c) => ({ id: c._id, parent: c.parent, name: c.label, items: products.filter((p) => categoriesOf(p).includes(c._id)) })),
+      { id: "none", name: "Uncategorized", items: products.filter((p) => !categoriesOf(p).some((id) => known.has(id))) },
     ];
-    return all.filter((g) => (filterCat === "all" || filterCat === g.id) && (g.items.length > 0 || (!search && isAdmin && g.id !== "none")));
-  }, [products, categories, filterCat, search, isAdmin]);
+    return all.filter(
+      (g) => (filterCat === "all" || filterCat === g.id || filterCat === g.parent) && (g.items.length > 0 || (!search && isAdmin && g.id !== "none"))
+    );
+  }, [products, ordered, filterCat, search, isAdmin]);
 
   const toggleSelect = (id) =>
     setSelected((old) => {
@@ -170,16 +187,17 @@ const ProductsPage = () => {
       return next;
     });
 
-  const moveSelected = async () => {
+  // mode "replace": the products are in that category only; "add": it is added to the ones they have
+  const moveSelected = async (mode = "replace") => {
     if (!selected.size || moving) return;
     setMoving(true);
     try {
       const res = await axios.post(
         `${process.env.REACT_APP_BASE_URL}/api/products/move`,
-        { ids: [...selected], category: moveTo === "none" ? null : moveTo },
+        { ids: [...selected], category: moveTo === "none" ? null : moveTo, ...(mode === "add" ? { mode } : {}) },
         { headers: headers() }
       );
-      toast.success(`Moved ${res.data.moved} ${res.data.moved === 1 ? "product" : "products"}.`);
+      toast.success(`${mode === "add" ? "Added" : "Moved"} ${res.data.moved} ${res.data.moved === 1 ? "product" : "products"}.`);
       setSelected(new Set());
       setMoveTo("");
       await load();
@@ -317,7 +335,7 @@ const ProductsPage = () => {
           <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2 mb-4">
             {[
               { id: "all", name: "All", n: products.length },
-              ...categories.map((c) => ({ id: c._id, name: c.name, n: counts[c._id] || 0 })),
+              ...ordered.map((c) => ({ id: c._id, name: c.label, n: (c.depth === 0 ? counts[`in:${c._id}`] : counts[c._id]) || 0 })),
               { id: "none", name: "Uncategorized", n: counts.none },
             ].map((chip) => (
               <button
@@ -439,18 +457,28 @@ const ProductsPage = () => {
               className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"
             >
               <option value="">Move to...</option>
-              {categories.map((c) => (
-                <option key={c._id} value={c._id}>{c.name}</option>
+              {ordered.map((c) => (
+                <option key={c._id} value={c._id}>{c.label}</option>
               ))}
               <option value="none">Uncategorized</option>
             </select>
             <button
               type="button"
-              onClick={moveSelected}
+              onClick={() => moveSelected("replace")}
               disabled={!moveTo || moving}
+              title="The products will be in this category only"
               className="px-4 py-2 min-h-[40px] rounded-lg bg-orange-700 text-white text-sm font-medium hover:bg-orange-800 disabled:bg-orange-300"
             >
               {moving ? "Moving..." : "Move"}
+            </button>
+            <button
+              type="button"
+              onClick={() => moveSelected("add")}
+              disabled={!moveTo || moveTo === "none" || moving}
+              title="Keep the categories they already have and add this one"
+              className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100 disabled:opacity-50"
+            >
+              Also add
             </button>
             <button type="button" onClick={() => showSelected(true)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
               Show in catalog
@@ -468,7 +496,7 @@ const ProductsPage = () => {
       {showShare && <ShareCatalogDialog shopName={shop.name} onClose={() => setShowShare(false)} />}
       {showCats && (
         <CategoriesDialog
-          categories={categories}
+          categories={ordered}
           counts={counts}
           onClose={() => setShowCats(false)}
           onChanged={load}

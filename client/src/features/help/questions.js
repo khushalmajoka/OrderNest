@@ -36,7 +36,7 @@ export const HELP_TOPICS = [
       { who: "manageProducts", q: "How do I send the catalog to a customer?", a: "On the Products page press Share catalog, then Copy or WhatsApp. If it says the catalog is switched off, the admin has to switch it on." },
       { who: "admin", q: "Can customers see my prices in the catalog?", a: "Only if you want. In Share catalog, tick \"Show prices to customers\". It is off until you tick it." },
       { who: "admin", q: "Someone has my catalog link who should not. What do I do?", a: "In Share catalog press \"Make a new link\". The old link stops working. You can also switch the catalog off." },
-      { who: "admin", q: "How do I make categories?", a: "On the Products page press Categories. Then tick products and use Move to." },
+      { who: "admin", q: "How do I make categories?", a: "On the Products page press Categories. To make a group inside another one, choose \"Inside\" next to the name. A product can be in more than one category: in Edit product tick every category that fits, or tick products on the page and use Also add." },
     ],
   },
   {

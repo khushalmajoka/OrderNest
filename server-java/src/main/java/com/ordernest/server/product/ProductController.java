@@ -144,7 +144,7 @@ class ProductController {
                 .with(Sort.by(Sort.Order.desc("active"), Sort.Order.asc("name"), Sort.Order.asc("sizeLabel"))),
                 Document.class, Families.PRODUCTS);
         Query categories = Query.query(Criteria.where("shop").is(shop)).with(Sort.by("nameKey"));
-        categories.fields().include("name");
+        categories.fields().include("name", "parent");
         return new Loaded(products, mongo.find(categories, Document.class, Families.CATEGORIES),
                 mongo.find(Query.query(Criteria.where("shop").is(shop)), Document.class, Families.FAMILIES));
     }
@@ -200,7 +200,7 @@ class ProductController {
         Document family;
         try {
             JsonNode inCatalog = body.get("inCatalog");
-            family = families.create(shop.id(), name, Families.key(name), FamilyEdits.notes(body.get("notes")), category.id(),
+            family = families.create(shop.id(), name, Families.key(name), FamilyEdits.notes(body.get("notes")), category.ids(),
                     inCatalog != null && inCatalog.isBoolean() && inCatalog.booleanValue());
         } catch (DuplicateKeyException e) {
             throw new ProductInput.Wrong(NAME_TAKEN);
@@ -329,6 +329,7 @@ class ProductController {
             shared.set("notes", body.get("notes"));
         }
         copy(body, shared, "category");
+        copy(body, shared, "categories");
         edits.apply(account, shop.id(), family, shared);
 
         String label = label(product);

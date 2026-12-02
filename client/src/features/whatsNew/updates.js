@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-11-products-3";
+export const WHATS_NEW_VERSION = "2026-12-categories";
 
 export const WHATS_NEW_ITEMS = [
   {
@@ -21,7 +21,7 @@ export const WHATS_NEW_ITEMS = [
   },
   {
     title: "Product categories (admin)",
-    text: "Admin: make your own categories (for example Frames, Mugs, Gifts) with the \"Categories\" button, and move products into them. The Products page then shows products in groups, with buttons at the top to see one category at a time. Staff can see the groups but cannot change them.",
+    text: "Admin: make your own categories (for example Frames, Mugs, Gifts) with the \"Categories\" button. A category can have sub-categories inside it (for example Wooden inside Frames), and one product can be in several categories: tick them in Edit product, or tick products on the Products page and use \"Move\" or \"Also add\". The Products page and the customer catalog show a product in each of its categories. Staff can see the groups but cannot change them.",
   },
   {
     title: "Several products in one order",

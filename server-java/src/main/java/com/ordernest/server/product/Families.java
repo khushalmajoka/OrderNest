@@ -64,16 +64,17 @@ public class Families {
     }
 
     /** A new family with everything a family starts with. May throw DuplicateKeyException. */
-    Document create(ObjectId shop, String name, String nameKey, String notes, ObjectId category, boolean inCatalog) {
+    Document create(ObjectId shop, String name, String nameKey, String notes, List<ObjectId> categories, boolean inCatalog) {
         Date now = new Date();
         Document family = new Document("_id", new ObjectId())
                 .append("shop", shop)
                 .append("name", name)
                 .append("nameKey", nameKey)
                 .append("notes", notes)
-                .append("images", new ArrayList<>());
-        if (category != null) {
-            family.append("category", category);
+                .append("images", new ArrayList<>())
+                .append("categories", new ArrayList<>(categories));
+        if (!categories.isEmpty()) {
+            family.append("category", categories.get(0));
         }
         if (inCatalog) {
             family.append("inCatalog", true);
@@ -91,7 +92,7 @@ public class Families {
             return found;
         }
         try {
-            return create(shop, clean, key(clean), "", null, false);
+            return create(shop, clean, key(clean), "", List.of(), false);
         } catch (DuplicateKeyException e) {
             return one(FAMILIES, Criteria.where("shop").is(shop).and("nameKey").is(key(clean))); // made a moment ago
         }
@@ -129,7 +130,8 @@ public class Families {
                 ObjectId category = members.stream().map(m -> m.get("category"))
                         .filter(c -> c != null && categories.contains(c)).map(c -> (ObjectId) c).findFirst().orElse(null);
                 try {
-                    family = create(shop, cleanName(str(members.get(0), "name")), nameKey, joinNotes(members), category, false);
+                    family = create(shop, cleanName(str(members.get(0), "name")), nameKey, joinNotes(members),
+                            category == null ? List.of() : List.of(category), false);
                 } catch (DuplicateKeyException e) {
                     family = one(FAMILIES, Criteria.where("shop").is(shop).and("nameKey").is(nameKey));
                 }
@@ -172,6 +174,18 @@ public class Families {
                 .map(m -> com.ordernest.server.common.JsText.trim(str(m, "notes")))
                 .filter(n -> !n.isEmpty()).distinct().toList());
         return joined.substring(0, Math.min(300, joined.length()));
+    }
+
+    /**
+     * The categories of a product, as ids in text form; the first is the main one. A product made before
+     * the list existed has only "category".
+     */
+    public static List<String> categoryIds(Document family) {
+        List<Object> listed = list(family, "categories");
+        if (listed.isEmpty() && family != null && family.get("category") != null) {
+            listed.add(family.get("category"));
+        }
+        return listed.stream().map(Object::toString).toList();
     }
 
     /** The stored text; "" when there is none. */

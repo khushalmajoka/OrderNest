@@ -7,6 +7,9 @@ import { getErrorMessage } from "../../../common/utils/api";
 import { DIM_UNITS, PRICE_UNITS, SIZE_KINDS, WEIGHT_UNITS } from "../utils/productOptions";
 import { uploadPicture } from "../utils/pictures";
 import PicturesField from "./PicturesField";
+import { categoriesOf, orderCategories } from "../utils/categoryTree";
+
+const MAX_CATEGORIES = 10; // a product can be in up to this many
 
 const API = process.env.REACT_APP_BASE_URL;
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
@@ -133,7 +136,7 @@ const SizeRow = ({ row, index, canSetPrice, canRemove, onChange, onRemove }) => 
   );
 };
 
-// "Add product" / "Edit product" window. A product has a name, category, pictures and
+// "Add product" / "Edit product" window. A product has a name, categories, pictures and
 // notes, and its sizes inside it (each size with its own price). A product without a size
 // (a Mug) has one line with "No size" and its price.
 //   family: the product being edited (none = a new one); sizes: its size records
@@ -143,22 +146,26 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
   const isNew = !family;
   const start = () => ({
     name: family?.name || "",
-    category: family?.category || "",
+    categories: categoriesOf(family),
     notes: family?.notes || "",
     inCatalog: Boolean(family?.inCatalog),
     rows: isNew ? [newRow()] : sizes.filter((s) => s.active !== false).map(rowFromSize),
   });
   const [initial] = useState(start);
-  const [form, setForm] = useState({ name: initial.name, category: initial.category, notes: initial.notes, inCatalog: initial.inCatalog });
+  const [form, setForm] = useState({ name: initial.name, categories: initial.categories, notes: initial.notes, inCatalog: initial.inCatalog });
   const [rows, setRows] = useState(initial.rows.length ? initial.rows : [newRow()]);
   const [images, setImages] = useState(family?.images || []);
   const [pending, setPending] = useState([]); // pictures of a NEW product, saved with it
   const [saving, setSaving] = useState(false);
 
   const dirty =
-    form.name !== initial.name || form.category !== initial.category || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || pending.length > 0 ||
+    form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || pending.length > 0 ||
     rows.length !== initial.rows.length || rows.some((r) => r.removed || !r.id || snap(r) !== r.orig);
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const orderedCategories = orderCategories(categories);
+  // tick order is kept: the first one ticked is the main category
+  const toggleCategory = (id) =>
+    setForm((f) => ({ ...f, categories: f.categories.includes(id) ? f.categories.filter((x) => x !== id) : [...f.categories, id] }));
   const live = rows.filter((r) => !r.removed);
   const removedCount = rows.filter((r) => r.removed && r.id).length;
   const change = (key, next) => setRows((list) => list.map((r) => (r.key === key ? next : r)));
@@ -174,7 +181,7 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
       if (isNew) {
         const res = await axios.post(
           `${API}/api/products/families`,
-          { name: form.name, notes: form.notes, inCatalog: form.inCatalog, ...(canSetCategory ? { category: form.category || null } : {}), sizes: live.map((r) => sizeBody(r, canSetPrice)) },
+          { name: form.name, notes: form.notes, inCatalog: form.inCatalog, ...(canSetCategory ? { categories: form.categories } : {}), sizes: live.map((r) => sizeBody(r, canSetPrice)) },
           { headers: headers() }
         );
         let lost = 0;
@@ -197,7 +204,7 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
           name: form.name,
           notes: form.notes,
           ...(form.inCatalog !== initial.inCatalog ? { inCatalog: form.inCatalog } : {}),
-          ...(canSetCategory ? { category: form.category || null } : {}),
+          ...(canSetCategory ? { categories: form.categories } : {}),
         },
         { headers: headers() }
       );
@@ -236,14 +243,32 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
       </Field>
 
       {canSetCategory && (
-        <Field label="Category" hint="(optional, you make the categories on this page)">
-          <select value={form.category} onChange={set("category")} className={inputClass} aria-label="Category">
-            <option value="">Uncategorized</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>{c.name}</option>
-            ))}
-          </select>
-        </Field>
+        <div role="group" aria-label="Categories">
+          <span className="block text-sm font-medium text-gray-700 mb-1">
+            Categories<span className="font-normal text-gray-500"> (optional, tick every one that fits)</span>
+          </span>
+          {orderedCategories.length === 0 ? (
+            <p className="text-sm text-gray-500">No categories yet. Make them with the Categories button on the Products page.</p>
+          ) : (
+            <div className="border border-gray-300 rounded max-h-44 overflow-y-auto divide-y divide-gray-100">
+              {orderedCategories.map((c) => {
+                const on = form.categories.includes(c._id);
+                return (
+                  <label key={c._id} className={`flex items-center gap-3 min-h-[40px] pr-3 ${c.depth ? "pl-9" : "pl-3"}`}>
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={!on && form.categories.length >= MAX_CATEGORIES}
+                      onChange={() => toggleCategory(c._id)}
+                      className="w-5 h-5 accent-orange-500 shrink-0"
+                    />
+                    <span className="text-sm text-gray-800">{c.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
       <div role="group" aria-label="Pictures">

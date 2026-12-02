@@ -10,6 +10,9 @@ const familySchema = new mongoose.Schema(
     // lower case name: the same product cannot be made twice in a shop
     nameKey: { type: String, required: true },
     notes: { type: String, maxlength: 300, default: "" },
+    // the categories of the product (up to 10; it can be in several). "category" is always the
+    // first of them, so an older server that only knows one category still shows the product.
+    categories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],
     category: { type: mongoose.Schema.Types.ObjectId, ref: "Category" },
     // pictures in the order shown (the first is the main one); they live in ProductImage
     images: [{ type: mongoose.Schema.Types.ObjectId, ref: "ProductImage" }],
@@ -21,5 +24,6 @@ const familySchema = new mongoose.Schema(
 
 familySchema.index({ shop: 1, nameKey: 1 }, { unique: true });
 familySchema.index({ shop: 1, category: 1 });
+familySchema.index({ shop: 1, categories: 1 });
 
 module.exports = mongoose.model("ProductFamily", familySchema);

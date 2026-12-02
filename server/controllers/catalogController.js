@@ -8,6 +8,7 @@ const Shop = require("../models/Shop");
 const Product = require("../models/Product");
 const Family = require("../models/ProductFamily");
 const Category = require("../models/Category");
+const { catsOf } = require("../utils/familyCategories");
 const ProductImage = require("../models/ProductImage");
 const { logActivity } = require("../utils/activity");
 const { recordUse } = require("../utils/usage");
@@ -31,8 +32,8 @@ exports.publicCatalog = async (req, res, next) => {
     const showPrices = shop.catalog.showPrices === true;
 
     const [families, categories] = await Promise.all([
-      Family.find({ shop: shop._id, inCatalog: true }).select("name notes category images").sort({ nameKey: 1 }).lean(),
-      Category.find({ shop: shop._id }).select("name").sort({ nameKey: 1 }).lean(),
+      Family.find({ shop: shop._id, inCatalog: true }).select("name notes category categories images").sort({ nameKey: 1 }).lean(),
+      Category.find({ shop: shop._id }).select("name parent").sort({ nameKey: 1 }).lean(),
     ]);
     const sizes = await Product.find({ shop: shop._id, active: true, family: { $in: families.map((f) => f._id) } })
       .select("family size sizeLabel price priceUnit")
@@ -55,18 +56,21 @@ exports.publicCatalog = async (req, res, next) => {
         _id: String(f._id),
         name: f.name,
         notes: f.notes || "",
-        category: f.category ? String(f.category) : undefined,
+        category: catsOf(f)[0],
+        categories: catsOf(f),
         images: (f.images || []).map(String),
         sizes: byFamily.get(String(f._id)),
       }));
-    const used = new Set(products.map((p) => p.category).filter(Boolean));
+    // the categories in use, and the top-level category of each sub-category in use
+    const used = new Set(products.flatMap((p) => p.categories));
+    for (const c of categories) if (used.has(String(c._id)) && c.parent) used.add(String(c.parent));
 
     if (!req.devMode) recordUse(shop._id, null, "catalog.view");
     res.set("Cache-Control", "no-store"); // switching off or hiding a product works at once
     res.status(200).json({
       shop: { name: shop.name, logo: shop.logo || "", phone: shop.catalog.phone || shop.phone },
       showPrices,
-      categories: categories.filter((c) => used.has(String(c._id))).map((c) => ({ _id: String(c._id), name: c.name })),
+      categories: categories.filter((c) => used.has(String(c._id))).map((c) => ({ _id: String(c._id), name: c.name, ...(c.parent ? { parent: String(c.parent) } : {}) })),
       products,
     });
   } catch (error) {

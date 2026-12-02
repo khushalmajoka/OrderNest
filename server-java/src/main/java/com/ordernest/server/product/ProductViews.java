@@ -30,7 +30,7 @@ final class ProductViews {
     }
 
     /**
-     * No price for someone who may not see amounts. The product's category,
+     * No price for someone who may not see amounts. The product's categories,
      * pictures and notes are shown on each of its sizes too.
      */
     static Map<String, Object> size(Account account, Document stored, Document family) {
@@ -41,9 +41,11 @@ final class ProductViews {
         if (p.get("family") instanceof ObjectId id) {
             p.put("family", id.toHexString());
         }
-        if (family != null && family.get("category") != null) {
-            p.put("category", family.get("category").toString());
+        List<String> categories = Families.categoryIds(family);
+        if (!categories.isEmpty()) {
+            p.put("category", categories.get(0));
         }
+        p.put("categories", categories);
         p.put("images", pictures(family));
         p.put("notes", family != null ? Families.str(family, "notes") : Families.str(stored, "notes"));
         if (!account.can(Permission.VIEW_AMOUNTS)) {
@@ -60,9 +62,11 @@ final class ProductViews {
             shown.put("name", family.get("name"));
         }
         shown.put("notes", Families.str(family, "notes"));
-        if (family.get("category") != null) {
-            shown.put("category", family.get("category").toString());
+        List<String> categories = Families.categoryIds(family);
+        if (!categories.isEmpty()) {
+            shown.put("category", categories.get(0));
         }
+        shown.put("categories", categories);
         shown.put("images", pictures(family));
         shown.put("inCatalog", Boolean.TRUE.equals(family.get("inCatalog")));
         return shown;

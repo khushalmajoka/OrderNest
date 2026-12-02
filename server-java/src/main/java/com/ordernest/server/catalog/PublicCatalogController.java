@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ordernest.server.common.ApiException;
+import com.ordernest.server.product.Families;
 import com.ordernest.server.common.Ids;
 import com.ordernest.server.common.QueryText;
 import com.ordernest.server.ratelimit.Limit;
@@ -98,15 +99,23 @@ class PublicCatalogController {
                 shown.put("name", f.get("name"));
             }
             shown.put("notes", Objects.toString(f.get("notes"), ""));
-            if (f.get("category") != null) {
-                shown.put("category", f.get("category").toString());
+            List<String> own = Families.categoryIds(f);
+            if (!own.isEmpty()) {
+                shown.put("category", own.get(0));
             }
+            shown.put("categories", own);
             shown.put("images", f.get("images") instanceof List<?> images
                     ? images.stream().map(Object::toString).toList() : List.of());
             shown.put("sizes", byFamily.get(f.get("_id")));
             return shown;
         }).toList();
-        Set<Object> used = products.stream().map(p -> p.get("category")).filter(Objects::nonNull).collect(Collectors.toSet());
+        // the categories in use, and the top-level category of each sub-category in use
+        Set<Object> used = products.stream().flatMap(p -> ((List<?>) p.get("categories")).stream()).collect(Collectors.toSet());
+        categories.forEach(c -> {
+            if (c.get("parent") != null && used.contains(c.get("_id").toString())) {
+                used.add(c.get("parent").toString());
+            }
+        });
 
         usage.record(shopId, null, Feature.CATALOG_VIEW);
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store"); // switching off or hiding works at once
@@ -123,6 +132,9 @@ class PublicCatalogController {
             Map<String, Object> shown = new LinkedHashMap<>();
             shown.put("_id", c.get("_id").toString());
             shown.put("name", c.get("name"));
+            if (c.get("parent") != null) {
+                shown.put("parent", c.get("parent").toString());
+            }
             return shown;
         }).toList());
         body.put("products", products);

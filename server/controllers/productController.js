@@ -9,6 +9,7 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Category = require("../models/Category");
+const { catsOf } = require("../utils/familyCategories");
 const Family = require("../models/ProductFamily");
 const { can } = require("../utils/permissions");
 const { checkProductInput } = require("../utils/productInput");
@@ -28,12 +29,15 @@ const cleanNotes = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 3
 
 // what the screen gets for a size (no price for someone who may not see amounts).
 // The product's category, pictures and notes are shown on each of its sizes too.
+const MAX_PRODUCT_CATEGORIES = 10;
+
 const present = (req, product, family) => {
   const p = product.toObject ? product.toObject() : { ...product };
   delete p.nameKey;
   delete p.__v;
   if (p.family) p.family = String(p.family);
-  p.category = family?.category ? String(family.category) : undefined;
+  p.category = catsOf(family)[0];
+  p.categories = catsOf(family);
   p.images = (family?.images || []).map(String);
   p.notes = family ? family.notes || "" : p.notes || "";
   if (!seesAmounts(req)) {
@@ -46,7 +50,8 @@ const presentFamily = (f) => ({
   _id: String(f._id),
   name: f.name,
   notes: f.notes || "",
-  category: f.category ? String(f.category) : undefined,
+  category: catsOf(f)[0],
+  categories: catsOf(f),
   images: (f.images || []).map(String),
   inCatalog: Boolean(f.inCatalog),
 });
@@ -55,15 +60,25 @@ const money = (n) => `₹${Number(n) || 0}`;
 const priceText = (p) => (p.price === undefined || p.price === null ? "no price" : `${money(p.price)} per ${p.priceUnit}`);
 const label = (p) => (p.sizeLabel ? `${p.name} (${p.sizeLabel})` : p.name);
 
-// Only the admin sets a category. Returns { skip } (not sent / not allowed), { error } or { value, name }.
+// Only the admin sets the categories ("categories": a list, or the older "category": one id or null).
+// Returns { skip } (not sent / not allowed), { error } or { value: [ids], names: [names] }.
 const resolveCategory = async (req, body) => {
-  if (!isAdmin(req) || !("category" in (body || {}))) return { skip: true };
-  const id = body.category;
-  if (id === null || id === "" || id === undefined) return { value: null };
-  if (!isId(id)) return { error: "Please choose a category." };
-  const found = await Category.findOne({ _id: id, shop: req.shop._id }).select("name").lean();
-  if (!found) return { error: "Please choose a category." };
-  return { value: found._id, name: found.name };
+  if (!isAdmin(req) || !(body && ("categories" in body || "category" in body))) return { skip: true };
+  let sent;
+  if ("categories" in body) {
+    if (body.categories === null) sent = [];
+    else if (Array.isArray(body.categories)) sent = body.categories;
+    else return { error: "Please choose a category." };
+  } else {
+    sent = body.category === null || body.category === "" || body.category === undefined ? [] : [body.category];
+  }
+  if (sent.some((id) => typeof id !== "string" || !isId(id))) return { error: "Please choose a category." };
+  const ids = [...new Set(sent)];
+  if (ids.length > MAX_PRODUCT_CATEGORIES) return { error: `A product can be in up to ${MAX_PRODUCT_CATEGORIES} categories.` };
+  const found = ids.length ? await Category.find({ _id: { $in: ids }, shop: req.shop._id }).select("name").lean() : [];
+  if (found.length !== ids.length) return { error: "Please choose a category." };
+  const byId = new Map(found.map((c) => [String(c._id), c]));
+  return { value: ids.map((id) => byId.get(id)._id), names: ids.map((id) => byId.get(id).name) };
 };
 
 // Is this a good new name for the product? (nothing is changed)
@@ -106,10 +121,13 @@ const applyFamilyFields = async (req, family, body) => {
   }
   const cat = await resolveCategory(req, body);
   if (cat.error) return { error: cat.error };
-  if (!cat.skip && String(family.category || "") !== String(cat.value || "")) {
-    const oldCat = family.category ? await Category.findById(family.category).select("name").lean() : null;
-    changes.push({ field: "Category", from: oldCat?.name || "(none)", to: cat.name || "(none)" });
-    family.category = cat.value || undefined;
+  if (!cat.skip && catsOf(family).join(",") !== cat.value.map(String).join(",")) {
+    const oldIds = catsOf(family);
+    const olds = oldIds.length ? await Category.find({ _id: { $in: oldIds }, shop: req.shop._id }).select("name").lean() : [];
+    const oldNames = oldIds.map((id) => olds.find((c) => String(c._id) === id)?.name).filter(Boolean);
+    changes.push({ field: "Category", from: oldNames.join(", ") || "(none)", to: cat.names.join(", ") || "(none)" });
+    family.categories = cat.value;
+    family.category = cat.value[0] || undefined;
   }
   if (typeof body.inCatalog === "boolean" && body.inCatalog !== Boolean(family.inCatalog)) {
     changes.push({ field: "In catalog", from: family.inCatalog ? "Yes" : "No", to: body.inCatalog ? "Yes" : "No" });
@@ -140,7 +158,7 @@ exports.listProducts = async (req, res, next) => {
     const load = () =>
       Promise.all([
         Product.find(filter).sort({ active: -1, name: 1, sizeLabel: 1 }).lean(),
-        Category.find({ shop: shopId }).select("name").sort({ nameKey: 1 }).lean(),
+        Category.find({ shop: shopId }).select("name parent").sort({ nameKey: 1 }).lean(),
         Family.find({ shop: shopId }).lean(),
         needsFamilies(shopId),
       ]);
@@ -214,7 +232,7 @@ exports.createFamily = async (req, res, next) => {
         name,
         nameKey: familyKey(name),
         notes: cleanNotes(req.body?.notes),
-        ...(cat.value ? { category: cat.value } : {}),
+        ...(cat.value?.length ? { category: cat.value[0], categories: cat.value } : {}),
         ...(req.body?.inCatalog === true ? { inCatalog: true } : {}),
       });
     } catch (err) {
@@ -326,7 +344,7 @@ exports.createProduct = async (req, res, next) => {
       throw err;
     }
     // notes and category belong to the product
-    const f = await applyFamilyFields(req, family, { ...(req.body.notes ? { notes: req.body.notes } : {}), ...("category" in req.body ? { category: req.body.category } : {}) });
+    const f = await applyFamilyFields(req, family, { ...(req.body.notes ? { notes: req.body.notes } : {}), ...("category" in req.body ? { category: req.body.category } : {}), ...("categories" in req.body ? { categories: req.body.categories } : {}) });
     if (f.changes?.length) await family.save();
     logActivity(req, {
       kind: "product",

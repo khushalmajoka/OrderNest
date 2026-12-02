@@ -5,6 +5,7 @@ import LoadingScreen from "../../../common/components/LoadingScreen";
 import { getShopLogo } from "../../../common/utils/utils";
 import { whatsappLink, whatsappNumber } from "../../../common/utils/whatsapp";
 import { sortSizes } from "../../products/utils/productOptions";
+import { categoriesOf, orderCategories } from "../../products/utils/categoryTree";
 
 // The customer catalog (no login). It only ever gets what the server sends for
 // this secret link: shop name, logo, phone and the products ticked for it.
@@ -204,6 +205,8 @@ const CatalogPage = () => {
 
   const liked = useMemo(() => (data?.products || []).filter((p) => favourites.has(p._id)), [data, favourites]);
 
+  const ordered = useMemo(() => orderCategories(data?.categories || []), [data]);
+
   const groups = useMemo(() => {
     if (!data) return [];
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -211,12 +214,13 @@ const CatalogPage = () => {
       const text = `${p.name} ${p.notes} ${p.sizes.map((s) => s.sizeLabel).join(" ")}`.toLowerCase();
       return words.every((w) => text.includes(w)) && (filter !== "fav" || favourites.has(p._id));
     });
-    const known = new Set(data.categories.map((c) => c._id));
+    const known = new Set(ordered.map((c) => c._id));
+    // a product shows in each of its categories; choosing a category also shows the ones inside it
     return [
-      ...data.categories.map((c) => ({ id: c._id, name: c.name, items: found.filter((p) => p.category === c._id) })),
-      { id: "none", name: data.categories.length ? "Other" : "Products", items: found.filter((p) => !known.has(p.category)) },
-    ].filter((g) => g.items.length && (filter === "all" || filter === "fav" || filter === g.id));
-  }, [data, search, filter, favourites]);
+      ...ordered.map((c) => ({ id: c._id, parent: c.parent, name: c.label, items: found.filter((p) => categoriesOf(p).includes(c._id)) })),
+      { id: "none", name: ordered.length ? "Other" : "Products", items: found.filter((p) => !categoriesOf(p).some((id) => known.has(id))) },
+    ].filter((g) => g.items.length && (filter === "all" || filter === "fav" || filter === g.id || filter === g.parent));
+  }, [data, ordered, search, filter, favourites]);
 
   if (problem) {
     return (
@@ -240,8 +244,8 @@ const CatalogPage = () => {
   const hasWhatsApp = Boolean(whatsappNumber(shop.phone));
   const chips = [
     { id: "all", name: "All" },
-    ...data.categories,
-    ...(data.categories.length && data.products.some((p) => !data.categories.some((c) => c._id === p.category)) ? [{ _id: "none", name: "Other" }] : []),
+    ...ordered.map((c) => ({ _id: c._id, name: c.label })),
+    ...(ordered.length && data.products.some((p) => !categoriesOf(p).some((id) => ordered.some((c) => c._id === id))) ? [{ _id: "none", name: "Other" }] : []),
     { id: "fav", name: `Favourites (${liked.length})` },
   ];
 

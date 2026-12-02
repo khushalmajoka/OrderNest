@@ -4,8 +4,10 @@ import static com.ordernest.server.product.Families.str;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 import org.bson.Document;
@@ -22,7 +24,7 @@ import com.ordernest.server.security.Account;
 
 import tools.jackson.databind.JsonNode;
 
-/** Changing a product's name, notes, category and catalog tick. */
+/** Changing a product's name, notes, categories and catalog tick. */
 @Component
 class FamilyEdits {
 
@@ -34,25 +36,68 @@ class FamilyEdits {
         this.families = families;
     }
 
-    /** @param skip not sent, or not the admin: the category stays as it is */
-    record Category(boolean skip, ObjectId id, String name) {
+    static final int MAX_CATEGORIES_PER_PRODUCT = 10;
+
+    /**
+     * @param skip  not sent, or not the admin: the categories stay as they are
+     * @param ids   the chosen categories, the first one is the main one
+     * @param names their names, in the same order
+     */
+    record Category(boolean skip, List<ObjectId> ids, List<String> names) {
     }
 
-    /** Only the admin sets a category. */
+    /**
+     * Only the admin sets the categories: "categories" (a list), or the older "category" (one id, or null for none).
+     */
     Category category(Account account, ObjectId shop, JsonNode body) {
-        if (!account.isAdmin() || !body.has("category")) {
-            return new Category(true, null, null);
+        boolean list = body.has("categories");
+        if (!account.isAdmin() || !(list || body.has("category"))) {
+            return new Category(true, List.of(), List.of());
         }
-        JsonNode sent = body.get("category");
-        if (sent.isNull() || "".equals(ProductInput.textOf(sent))) {
-            return new Category(false, null, null);
+        List<String> sent = new ArrayList<>();
+        if (list) {
+            JsonNode items = body.get("categories");
+            if (items.isArray()) {
+                for (JsonNode item : items) {
+                    String id = ProductInput.textOf(item);
+                    if (id == null || !Ids.valid(id)) {
+                        throw new ProductInput.Wrong("Please choose a category.");
+                    }
+                    sent.add(id);
+                }
+            } else if (!items.isNull()) {
+                throw new ProductInput.Wrong("Please choose a category.");
+            }
+        } else {
+            JsonNode one = body.get("category");
+            if (!(one.isNull() || "".equals(ProductInput.textOf(one)))) {
+                String id = ProductInput.textOf(one);
+                if (id == null || !Ids.valid(id)) {
+                    throw new ProductInput.Wrong("Please choose a category.");
+                }
+                sent.add(id);
+            }
         }
-        String id = ProductInput.textOf(sent);
-        Document found = Ids.valid(id) ? families.one(Families.CATEGORIES, Families.mine(new ObjectId(id), shop)) : null;
-        if (found == null) {
+        List<String> ids = sent.stream().distinct().toList();
+        if (ids.size() > MAX_CATEGORIES_PER_PRODUCT) {
+            throw new ProductInput.Wrong("A product can be in up to " + MAX_CATEGORIES_PER_PRODUCT + " categories.");
+        }
+        if (ids.isEmpty()) {
+            return new Category(false, List.of(), List.of());
+        }
+        List<Document> found = mongo.find(Query.query(Criteria.where("shop").is(shop)
+                .and("_id").in(ids.stream().map(ObjectId::new).toList())), Document.class, Families.CATEGORIES);
+        if (found.size() != ids.size()) {
             throw new ProductInput.Wrong("Please choose a category.");
         }
-        return new Category(false, found.getObjectId("_id"), found.getString("name"));
+        List<ObjectId> chosen = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (String id : ids) {
+            Document one = found.stream().filter(c -> c.get("_id").toString().equals(id)).findFirst().orElseThrow();
+            chosen.add(one.getObjectId("_id"));
+            names.add(one.getString("name"));
+        }
+        return new Category(false, chosen, names);
     }
 
     record Rename(String name, String nameKey, boolean same) {
@@ -93,7 +138,7 @@ class FamilyEdits {
         return new Change("Name", old, rename.name());
     }
 
-    /** Notes, category (admin only) and the catalog tick. @return what changed; the family is saved */
+    /** Notes, categories (admin only) and the catalog tick. @return what changed; the family is saved */
     List<Change> apply(Account account, ObjectId shop, Document family, JsonNode body) {
         List<Change> changes = new ArrayList<>();
         Update update = new Update();
@@ -106,16 +151,25 @@ class FamilyEdits {
             }
         }
         Category category = category(account, shop, body);
-        if (!category.skip() && !Objects.equals(family.get("category"), category.id())) {
-            Document old = family.get("category") == null ? null
-                    : families.one(Families.CATEGORIES, Criteria.where("_id").is(family.get("category")));
-            changes.add(new Change("Category", orNone(str(old, "name")), orNone(Objects.toString(category.name(), ""))));
-            if (category.id() == null) {
+        List<String> before = Families.categoryIds(family);
+        List<String> after = category.ids().stream().map(ObjectId::toString).toList();
+        if (!category.skip() && !before.equals(after)) {
+            Map<String, String> oldNames = new HashMap<>();
+            if (!before.isEmpty()) {
+                mongo.find(Query.query(Criteria.where("shop").is(shop).and("_id").in(before.stream().map(ObjectId::new).toList())),
+                        Document.class, Families.CATEGORIES).forEach(c -> oldNames.put(c.get("_id").toString(), c.getString("name")));
+            }
+            String from = String.join(", ", before.stream().map(oldNames::get).filter(Objects::nonNull).toList());
+            changes.add(new Change("Category", orNone(from), orNone(String.join(", ", category.names()))));
+            family.put("categories", new ArrayList<>(category.ids()));
+            update.set("categories", new ArrayList<>(category.ids()));
+            update.inc("__v", 1); // the Node server counts a version when a list is replaced
+            if (category.ids().isEmpty()) {
                 family.remove("category");
                 update.unset("category");
             } else {
-                family.put("category", category.id());
-                update.set("category", category.id());
+                family.put("category", category.ids().get(0));
+                update.set("category", category.ids().get(0));
             }
         }
         JsonNode inCatalog = body.get("inCatalog");
@@ -137,12 +191,12 @@ class FamilyEdits {
 
     // as the Node server saves a record: an older one gets what it was missing
     private void save(Document family, Update update) {
-        for (String field : List.of("notes", "images")) {
+        for (String field : List.of("notes", "images", "categories")) {
             if (!family.containsKey(field)) {
                 Object value = field.equals("notes") ? "" : List.of();
                 update.set(field, value);
                 family.put(field, value);
-                if (field.equals("images")) {
+                if (!field.equals("notes")) {
                     update.inc("__v", 1); // the Node server counts a version when it adds a list
                 }
             }

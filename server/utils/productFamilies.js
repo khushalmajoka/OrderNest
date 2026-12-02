@@ -52,7 +52,7 @@ const migrate = async (shopId) => {
           name: cleanName(members[0].name),
           nameKey: key,
           notes: joinNotes(members.map((m) => m.notes)),
-          ...(category ? { category } : {}),
+          ...(category ? { category, categories: [category] } : {}),
         });
       } catch (err) {
         if (err.code !== 11000) throw err;

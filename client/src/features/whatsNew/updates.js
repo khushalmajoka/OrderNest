@@ -3,13 +3,21 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-categories";
+export const WHATS_NEW_VERSION = "2026-12-order-list";
 
 export const WHATS_NEW_ITEMS = [
   {
     highlight: true,
     title: "Orders now use your Products",
     text: "Products is no longer in BETA. In Create order there is no Item box to type in any more: choose each product from your list (and its size). This keeps names and sizes the same everywhere. If a product is not in the list yet, add it on the Products page (or use \"Add as a new product\" in Create order if you are allowed). Orders made before still show their old text.",
+  },
+  {
+    title: "Orders still to do stay on top",
+    text: "When you have not chosen a column to sort by, the orders list now shows open orders first (the one changed last on top) and finished orders (Delivered, Cancelled, Closed) below them. Marking an order Delivered moves it down, and changing a delivered order does not bring it back up. Nothing is hidden: every order is still in the list, and choosing a column to sort by works as before.",
+  },
+  {
+    title: "Warning for a product that already exists",
+    text: "When you add a product, the name box now tells you if a product with that name already exists, or shows products with a similar name, so you do not add the same product twice.",
   },
   {
     title: "One product, many sizes",

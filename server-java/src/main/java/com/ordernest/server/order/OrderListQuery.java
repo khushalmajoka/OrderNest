@@ -14,6 +14,7 @@ import org.bson.Document;
 import org.bson.types.ObjectId;
 
 import com.mongodb.client.FindIterable;
+import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Collation;
 import com.mongodb.client.model.CollationStrength;
 import com.ordernest.server.common.ApiException;
@@ -26,7 +27,7 @@ import com.ordernest.server.security.Account;
  * Search, filters and sort from the address, shared by the dashboard list and
  * the Excel export so both always agree.
  */
-record OrderListQuery(Document filter, String sortBy, int sortDir) {
+record OrderListQuery(Document filter, String sortBy, int sortDir, boolean workFirst) {
 
     private static final Set<String> SORTABLE = Set.of("orderId", "customerName", "item", "phone", "total", "advance",
             "balance", "status", "expectedDeliveryDate", "orderExecutive", "createdAt", "updatedAt");
@@ -97,10 +98,43 @@ record OrderListQuery(Document filter, String sortBy, int sortDir) {
         }
 
         String sortBy = query.raw("sortBy");
+        boolean workFirst = false;
         if (sortBy == null || !SORTABLE.contains(sortBy) || (!query.seesAmounts() && AMOUNTS.contains(sortBy))) {
             sortBy = "updatedAt"; // latest activity first
+            workFirst = true; // ... but the orders still to be done come before the finished ones
         }
-        return new OrderListQuery(filter, sortBy, "asc".equals(query.raw("sortDir")) ? 1 : -1);
+        return new OrderListQuery(filter, sortBy, workFirst ? -1 : "asc".equals(query.raw("sortDir")) ? 1 : -1, workFirst);
+    }
+
+    /**
+     * A page of the orders in the chosen order. When no column was chosen, the open orders (not Delivered,
+     * Cancelled or Closed) come first and the finished ones after them; inside each part the latest changed
+     * order is first. A finished order never moves back up just because it was changed.
+     */
+    List<Document> page(MongoCollection<Document> orders, long skip, int limit, Document projection) {
+        if (!workFirst) {
+            return part(orders, filter, skip, limit, projection);
+        }
+        Document open = new Document("$and", List.of(filter, new Document("status", new Document("$nin", OrderStatuses.FINISHED))));
+        Document done = new Document("$and", List.of(filter, new Document("status", new Document("$in", OrderStatuses.FINISHED))));
+        long openCount = orders.countDocuments(open);
+        List<Document> page = new ArrayList<>();
+        if (skip < openCount) {
+            page.addAll(part(orders, open, skip, limit, projection));
+        }
+        int missing = limit - page.size();
+        if (missing > 0) {
+            page.addAll(part(orders, done, Math.max(0, skip - openCount), missing, projection));
+        }
+        return page;
+    }
+
+    private List<Document> part(MongoCollection<Document> orders, Document where, long skip, int limit, Document projection) {
+        FindIterable<Document> found = sorted(orders.find(where));
+        if (projection != null) {
+            found.projection(projection);
+        }
+        return found.skip((int) skip).limit(limit).into(new ArrayList<>());
     }
 
     // _id as a tie-breaker keeps the order stable when many rows share a value

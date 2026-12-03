@@ -54,7 +54,19 @@ const settleHistory = (body) => {
   return { ...body, items: settled };
 };
 
-const describe = (side, { res, buffer }) => {
+// The Java server puts the orders still to be done above the finished ones when no column is chosen
+// (a change asked for on purpose, the Node server does not). For that one case the orders are put in
+// one fixed order before comparing. Any column that was chosen is still compared in the order given.
+const COLUMNS = ["orderId", "customerName", "item", "phone", "status", "expectedDeliveryDate", "orderExecutive", "createdAt", "updatedAt"];
+const settleDefaultOrder = (body, path) => {
+  if (!/^\/api\/orders\/shop\/[^/?]+(\/export)?(\?|$)/.test(path) || !Array.isArray(body?.orders)) return body;
+  const chosen = new URLSearchParams(path.split("?")[1] || "").getAll("sortBy"); // asked twice = not a column
+  if (chosen.length === 1 && COLUMNS.includes(chosen[0])) return body;
+  const key = (o) => String(o?.orderId ?? JSON.stringify(o));
+  return { ...body, orders: [...body.orders].sort((a, b) => key(a).localeCompare(key(b))) };
+};
+
+const describe = (side, { res, buffer }, path = "") => {
   const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   const headers = {};
   for (const name of HEADERS) {
@@ -65,7 +77,7 @@ const describe = (side, { res, buffer }) => {
   let json;
   if (type === "application/json") {
     json = JSON.parse(buffer.toString());
-    out.body = normalizeJson(settleHistory(parseKeepingNumbers(buffer.toString())), side.label);
+    out.body = normalizeJson(settleDefaultOrder(settleHistory(parseKeepingNumbers(buffer.toString())), path), side.label);
   } else if (type.startsWith("image/")) {
     out.body = `picture ${buffer.length} bytes ${crypto.createHash("sha1").update(buffer).digest("hex").slice(0, 10)}`;
   } else {
@@ -115,7 +127,7 @@ const runStep = async (step, sides, report) => {
     const answer = await send(side, step);
     const after = await readWhenQuiet(side.db);
     if (step.waitMail) for (let i = 0; i < 40 && side.mail.length === mailFrom; i++) await sleep(50);
-    const { out, json } = describe(side, answer);
+    const { out, json } = describe(side, answer, String(value(step.path, side.ctx) || ""));
     out.database = changes(side.state, after, side.label);
     out.mail = mailOf(side, mailFrom);
     side.state = after;

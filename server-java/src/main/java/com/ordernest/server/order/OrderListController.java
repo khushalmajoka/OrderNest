@@ -104,8 +104,7 @@ class OrderListController {
         // taken BEFORE the orders, so a change in between is never missed
         String token = changeToken(shop.id());
         long skip = Math.min(page - 1, Integer.MAX_VALUE / MAX_PAGE_SIZE) * limit;
-        List<Document> found = list.sorted(orders().find(list.filter())).skip((int) skip).limit(limit)
-                .into(new ArrayList<>());
+        List<Document> found = list.page(orders(), skip, limit, null);
         long total = orders().countDocuments(list.filter());
 
         Map<String, Object> answer = new LinkedHashMap<>();
@@ -137,8 +136,7 @@ class OrderListController {
         }
         Document fields = new Document();
         EXPORT_FIELDS.forEach(field -> fields.append(field, 1));
-        List<Document> found = list.sorted(orders().find(list.filter())).projection(fields).limit(limit)
-                .into(new ArrayList<>());
+        List<Document> found = list.page(orders(), 0, limit, fields);
         long total = orders().countDocuments(list.filter());
         usage.count(shop.id(), account, Feature.ORDERS_EXPORT);
 

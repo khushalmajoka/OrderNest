@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Plus, Trash2 } from "lucide-react";
@@ -8,6 +8,7 @@ import { DIM_UNITS, PRICE_UNITS, SIZE_KINDS, WEIGHT_UNITS } from "../utils/produ
 import { uploadPicture } from "../utils/pictures";
 import PicturesField from "./PicturesField";
 import { categoriesOf, orderCategories } from "../utils/categoryTree";
+import { findSimilar, isArchived } from "../utils/similarProducts";
 
 const MAX_CATEGORIES = 10; // a product can be in up to this many
 
@@ -162,6 +163,25 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
     form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || pending.length > 0 ||
     rows.length !== initial.rows.length || rows.some((r) => r.removed || !r.id || snap(r) !== r.orig);
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+
+  // the products already in the list: used for the hint under the name (the page works without it)
+  const [existing, setExisting] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    axios
+      .get(`${API}/api/products?archived=1`, { headers: headers() })
+      .then((res) => {
+        if (!alive) return;
+        const byId = new Map((res.data.families || []).map((f) => [f._id, { ...f, sizes: [] }]));
+        (res.data.products || []).forEach((s) => byId.get(s.family)?.sizes.push(s));
+        setExisting([...byId.values()]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const hint = useMemo(() => findSimilar(form.name, existing, family?._id || null), [form.name, existing, family]);
   const orderedCategories = orderCategories(categories);
   // tick order is kept: the first one ticked is the main category
   const toggleCategory = (id) =>
@@ -241,6 +261,22 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
       <Field label="Product name" hint="(one name for all its sizes, like Frame)">
         <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Frame" required maxLength={100} className={inputClass} autoFocus={isNew} />
       </Field>
+      {hint.same && (
+        <p role="alert" className="text-sm rounded-lg bg-red-50 border border-red-200 text-red-900 px-3 py-2">
+          A product named <strong>{hint.same.name}</strong> already exists{isArchived(hint.same) ? " (archived: restore it from the Products page)" : ""}.
+          Open it and add a size instead of making it twice.
+        </p>
+      )}
+      {!hint.same && hint.similar.length > 0 && (
+        <div role="status" className="text-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-950 px-3 py-2">
+          Already in your list, with a similar name: {hint.similar.map((f, i) => (
+            <span key={f._id}>
+              {i > 0 && ", "}
+              <strong>{f.name}</strong>{isArchived(f) ? " (archived)" : ""}
+            </span>
+          ))}. Check that you are not adding the same product twice.
+        </div>
+      )}
 
       {canSetCategory && (
         <div role="group" aria-label="Categories">

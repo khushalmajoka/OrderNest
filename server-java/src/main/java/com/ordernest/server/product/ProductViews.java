@@ -69,6 +69,9 @@ final class ProductViews {
         shown.put("categories", categories);
         shown.put("images", pictures(family));
         shown.put("inCatalog", Boolean.TRUE.equals(family.get("inCatalog")));
+        if (Boolean.TRUE.equals(family.get("deliveryOnlyHere"))) {
+            shown.put("deliveryOnlyHere", true);
+        }
         return shown;
     }
 

@@ -100,7 +100,8 @@ const CleanNamesCard = ({ shop }) => {
       <h2 className="text-lg font-semibold text-gray-800 mb-2">Clean customer names</h2>
       <p className="text-sm text-gray-600 mb-4">
         Finds old orders whose customer name is not a real name (like N, NA, xx
-        or 123). You look at the list, choose what to clear, and confirm. Only
+        or 123), or is the name of you or your staff (typed by mistake in the
+        customer name box). You look at the list, choose what to clear, and confirm. Only
         the customer name is emptied; phone, product and amounts stay as they
         are. Those orders then show "Name missing", and you can add the real
         names later.
@@ -135,7 +136,7 @@ const CleanNamesCard = ({ shop }) => {
             <>
               <p className="text-sm text-gray-700">
                 Found <strong>{result.totalOrders}</strong> order{result.totalOrders === 1 ? "" : "s"} with
-                an unclear name, in <strong>{result.groups.length}</strong> kind{result.groups.length === 1 ? "" : "s"}.
+                an unclear name or a team member's name, in <strong>{result.groups.length}</strong> kind{result.groups.length === 1 ? "" : "s"}.
                 Tick the ones to clear.
                 {result.truncated && " (Only the newest 5000 are shown; check again after clearing.)"}
               </p>

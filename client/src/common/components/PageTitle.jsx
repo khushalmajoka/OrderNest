@@ -15,6 +15,7 @@ const TITLES = {
   "/shop/settings": "Settings",
   "/shop/staff": "Staff",
   "/shop/activity": "Activity",
+  "/shop/visitors": "Visitors",
   "/shop/products": "Products",
   "/shop/help": "Help",
 };

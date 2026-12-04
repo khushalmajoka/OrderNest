@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Heart, Image as ImageIcon, MessageCircle, Phone, Search, X } from "lucide-react";
 import LoadingScreen from "../../../common/components/LoadingScreen";
@@ -27,10 +27,113 @@ const readFavourites = (token) => {
   }
 };
 
-const message = (shopName, names) =>
-  names.length
+// who is looking: a random id and what the visitor typed, kept on the visitor's own phone
+const visitorKey = (token) => `catalogVisitor:${token}`;
+const readVisitor = (token) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(visitorKey(token)));
+    if (saved && typeof saved.id === "string") return saved;
+  } catch {
+    /* no saved visitor */
+  }
+  const id = (window.crypto?.randomUUID?.() || `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`).slice(0, 64);
+  return { id, name: "", phone: "", pincode: "", answered: false };
+};
+const saveVisitor = (token, visitor) => {
+  try {
+    localStorage.setItem(visitorKey(token), JSON.stringify(visitor));
+  } catch {
+    /* private window: kept until the page is closed */
+  }
+};
+// tell the shop; never stops the visitor if it fails
+const sendVisit = (token, visitor, extra) =>
+  fetch(`${API}/api/catalog/${encodeURIComponent(token)}/visit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visitorId: visitor.id, ...extra }),
+    keepalive: true,
+  });
+
+const contact = (v) => ({ name: v.name, phone: v.phone, pincode: v.pincode });
+
+const message = (shopName, names, visitor) => {
+  const who = [visitor?.name && `My name is ${visitor.name}.`, visitor?.phone && `My number is ${visitor.phone}.`].filter(Boolean).join(" ");
+  const base = names.length
     ? `Hello ${shopName}, I saw your catalog and I am interested in:\n${names.map((n) => `• ${n}`).join("\n")}\nPlease tell me more.`
     : `Hello ${shopName}, I saw your catalog and I have a question.`;
+  return who ? `${base}\n${who}` : base;
+};
+
+// What the shop asked for at the top of the catalog: name, phone, pincode (each "optional" or "required")
+const VisitorCard = ({ ask, visitor, onSave, onSkip, canSkip, shopName }) => {
+  const [form, setForm] = useState({ name: visitor.name, phone: visitor.phone, pincode: visitor.pincode });
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const fields = [
+    { key: "name", label: "Your name", type: "text", mode: "text", auto: "name", max: 100 },
+    { key: "phone", label: "Phone number", type: "tel", mode: "numeric", auto: "tel", max: 15 },
+    { key: "pincode", label: "Pincode (6 digits)", type: "text", mode: "numeric", auto: "postal-code", max: 6 },
+  ].filter((f) => ask[f.key] && ask[f.key] !== "off");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    const clean = {
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      pincode: form.pincode.trim(),
+    };
+    for (const f of fields) {
+      if (ask[f.key] === "required" && !clean[f.key]) return setError(`Please fill in: ${f.label.toLowerCase()}.`);
+    }
+    if (clean.phone && clean.phone.replace(/\D/g, "").length < 10) return setError("Please type a 10-digit phone number.");
+    if (clean.pincode && !/^[1-9]\d{5}$/.test(clean.pincode)) return setError("A pincode has 6 digits.");
+    setError("");
+    setSaving(true);
+    try {
+      const res = await onSave(clean);
+      if (res) setError(res);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="bg-white rounded-xl border border-stone-200 shadow-sm p-4 space-y-3 max-w-lg mx-auto" aria-label="About you">
+      <h2 className="font-semibold text-stone-900">Welcome to {shopName}</h2>
+      <p className="text-sm text-stone-600">Please tell the shop a little about you.</p>
+      {fields.map((f) => (
+        <label key={f.key} className="block">
+          <span className="block text-sm text-stone-700 mb-1">
+            {f.label}
+            {ask[f.key] === "optional" && <span className="text-stone-500"> (optional)</span>}
+          </span>
+          <input
+            type={f.type}
+            inputMode={f.mode}
+            autoComplete={f.auto}
+            maxLength={f.max}
+            value={form[f.key]}
+            onChange={(e) => setForm({ ...form, [f.key]: f.key === "name" ? e.target.value : e.target.value.replace(/[^\d+\s-]/g, "") })}
+            className="w-full border border-stone-300 rounded-lg px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-orange-400"
+          />
+        </label>
+      ))}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving} className="flex-1 px-4 py-2.5 min-h-[44px] rounded-lg bg-orange-700 text-white font-medium disabled:opacity-60">
+          {saving ? "Saving..." : "Continue"}
+        </button>
+        {canSkip && (
+          <button type="button" onClick={onSkip} className="px-4 py-2.5 min-h-[44px] rounded-lg border border-stone-300 text-stone-800">
+            Skip
+          </button>
+        )}
+      </div>
+    </form>
+  );
+};
 
 const Viewer = ({ token, product, onClose }) => {
   const [at, setAt] = useState(0);
@@ -156,6 +259,7 @@ const Card = ({ token, product, favourite, onFavourite, onOpen }) => {
             {allSizes ? "Show fewer sizes" : `Show all ${sizes.length} sizes`}
           </button>
         )}
+        {product.deliveryOnlyHere && <p className="text-[11px] text-amber-800">Local delivery only</p>}
         {product.notes && <p className="text-xs text-stone-600 break-words">{product.notes}</p>}
       </div>
     </li>
@@ -172,6 +276,10 @@ const CatalogPage = () => {
   const [filter, setFilter] = useState("all"); // "all" | "fav" | "none" | a category id
   const [favourites, setFavourites] = useState(() => readFavourites(token));
   const [viewing, setViewing] = useState(null);
+  const [visitor, setVisitor] = useState(() => readVisitor(token));
+  const [changing, setChanging] = useState(false);
+  const opened = useRef(false);
+  const pin = /^[1-9]\d{5}$/.test(visitor.pincode) ? visitor.pincode : "";
 
   // search engines are asked not to list a private link
   useEffect(() => {
@@ -184,11 +292,10 @@ const CatalogPage = () => {
 
   useEffect(() => {
     let alive = true;
-    setData(null);
     setProblem(null);
     setSlow(false);
     const timer = setTimeout(() => alive && setSlow(true), 5000);
-    fetch(`${API}/api/catalog/${encodeURIComponent(token)}`)
+    fetch(`${API}/api/catalog/${encodeURIComponent(token)}${pin ? `?pin=${pin}` : ""}`)
       .then(async (res) => {
         if (res.status === 404) return alive && setProblem("gone");
         if (!res.ok) throw new Error("failed");
@@ -202,7 +309,16 @@ const CatalogPage = () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [token, attempt]);
+  }, [token, attempt, pin]);
+
+  // the shop is told once per opening of the catalog
+  useEffect(() => {
+    if (data?.catalogAsk && !opened.current) {
+      opened.current = true;
+      sendVisit(token, visitor, { event: "open", ...(visitor.answered ? contact(visitor) : {}) }).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   useEffect(() => {
     if (data) document.title = `${data.shop.name} - Catalog`;
@@ -210,7 +326,9 @@ const CatalogPage = () => {
 
   const toggle = (id) => {
     const next = new Set(favourites);
-    next.has(id) ? next.delete(id) : next.add(id);
+    const liking = !next.has(id);
+    liking ? next.add(id) : next.delete(id);
+    if (data?.catalogAsk) sendVisit(token, visitor, { event: liking ? "like" : "unlike", product: id }).catch(() => {});
     setFavourites(next);
     try {
       localStorage.setItem(favKey(token), JSON.stringify([...next]));
@@ -237,6 +355,38 @@ const CatalogPage = () => {
       { id: "none", name: ordered.length ? "Other" : "Products", items: found.filter((p) => !categoriesOf(p).some((id) => known.has(id))) },
     ].filter((g) => g.items.length && (filter === "all" || filter === "fav" || filter === g.id || filter === g.parent));
   }, [data, ordered, search, filter, favourites]);
+
+  const ask = data?.catalogAsk;
+  const requiredMissing = Boolean(ask) && Object.keys(ask).some((k) => ask[k] === "required" && !visitor[k]);
+  const hasAsk = Boolean(ask) && Object.values(ask).some((v) => v !== "off");
+  const needCard = hasAsk && (requiredMissing || (!visitor.answered && !visitor.skipped) || changing);
+
+  // returns an error text, or nothing when saved
+  const saveAbout = async (clean) => {
+    try {
+      const res = await sendVisit(token, visitor, { ...clean });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        return body.message || "Could not save. Please try again.";
+      }
+    } catch {
+      return "Could not save. Check your internet and try again.";
+    }
+    const next = { ...visitor, ...clean, answered: true, skipped: false };
+    saveVisitor(token, next);
+    setVisitor(next);
+    setChanging(false);
+  };
+  const skipAbout = () => {
+    const next = { ...visitor, skipped: true };
+    saveVisitor(token, next);
+    setVisitor(next);
+    setChanging(false);
+  };
+  const openPictures = (p) => {
+    setViewing(p);
+    if (hasAsk) sendVisit(token, visitor, { event: "view", product: p._id }).catch(() => {});
+  };
 
   if (problem) {
     return (
@@ -278,10 +428,34 @@ const CatalogPage = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 pb-4 space-y-4">
-        {data.products.length === 0 ? (
+        {needCard ? (
+          <div className="pt-4">
+            <VisitorCard
+              ask={ask}
+              visitor={visitor}
+              shopName={shop.name}
+              onSave={saveAbout}
+              onSkip={skipAbout}
+              canSkip={!requiredMissing}
+            />
+          </div>
+        ) : data.products.length === 0 ? (
           <p className="text-center text-stone-700 py-10">No products to show yet. Please ask the shop.</p>
         ) : (
           <>
+            {hasAsk && (visitor.answered || visitor.pincode) && (
+              <p className="text-xs text-stone-600 pt-2">
+                {[visitor.name && `Hi ${visitor.name}`, visitor.pincode && `Pincode ${visitor.pincode}`].filter(Boolean).join(" · ")}{" "}
+                <button type="button" onClick={() => setChanging(true)} className="underline text-orange-800">
+                  Change
+                </button>
+              </p>
+            )}
+            {data.hiddenByPincode > 0 && (
+              <p role="status" className="text-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
+                Some products are not delivered to your pincode, so they are not shown here.
+              </p>
+            )}
             {/* the search and the choices stay at the top while scrolling */}
             <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-2 bg-stone-50/95 backdrop-blur space-y-2 border-b border-stone-200">
             <div className="relative">
@@ -327,7 +501,7 @@ const CatalogPage = () => {
                   </h2>
                   <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-4 items-start">
                     {g.items.map((p) => (
-                      <Card key={p._id} token={token} product={p} favourite={favourites.has(p._id)} onFavourite={() => toggle(p._id)} onOpen={() => setViewing(p)} />
+                      <Card key={p._id} token={token} product={p} favourite={favourites.has(p._id)} onFavourite={() => toggle(p._id)} onOpen={() => openPictures(p)} />
                     ))}
                   </ul>
                 </section>
@@ -341,7 +515,7 @@ const CatalogPage = () => {
         <div className="max-w-md mx-auto flex gap-3">
           {hasWhatsApp && (
             <a
-              href={whatsappLink(shop.phone, message(shop.name, liked.map((p) => p.name)))}
+              href={whatsappLink(shop.phone, message(shop.name, liked.map((p) => p.name), visitor))}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-[2] flex items-center justify-center gap-2 min-h-[48px] rounded-lg bg-green-700 text-white font-medium text-center"

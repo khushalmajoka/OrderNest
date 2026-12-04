@@ -9,6 +9,8 @@ import { uploadPicture } from "../utils/pictures";
 import PicturesField from "./PicturesField";
 import { categoriesOf, orderCategories } from "../utils/categoryTree";
 import { findSimilar, isArchived } from "../utils/similarProducts";
+import { writeProductName } from "../utils/productNames";
+import { keepWord, shopWords, spellingHints } from "../utils/spelling";
 
 const MAX_CATEGORIES = 10; // a product can be in up to this many
 
@@ -221,6 +223,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           categories: categoriesOf(copyOf),
           notes: copyOf.notes || "",
           inCatalog: false,
+          onlyHere: Boolean(copyOf.deliveryOnlyHere),
           // the same sizes and prices, as new lines (nothing is shared with the first product)
           rows: copyOf.sizes.filter((s) => s.active !== false).map((s) => {
             const r = { ...rowFromSize(s), key: `new${(counter += 1)}`, id: null, sku: "", skuOrig: "" };
@@ -232,10 +235,11 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
     categories: categoriesOf(family),
     notes: family?.notes || "",
     inCatalog: Boolean(family?.inCatalog),
+    onlyHere: Boolean(family?.deliveryOnlyHere),
     rows: isNew ? [newRow()] : sizes.filter((s) => s.active !== false).map(rowFromSize),
         };
   const [initial] = useState(start);
-  const [form, setForm] = useState({ name: initial.name, categories: initial.categories, notes: initial.notes, inCatalog: initial.inCatalog });
+  const [form, setForm] = useState({ name: initial.name, categories: initial.categories, notes: initial.notes, inCatalog: initial.inCatalog, onlyHere: initial.onlyHere });
   const [rows, setRows] = useState(initial.rows.length ? initial.rows : [newRow()]);
   const [images, setImages] = useState(family?.images || []);
   const [pending, setPending] = useState([]); // pictures of a NEW product, saved with it
@@ -249,7 +253,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   }, [copyOf]);
 
   const dirty =
-    form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || pending.length > 0 ||
+    form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || form.onlyHere !== initial.onlyHere || pending.length > 0 ||
     rows.length !== initial.rows.length || rows.some((r) => r.removed || (!r.id && !(copyOf && r.orig)) || snap(r) !== r.orig);
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -271,6 +275,23 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
     };
   }, []);
   const hint = useMemo(() => findSimilar(form.name, existing, family?._id || null), [form.name, existing, family]);
+  // how the name will be written when saved (capitals, sizes with x)
+  const written = useMemo(() => writeProductName(form.name), [form.name]);
+  // spelling hints (English word list loaded in the browser the first time; never changes the name by itself)
+  const known = useMemo(() => shopWords(existing.filter((f) => f._id !== family?._id).map((f) => f.name)), [existing, family]);
+  const [spelling, setSpelling] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(() => {
+      spellingHints(form.name, known).then((hints) => alive && setSpelling(hints));
+    }, 500);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [form.name, known]);
+  const replaceWord = (word, suggestion) =>
+    setForm((f) => ({ ...f, name: f.name.replace(new RegExp(`\\b${word}\\b`), suggestion) }));
   const orderedCategories = orderCategories(categories);
   // tick order is kept: the first one ticked is the main category
   const toggleCategory = (id) =>
@@ -295,6 +316,13 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           { name: form.name, notes: form.notes, inCatalog: form.inCatalog, ...(canSetCategory ? { categories: form.categories } : {}), sizes: live.map((r) => sizeBody(r, canSetPrice)) },
           { headers: headers() }
         );
+        if (form.onlyHere) {
+          try {
+            await axios.put(`${API}/api/products/families/${res.data.family._id}`, { deliveryOnlyHere: true }, { headers: headers() });
+          } catch {
+            toast.error("The product was added, but \"Only my delivery area\" could not be saved. Open Edit on the product to set it again.");
+          }
+        }
         let lost = 0;
         for (const picture of pending) {
           try {
@@ -315,6 +343,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           name: form.name,
           notes: form.notes,
           ...(form.inCatalog !== initial.inCatalog ? { inCatalog: form.inCatalog } : {}),
+          ...(form.onlyHere !== initial.onlyHere ? { deliveryOnlyHere: form.onlyHere } : {}),
           ...(canSetCategory ? { categories: form.categories } : {}),
         },
         { headers: headers() }
@@ -360,6 +389,35 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
       <Field label="Product name" hint="(one name for all its sizes, like Frame)">
         <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Frame" required maxLength={100} className={inputClass} autoFocus={isNew} ref={nameBox} />
       </Field>
+      {form.name.trim() && written !== form.name.trim().replace(/\s+/g, " ") && (
+        <p className="text-xs text-gray-600" role="note">
+          It will be saved as <strong>{written}</strong> (capitals and sizes are written the same way for every product).
+        </p>
+      )}
+      {spelling.length > 0 && (
+        <div role="status" aria-label="Spelling" className="text-sm rounded-lg bg-sky-50 border border-sky-200 text-sky-950 px-3 py-2 space-y-1">
+          {spelling.map(({ word, suggestion }) => (
+            <p key={word} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>
+                Is <strong>{word}</strong> spelt right? Did you mean <strong>{suggestion}</strong>?
+              </span>
+              <button type="button" onClick={() => replaceWord(word, suggestion)} className="px-2 py-1 min-h-[32px] rounded border border-sky-300 bg-white text-sm hover:bg-sky-100">
+                Use {suggestion}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  keepWord(word);
+                  setSpelling((list) => list.filter((h) => h.word !== word));
+                }}
+                className="px-2 py-1 min-h-[32px] rounded border border-sky-300 bg-white text-sm hover:bg-sky-100"
+              >
+                Keep as it is
+              </button>
+            </p>
+          ))}
+        </div>
+      )}
       {hint.same && (
         <p role="alert" className="text-sm rounded-lg bg-red-50 border border-red-200 text-red-900 px-3 py-2">
           A product named <strong>{hint.same.name}</strong> already exists{isArchived(hint.same) ? " (archived: restore it from the Products page)" : ""}.
@@ -428,6 +486,19 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           <span className="font-medium">Show in catalog</span>
           <span className="block text-gray-600">Customers with your catalog link see this product, its pictures, sizes and notes.</span>
         </span>
+      </label>
+
+      <label className="block">
+        <span className="block text-sm font-medium text-gray-700 mb-1">Delivery</span>
+        <select
+          value={form.onlyHere ? "here" : "all"}
+          onChange={(e) => setForm((f) => ({ ...f, onlyHere: e.target.value === "here" }))}
+          className={inputClass}
+        >
+          <option value="all">Delivers everywhere</option>
+          <option value="here">Only my delivery area</option>
+        </select>
+        <span className="block text-xs text-gray-600 mt-1">Set your area in Settings. Customers outside it do not see "only my area" products in the catalog.</span>
       </label>
 
       <div role="group" aria-label="Sizes">

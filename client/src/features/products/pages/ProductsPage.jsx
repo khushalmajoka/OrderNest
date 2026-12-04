@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { ChevronDown, ChevronRight, FolderCog, History, LayoutGrid, List, Plus, Share2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderCog, History, LayoutGrid, List, Plus, Share2, SpellCheck } from "lucide-react";
 import Navbar from "../../shop/components/Navbar";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { Bar, SkeletonRegion } from "../../../common/components/Skeleton";
@@ -13,6 +13,7 @@ import { clearSession } from "../../whatsNew/whatsNewStorage";
 import ProductFormModal from "../components/ProductFormModal";
 import BuildFromOrdersDialog from "../components/BuildFromOrdersDialog";
 import TidySizesDialog from "../components/TidySizesDialog";
+import CheckNamesDialog from "../components/CheckNamesDialog";
 import CategoriesDialog from "../components/CategoriesDialog";
 import { categoriesOf, orderCategories, withSubCategories } from "../utils/categoryTree";
 import ProductItem from "../components/ProductItem";
@@ -43,6 +44,7 @@ const ProductsPage = () => {
   const [showBuild, setShowBuild] = useState(false);
   const [tidyPlan, setTidyPlan] = useState([]); // products whose size is written the other way round
   const [showTidy, setShowTidy] = useState(false);
+  const [showNames, setShowNames] = useState(false);
   // categories: made and filled by the admin only
   const [categories, setCategories] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -231,6 +233,26 @@ const ProductsPage = () => {
     }
   };
 
+  const deliverySelected = async (onlyHere) => {
+    if (!selected.size || moving) return;
+    setMoving(true);
+    try {
+      const res = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}/api/catalog-settings/delivery`,
+        { ids: [...selected], onlyHere },
+        { headers: headers() }
+      );
+      const n = res.data.changed;
+      toast.success(n ? `${n} ${n === 1 ? "product" : "products"} now ${onlyHere ? "deliver only to your area" : "deliver everywhere"}.` : "Nothing to change.");
+      setSelected(new Set());
+      await load();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not change the delivery."));
+    } finally {
+      setMoving(false);
+    }
+  };
+
   const handleLogout = () => {
     clearSession();
     navigate("/shop");
@@ -275,6 +297,13 @@ const ProductsPage = () => {
               <FolderCog size={18} /> Categories
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setShowNames(true)}
+            className="order-3 flex-1 md:flex-none justify-center flex items-center gap-1.5 px-3 md:px-4 py-2 min-h-[44px] whitespace-nowrap rounded-lg border border-stone-300 text-stone-800 font-medium hover:bg-stone-100"
+          >
+            <SpellCheck size={18} /> Check names
+          </button>
           <button
             type="button"
             onClick={() => setShowBuild(true)}
@@ -491,6 +520,12 @@ const ProductsPage = () => {
             <button type="button" onClick={() => showSelected(false)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
               Hide from catalog
             </button>
+            <button type="button" onClick={() => deliverySelected(true)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
+              Only my delivery area
+            </button>
+            <button type="button" onClick={() => deliverySelected(false)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
+              Delivers everywhere
+            </button>
             <button type="button" onClick={() => setSelected(new Set())} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
               Clear
             </button>
@@ -508,6 +543,19 @@ const ProductsPage = () => {
         />
       )}
       {viewing && <PictureViewer product={products?.find((x) => x._id === viewing._id) || viewing} onClose={() => setViewing(null)} />}
+      {showNames && (
+        <CheckNamesDialog
+          onClose={() => setShowNames(false)}
+          onDone={load}
+          onEdit={(familyId) => {
+            const found = products?.find((x) => x._id === familyId);
+            if (found) {
+              setShowNames(false);
+              setEditing(found);
+            }
+          }}
+        />
+      )}
       {showBuild && <BuildFromOrdersDialog onClose={() => setShowBuild(false)} onAdded={() => { load(); loadTidy(); }} />}
       {showTidy && (
         <TidySizesDialog

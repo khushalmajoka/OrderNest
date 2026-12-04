@@ -60,7 +60,57 @@ const Progress = ({ status }) => {
   );
 };
 
-const OrderResult = ({ order }) => {
+// Shown instead of the name when the shop does not have it: the customer can give it (once)
+const AskName = ({ order, orderId, phone, onSaved }) => {
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    if (!name.trim()) return toast.error("Please type your name.");
+    setSaving(true);
+    try {
+      const res = await axios.post(`${process.env.REACT_APP_BASE_URL}/api/orders/track/name`, {
+        orderId,
+        phone,
+        shopName: order.shopName,
+        name: name.trim(),
+      });
+      toast.success("Thank you!");
+      onSaved(res.data.customerName);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not save your name. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <form onSubmit={save} className="flex flex-col sm:flex-row gap-2 sm:items-end">
+      <label className="flex-1 block">
+        <span className="block text-xs text-gray-500 mb-1">Your name (the shop does not have it yet)</span>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={100}
+          autoComplete="name"
+          placeholder="Your name"
+          aria-label="Your name"
+          className="w-full px-3 py-2 border rounded-md text-base sm:text-sm focus:ring-2 focus:ring-orange-400 focus:outline-none"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={saving}
+        className="px-4 py-2 min-h-[44px] rounded-md bg-orange-700 text-white text-sm hover:bg-orange-800 disabled:opacity-60"
+      >
+        {saving ? "Saving..." : "Save"}
+      </button>
+    </form>
+  );
+};
+
+const OrderResult = ({ order, orderId, phone, onNamed }) => {
   const cancelled = order.status === "Cancelled";
   const closedOld = order.status === "Closed (old)";
   const delivered = order.status === "Delivered";
@@ -92,7 +142,9 @@ const OrderResult = ({ order }) => {
         </div>
         <div>
           <dt className="text-xs text-gray-500">Customer</dt>
-          <dd className="text-gray-800 break-words">{order.customerName || "-"}</dd>
+          <dd className="text-gray-800 break-words">
+            {order.customerName || <AskName order={order} orderId={orderId} phone={phone} onSaved={onNamed} />}
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-gray-500">Item</dt>
@@ -253,7 +305,13 @@ const TrackOrderPage = () => {
           {!loading &&
             searched &&
             orders.map((order, index) => (
-              <OrderResult key={`${order.orderId}-${order.shopName}-${index}`} order={order} />
+              <OrderResult
+                key={`${order.orderId}-${order.shopName}-${index}`}
+                order={order}
+                orderId={orderId.trim()}
+                phone={phone}
+                onNamed={(name) => setOrders((list) => list.map((o, i) => (i === index ? { ...o, customerName: name } : o)))}
+              />
             ))}
         </div>
       )}

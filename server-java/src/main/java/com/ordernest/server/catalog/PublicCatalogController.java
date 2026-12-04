@@ -59,12 +59,19 @@ class PublicCatalogController {
     @Public
     @RateLimited(Limit.CATALOG)
     @GetMapping("/{token}")
-    Map<String, Object> catalog(@PathVariable String token, HttpServletResponse response) {
+    Map<String, Object> catalog(@PathVariable String token, HttpServletRequest request, HttpServletResponse response) {
         Document shop = byToken(token);
         if (shop == null) {
             throw ApiException.message(404, GONE);
         }
         Document settings = shop.get("catalog", Document.class);
+        // ?pin=132103: a visitor's pincode. Products marked "only my delivery area" are shown only when it is inside the area
+        // (no area written in Settings = no limit). Without a valid pincode everything is shown, with a label on those products.
+        String typedPin = QueryText.of(request, "pin");
+        String pin = typedPin != null && typedPin.matches("[1-9][0-9]{5}") ? typedPin : null;
+        List<String> areas = shop.get("deliveryAreas") instanceof List<?> listed
+                ? listed.stream().map(Object::toString).toList() : List.of();
+        boolean outside = pin != null && !areas.isEmpty() && areas.stream().noneMatch(pin::startsWith);
         boolean showPrices = Boolean.TRUE.equals(settings.get("showPrices"));
         ObjectId shopId = shop.getObjectId("_id");
 
@@ -92,7 +99,10 @@ class PublicCatalogController {
             byFamily.computeIfAbsent(size.get("family"), key -> new ArrayList<>()).add(shown);
         }
         // a product with every size archived is not shown
-        List<Map<String, Object>> products = families.stream().filter(f -> byFamily.containsKey(f.get("_id"))).map(f -> {
+        List<Document> live = families.stream().filter(f -> byFamily.containsKey(f.get("_id"))).toList();
+        long hiddenByPincode = outside ? live.stream().filter(f -> Boolean.TRUE.equals(f.get("deliveryOnlyHere"))).count() : 0;
+        List<Map<String, Object>> products = live.stream()
+                .filter(f -> !(outside && Boolean.TRUE.equals(f.get("deliveryOnlyHere")))).map(f -> {
             Map<String, Object> shown = new LinkedHashMap<>();
             shown.put("_id", f.get("_id").toString());
             if (f.containsKey("name")) {
@@ -107,6 +117,9 @@ class PublicCatalogController {
             shown.put("images", f.get("images") instanceof List<?> images
                     ? images.stream().map(Object::toString).toList() : List.of());
             shown.put("sizes", byFamily.get(f.get("_id")));
+            if (Boolean.TRUE.equals(f.get("deliveryOnlyHere"))) {
+                shown.put("deliveryOnlyHere", true);
+            }
             return shown;
         }).toList();
         // the categories in use, and the top-level category of each sub-category in use
@@ -138,6 +151,13 @@ class PublicCatalogController {
             return shown;
         }).toList());
         body.put("products", products);
+        Map<String, Object> ask = CatalogSettingsController.askOf(shop);
+        if (!ask.values().stream().allMatch("off"::equals)) {
+            body.put("catalogAsk", ask);
+        }
+        if (hiddenByPincode > 0) {
+            body.put("hiddenByPincode", hiddenByPincode);
+        }
         return body;
     }
 
@@ -172,7 +192,7 @@ class PublicCatalogController {
             return null;
         }
         Query query = Query.query(Criteria.where("catalog.token").is(token).and("catalog.enabled").is(true));
-        query.fields().include("name", "logo", "phone", "catalog");
+        query.fields().include("name", "logo", "phone", "catalog", "deliveryAreas");
         return mongo.findOne(query, Document.class, "shops");
     }
 

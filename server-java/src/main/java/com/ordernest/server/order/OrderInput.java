@@ -59,6 +59,12 @@ final class OrderInput {
      */
     static Checked check(JsonNode input, boolean totalRequired, String existingExecutive, String existingName,
             boolean junkNameAsEmpty) {
+        return check(input, totalRequired, existingExecutive, existingName, junkNameAsEmpty, java.util.Set.of());
+    }
+
+    /** @param ownNames keys of the names of the shop's own people: a customer name equal to one of them is refused */
+    static Checked check(JsonNode input, boolean totalRequired, String existingExecutive, String existingName,
+            boolean junkNameAsEmpty, java.util.Set<String> ownNames) {
         String[][] limits = { { "customerName", "Customer name", "100" }, { "item", "Item", "200" },
                 { "orderExecutive", "Order executive", "100" } };
         for (String[] limit : limits) {
@@ -87,6 +93,9 @@ final class OrderInput {
             customerName = JsText.collapse(JsValue.string(input.get("customerName")));
             if (!customerName.equals(JsText.collapse(existingName == null ? "" : existingName))) {
                 String problem = CustomerName.problem(customerName);
+                if (problem == null && ownNames.contains(OwnNames.key(customerName))) {
+                    problem = OwnNames.MESSAGE;
+                }
                 if (problem != null) {
                     if (!junkNameAsEmpty) {
                         return Checked.wrong(problem);

@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-sku";
+export const WHATS_NEW_VERSION = "2026-12-names";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -17,6 +17,7 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-categories",
   "2026-12-order-list",
   "2026-12-sku",
+  "2026-12-names",
 ];
 
 export const WHATS_NEW_ITEMS = [
@@ -25,6 +26,21 @@ export const WHATS_NEW_ITEMS = [
     title: "Orders now use your Products",
     since: "2026-11-products-3",
     text: "Products is no longer in BETA. In Create order there is no Item box to type in any more: choose each product from your list (and its size). This keeps names and sizes the same everywhere. If a product is not in the list yet, add it on the Products page (or use \"Add as a new product\" in Create order if you are allowed). Orders made before still show their old text.",
+  },
+  {
+    title: "Catalog: ask customers, delivery area, Visitors page",
+    since: "2026-12-names",
+    text: "Admin: in Share catalog you can now ask customers for their name, phone number and pincode (not asked, optional, or required). In Settings > Shop > Delivery area, write the pincodes you deliver to (you can write only the first 3 to 5 digits, like 132). On a product, choose \"Only my delivery area\"; customers outside your area do not see it. The new Visitors page shows who opened your catalog, what they looked at and liked, and their orders: tap an order to open it.",
+  },
+  {
+    title: "Product names look the same everywhere",
+    since: "2026-12-names",
+    text: "New product names are written like on a shopping website (Wooden Photo Frame, LED Lamp with USB, Poster 17 x 23). The Add product window also suggests the right spelling. On the Products page, \"Check names\" shows old names that can be written the same way (you choose which ones) and products that look the same. Old orders are not changed.",
+  },
+  {
+    title: "Customer name cannot be your own name",
+    since: "2026-12-names",
+    text: "If you type your own name, or the name of someone who works in your shop, as the customer name, the app now asks you to type the customer's name instead. \"Clean customer names\" in Settings can also find old orders with such a name. If a customer tracks an order that has no name, they can type it once.",
   },
   {
     title: "SKU codes for your products",

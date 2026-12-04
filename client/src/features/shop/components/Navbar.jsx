@@ -97,7 +97,7 @@ const Navbar = ({ shop, account, onLogout }) => {
                     }`}
                   >
                     <Icon size={20} className={current ? "text-orange-800" : "text-stone-500"} />
-                    <span className="hidden lg:inline">{label}</span>
+                    <span className="hidden xl:inline">{label}</span>
                   </Link>
                 </li>
               );
@@ -112,7 +112,7 @@ const Navbar = ({ shop, account, onLogout }) => {
             className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-stone-700 hover:bg-stone-100 transition"
           >
             <LogOut size={20} className="text-stone-500" />
-            <span className="hidden lg:inline">Logout</span>
+            <span className="hidden xl:inline">Logout</span>
           </button>
         </div>
 

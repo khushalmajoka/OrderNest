@@ -48,11 +48,13 @@ class NameCleanupController {
     private static final int MAX_ORDERS_SHOWN = 5000;
 
     private final MongoTemplate mongo;
+    private final OwnNames ownNames;
     private final ActivityLog activity;
     private final UsageRecorder usage;
 
-    NameCleanupController(MongoTemplate mongo, ActivityLog activity, UsageRecorder usage) {
+    NameCleanupController(MongoTemplate mongo, OwnNames ownNames, ActivityLog activity, UsageRecorder usage) {
         this.mongo = mongo;
+        this.ownNames = ownNames;
         this.activity = activity;
         this.usage = usage;
     }
@@ -66,15 +68,17 @@ class NameCleanupController {
         return cleaned(name).toLowerCase(Locale.ROOT);
     }
 
-    /** This shop's orders whose name is not a real name. */
-    private List<Document> unclear(ObjectId shop) {
+    /** This shop's orders whose name is not a real name, or is the name of someone who works in the shop. */
+    private List<Document> unclear(CurrentShop current) {
+        ObjectId shop = current.id();
+        java.util.Set<String> own = ownNames.of(current);
         return mongo.getCollection("orders")
                 .find(new Document("shop", shop).append("customerName",
                         new Document("$type", "string").append("$regex", new BsonRegularExpression("\\S"))))
                 .projection(new Document("orderId", 1).append("customerName", 1).append("item", 1).append("phone", 1)
                         .append("createdAt", 1))
                 .sort(new Document("createdAt", -1)).into(new ArrayList<>()).stream()
-                .filter(o -> CustomerName.problem(o.getString("customerName")) != null)
+                .filter(o -> CustomerName.problem(o.getString("customerName")) != null || own.contains(OwnNames.key(o.getString("customerName"))))
                 .toList();
     }
 
@@ -94,7 +98,7 @@ class NameCleanupController {
     @GetMapping("/name-check")
     Map<String, Object> check(CurrentShop shop, @PathVariable String shopId) {
         OrderListController.ownShop(shop, shopId);
-        List<Document> unclear = unclear(shop.id());
+        List<Document> unclear = unclear(shop);
         List<Document> shown = unclear.subList(0, Math.min(MAX_ORDERS_SHOWN, unclear.size()));
 
         Map<String, Group> groups = new LinkedHashMap<>();
@@ -140,7 +144,7 @@ class NameCleanupController {
         keys.forEach(k -> wanted.add(key(k.stringValue())));
 
         // looked up again now: a real name is never cleared, whatever is sent
-        List<Document> chosen = unclear(shop.id()).stream().filter(o -> wanted.contains(key(o.get("customerName")))).toList();
+        List<Document> chosen = unclear(shop).stream().filter(o -> wanted.contains(key(o.get("customerName")))).toList();
         Map<String, Object> answer = new LinkedHashMap<>();
         if (chosen.isEmpty()) {
             usage.count(shop.id(), account, Feature.TOOL_CLEAN_NAMES);

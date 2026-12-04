@@ -50,6 +50,68 @@ class TrackController {
         return digits.substring(Math.max(0, digits.length() - 10));
     }
 
+    // IDs are unique only per shop; the phone picks out the customer's own order
+    private List<Document> matching(String typed, String phone) {
+        var ids = new LinkedHashSet<>(List.of(typed));
+        ids.add(typed.toUpperCase(Locale.ROOT));
+        return mongo.getCollection("orders")
+                .find(new Document("orderId", new Document("$in", new ArrayList<>(ids))))
+                .sort(new Document("createdAt", -1)).into(new ArrayList<>()).stream()
+                .filter(o -> lastTenDigits(JsValue.string(o.get("phone"))).equals(phone))
+                .toList();
+    }
+
+    /**
+     * A customer who tracks an order that has no customer name can give it. Needs the Order ID and the phone like
+     * tracking does, writes only the name, only when the order has none, and never replaces a name.
+     */
+    @Public
+    @RateLimited(Limit.TRACK)
+    @PostMapping("/track/name")
+    Map<String, Object> giveName(HttpServletRequest request) {
+        JsonNode body = RequestBodies.of(request);
+        String typed = JsText.trim(JsValue.string(body.get("orderId")));
+        String phone = lastTenDigits(JsValue.string(body.get("phone")));
+        String shopName = JsText.collapse(JsValue.string(body.get("shopName")));
+        String name = JsText.collapse(JsValue.string(body.get("name")));
+        if (typed.isEmpty() || phone.length() != 10) {
+            throw ApiException.message(400, "Enter your Order ID and 10-digit phone number");
+        }
+        if (name.isEmpty() || name.length() > 100) {
+            throw ApiException.message(400, "Please type your name (100 letters at most).");
+        }
+        String problem = com.ordernest.server.common.CustomerName.problem(name);
+        if (problem != null) {
+            throw ApiException.message(400, problem);
+        }
+        List<Document> open = matching(typed, phone).stream()
+                .filter(o -> JsText.trim(JsValue.string(o.get("customerName"))).isEmpty()).toList();
+        if (!shopName.isEmpty()) {
+            open = open.stream().filter(o -> shopName.equals(shopNameOf(o.get("shop")))).toList();
+        }
+        if (open.size() != 1) {
+            // no order without a name (it may have been filled a moment ago), or more than one: nothing is changed
+            throw ApiException.message(409, "This order already has a name, or could not be found. Please contact the shop.");
+        }
+        Document order = open.getFirst();
+        // the name is written only if it is still empty (two people at once: the first wins)
+        long changed = mongo.getCollection("orders").updateOne(
+                new Document("_id", order.get("_id")).append("$or", List.of(
+                        new Document("customerName", new Document("$exists", false)),
+                        new Document("customerName", ""),
+                        new Document("customerName", null))),
+                new Document("$set", new Document("customerName", name).append("updatedAt", new java.util.Date()))).getModifiedCount();
+        if (changed == 0) {
+            throw ApiException.message(409, "This order already has a name, or could not be found. Please contact the shop.");
+        }
+        return Map.of("customerName", name);
+    }
+
+    private String shopNameOf(Object shop) {
+        Document found = mongo.getCollection("shops").find(new Document("_id", shop)).projection(new Document("name", 1)).first();
+        return found == null ? "" : JsText.collapse(JsValue.string(found.get("name")));
+    }
+
     @Public
     @RateLimited(Limit.TRACK)
     @PostMapping("/track")
@@ -61,14 +123,7 @@ class TrackController {
             throw ApiException.message(400, "Enter your Order ID and 10-digit phone number");
         }
 
-        // IDs are unique only per shop; the phone picks out the customer's own order
-        var ids = new LinkedHashSet<>(List.of(typed));
-        ids.add(typed.toUpperCase(Locale.ROOT));
-        List<Document> matched = mongo.getCollection("orders")
-                .find(new Document("orderId", new Document("$in", new ArrayList<>(ids))))
-                .sort(new Document("createdAt", -1)).into(new ArrayList<>()).stream()
-                .filter(o -> lastTenDigits(JsValue.string(o.get("phone"))).equals(phone))
-                .toList();
+        List<Document> matched = matching(typed, phone);
 
         Map<Object, Document> shops = new LinkedHashMap<>();
         mongo.getCollection("shops")

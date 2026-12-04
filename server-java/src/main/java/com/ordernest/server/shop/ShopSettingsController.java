@@ -245,6 +245,29 @@ class ShopSettingsController {
         return Map.of("pictureProductNote", shop.get("pictureProductNote"));
     }
 
+    // The pincodes (or the first 3 to 5 digits of them) the shop delivers to. Used for the products marked "only my delivery area".
+    @AdminOnly
+    @PutMapping("/delivery-area")
+    Map<String, Object> deliveryArea(Account account, HttpServletRequest request) {
+        List<String> sent = texts(RequestBodies.of(request).get("areas"), "Please send the list of pincodes.");
+        LinkedHashSet<String> areas = new LinkedHashSet<>();
+        for (String typed : sent) {
+            String digits = typed.replaceAll("\\s+", "");
+            if (digits.isEmpty()) {
+                continue;
+            }
+            if (!digits.matches("[1-9][0-9]{2,5}")) {
+                throw bad("\"" + typed.trim() + "\" is not a pincode. Write 6 digits (a pincode) or the first 3 to 5 digits (an area).");
+            }
+            areas.add(digits);
+        }
+        if (areas.size() > 200) {
+            throw bad("Up to 200 areas can be added.");
+        }
+        Document shop = shops.change(account.id(), Map.of("deliveryAreas", List.copyOf(areas)));
+        return Map.of("deliveryAreas", shop.get("deliveryAreas"));
+    }
+
     // Where the SKU code of a product is shown. Only decides what the screens show.
     @AdminOnly
     @PutMapping("/sku")

@@ -44,7 +44,7 @@ public class Families {
     }
 
     static String cleanName(String value) {
-        return ProductInput.text(value, 100);
+        return ProductNames.tidy(ProductInput.text(value, 100));
     }
 
     static String key(String name) {

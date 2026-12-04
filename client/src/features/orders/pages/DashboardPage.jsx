@@ -52,8 +52,10 @@ const Dashboard = () => {
   const { shop, account, error: shopError, reload: reloadShop } = useShop();
   const navigate = useNavigate();
 
-  const [searchInput, setSearchInput] = useState(""); // what is typed
-  const [search, setSearch] = useState(""); // what is sent to the server
+  // a link such as /shop/dashboard?search=ORD-123 (from the Visitors page) opens with that search
+  const [firstSearch] = useState(() => (new URLSearchParams(window.location.search).get("search") || "").slice(0, 100));
+  const [searchInput, setSearchInput] = useState(firstSearch); // what is typed
+  const [search, setSearch] = useState(firstSearch); // what is sent to the server
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [showExport, setShowExport] = useState(false);

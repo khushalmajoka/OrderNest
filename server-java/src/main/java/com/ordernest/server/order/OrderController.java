@@ -58,12 +58,14 @@ class OrderController {
     private final MongoTemplate mongo;
     private final OrderLines orderLines;
     private final OrderNumbers numbers;
+    private final OwnNames ownNames;
     private final ActivityLog activity;
     private final UsageRecorder usage;
 
-    OrderController(MongoTemplate mongo, OrderLines orderLines, OrderNumbers numbers, ActivityLog activity,
+    OrderController(MongoTemplate mongo, OrderLines orderLines, OrderNumbers numbers, OwnNames ownNames, ActivityLog activity,
             UsageRecorder usage) {
         this.mongo = mongo;
+        this.ownNames = ownNames;
         this.orderLines = orderLines;
         this.numbers = numbers;
         this.activity = activity;
@@ -76,7 +78,7 @@ class OrderController {
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, Object> create(Account account, CurrentShop shop, HttpServletRequest request) {
         JsonNode body = RequestBodies.of(request);
-        OrderInput.Checked checked = OrderInput.check(body, true, null, null, false);
+        OrderInput.Checked checked = OrderInput.check(body, true, null, null, false, ownNames.of(shop));
         if (checked.error() != null) {
             throw ApiException.message(400, checked.error());
         }
@@ -158,7 +160,7 @@ class OrderController {
         }
         OrderInput.Checked checked = OrderInput.check(input, true,
                 before == null ? null : JsValue.string(before.get("orderExecutive")),
-                before == null ? null : JsValue.string(before.get("customerName")), false);
+                before == null ? null : JsValue.string(before.get("customerName")), false, ownNames.of(shop));
         if (checked.error() != null) {
             throw ApiException.message(400, checked.error());
         }
@@ -341,6 +343,7 @@ class OrderController {
                 .projection(new Document("orderId", 1)).into(new ArrayList<>()).stream()
                 .map(o -> o.get("orderId")).collect(Collectors.toSet());
 
+        java.util.Set<String> ownNamesOfShop = ownNames.of(shop);
         List<String> errors = new ArrayList<>();
         java.util.Set<String> seen = new LinkedHashSet<>();
         List<Row> rows = new ArrayList<>();
@@ -352,7 +355,7 @@ class OrderController {
                 errors.add("Row " + number + ": item is missing.");
             }
             // an empty total is saved as 0; a name that is not a real name is saved empty
-            OrderInput.Checked checked = OrderInput.check(input, false, null, null, true);
+            OrderInput.Checked checked = OrderInput.check(input, false, null, null, true, ownNamesOfShop);
             if (checked.error() != null) {
                 errors.add("Row " + number + ": " + checked.error());
             }

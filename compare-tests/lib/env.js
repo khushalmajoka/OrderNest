@@ -102,6 +102,8 @@ const startServer = async (side, kind, port = side === "a" ? 5101 : 5102) => {
     MAIL_FROM: "OrderNest <noreply@example.test>",
     DEVELOPER_EMAILS: DEVELOPER,
     CORS_ORIGINS: WEB_APP,
+    // the Java server writes product names in the shopping-website way (Node does not): off while comparing
+    TIDY_PRODUCT_NAMES: "false",
   };
   const child = spawn(cmd, args, { cwd, env, stdio: ["ignore", log, log] });
   const base = `http://127.0.0.1:${port}`;

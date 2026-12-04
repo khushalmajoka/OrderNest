@@ -172,6 +172,20 @@ class FamilyEdits {
                 update.set("category", category.ids().get(0));
             }
         }
+        // delivery: "only my delivery area" (true) or everywhere (false: the field is removed)
+        JsonNode onlyHere = body.get("deliveryOnlyHere");
+        boolean nowOnlyHere = Boolean.TRUE.equals(family.get("deliveryOnlyHere"));
+        if (onlyHere != null && onlyHere.isBoolean() && onlyHere.booleanValue() != nowOnlyHere) {
+            changes.add(new Change("Delivery", nowOnlyHere ? "Only my delivery area" : "Everywhere",
+                    onlyHere.booleanValue() ? "Only my delivery area" : "Everywhere"));
+            if (onlyHere.booleanValue()) {
+                family.put("deliveryOnlyHere", true);
+                update.set("deliveryOnlyHere", true);
+            } else {
+                family.remove("deliveryOnlyHere");
+                update.unset("deliveryOnlyHere");
+            }
+        }
         JsonNode inCatalog = body.get("inCatalog");
         boolean shown = Boolean.TRUE.equals(family.get("inCatalog"));
         if (inCatalog != null && inCatalog.isBoolean() && inCatalog.booleanValue() != shown) {

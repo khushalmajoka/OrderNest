@@ -18,6 +18,7 @@ import WhatsAppPromptCard from "../components/WhatsAppPromptCard";
 import NeedsReviewCard from "../components/NeedsReviewCard";
 import SharePictureCard from "../components/SharePictureCard";
 import SkuSettingsCard from "../components/SkuSettingsCard";
+import DeliveryAreaCard from "../components/DeliveryAreaCard";
 import { can, isAdmin } from "../../../common/utils/permissions";
 import { clearSession } from "../../whatsNew/whatsNewStorage";
 import { useShop } from "../hooks/useShop";
@@ -74,6 +75,9 @@ const Settings = () => {
                     </div>
                     <div className="max-w-xl">
                       <SkuSettingsCard shop={shop} onSaved={reload} />
+                    </div>
+                    <div className="max-w-xl">
+                      <DeliveryAreaCard shop={shop} onSaved={reload} />
                     </div>
                   </div>
                 ),

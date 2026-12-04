@@ -312,6 +312,8 @@ class ProductController {
                 throw new ProductInput.Wrong("Product not found.");
             }
             input.put("name", family.getString("name"));
+        } else if (input.has("name")) {
+            input.put("name", Families.cleanName(JsValue.string(input.get("name")))); // written like every product name
         }
         ProductInput.Values values = ProductInput.check(input);
 

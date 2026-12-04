@@ -167,6 +167,84 @@ class CatalogSettingsController {
         return Map.of("changed", changed);
     }
 
+    static final List<String> ASK_CHOICES = List.of("off", "optional", "required");
+    static final List<String> ASK_FIELDS = List.of("name", "phone", "pincode");
+
+    /** What the catalog asks a visitor: each of name, phone and pincode is off, optional or required. */
+    static Map<String, Object> askOf(Document shop) {
+        Document stored = catalog(shop).get("ask") instanceof Document ask ? ask : new Document();
+        Map<String, Object> ask = new LinkedHashMap<>();
+        for (String field : ASK_FIELDS) {
+            String choice = Objects.toString(stored.get(field), "off");
+            ask.put(field, ASK_CHOICES.contains(choice) ? choice : "off");
+        }
+        return ask;
+    }
+
+    @NeedsShop
+    @AdminOnly
+    @GetMapping("/ask")
+    Map<String, Object> ask(CurrentShop shop) {
+        return Map.of("ask", askOf(load(shop.id())));
+    }
+
+    // {name, phone, pincode}: each "off", "optional" or "required". Only decides what the catalog asks a visitor.
+    @NeedsShop
+    @AdminOnly
+    @PutMapping("/ask")
+    Map<String, Object> saveAsk(Account account, CurrentShop shop, HttpServletRequest request) {
+        JsonNode body = RequestBodies.of(request);
+        Document clean = new Document();
+        for (String field : ASK_FIELDS) {
+            JsonNode value = body.get(field);
+            if (value == null || !value.isString() || !ASK_CHOICES.contains(value.stringValue())) {
+                throw bad("Please choose Don't ask, Ask or Required for " + field + ".");
+            }
+            clean.put(field, value.stringValue());
+        }
+        Map<String, Object> before = askOf(load(shop.id()));
+        mongo.updateFirst(Query.query(Criteria.where("_id").is(shop.id())), Update.update("catalog.ask", clean), "shops");
+        if (!before.equals(new LinkedHashMap<>(clean))) {
+            record(account, shop, "catalog.ask", "Catalog", "Changed what the customer catalog asks visitors (name: " + clean.get("name")
+                    + ", phone: " + clean.get("phone") + ", pincode: " + clean.get("pincode") + ")");
+        }
+        usage.count(shop.id(), account, Feature.CATALOG_MANAGE);
+        return Map.of("ask", askOf(load(shop.id())));
+    }
+
+    // {ids: [product ids], onlyHere: true|false}: "only my delivery area" or everywhere
+    @NeedsShop
+    @Needs(Permission.MANAGE_PRODUCTS)
+    @PostMapping("/delivery")
+    Map<String, Object> delivery(Account account, CurrentShop shop, HttpServletRequest request) {
+        JsonNode body = RequestBodies.of(request);
+        JsonNode sent = body.get("ids");
+        List<ObjectId> ids = new ArrayList<>();
+        boolean good = sent != null && sent.isArray() && !sent.isEmpty() && sent.size() <= MAX_AT_ONCE;
+        if (good) {
+            for (JsonNode id : sent) {
+                if (!id.isString() || !Ids.valid(id.stringValue())) {
+                    good = false;
+                    break;
+                }
+                ids.add(new ObjectId(id.stringValue()));
+            }
+        }
+        JsonNode only = body.get("onlyHere");
+        if (!good || only == null || !only.isBoolean()) {
+            throw bad("Please tick the products first.");
+        }
+        boolean on = only.booleanValue();
+        Criteria filter = Criteria.where("_id").in(ids).and("shop").is(shop.id()).and("deliveryOnlyHere");
+        long changed = mongo.updateMulti(Query.query(on ? filter.ne(true) : filter.is(true)),
+                on ? Update.update("deliveryOnlyHere", true) : new Update().unset("deliveryOnlyHere"), "productfamilies").getModifiedCount();
+        if (changed > 0) {
+            String products = changed + " " + (changed == 1 ? "product" : "products");
+            record(account, shop, "catalog.delivery", products, "Set " + products + " to " + (on ? "deliver only to my delivery area" : "deliver everywhere"));
+        }
+        return Map.of("changed", changed);
+    }
+
     // what the shop's own screen gets
     private Map<String, Object> present(Account account, CurrentShop shop) {
         Document stored = load(shop.id());

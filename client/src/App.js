@@ -14,7 +14,7 @@ import { pages } from "./common/utils/pages";
 
 const {
   TrackOrderPage, LoginPage, SignupPage, ForgotPasswordPage, VerifyEmailPage, DashboardPage,
-  Onboarding, Settings, StaffPage, ActivityPage, ProductsPage, DeveloperPage, CatalogPage, HelpPage,
+  Onboarding, Settings, StaffPage, ActivityPage, VisitorsPage, ProductsPage, DeveloperPage, CatalogPage, HelpPage,
 } = pages;
 
 function App() {
@@ -41,6 +41,7 @@ function App() {
             <Route path="/shop/settings" element={<Settings />} />
             <Route path="/shop/staff" element={<StaffPage />} />
             <Route path="/shop/activity" element={<ActivityPage />} />
+            <Route path="/shop/visitors" element={<VisitorsPage />} />
             <Route path="/shop/products" element={<ProductsPage />} />
             <Route path="/shop/help" element={<HelpPage />} />
 

@@ -20,6 +20,7 @@ const ShareCatalogDialog = ({ shopName, onClose }) => {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(null); // "off" | "new": the question before it is done
+  const [ask, setAsk] = useState(null); // what customers are asked: {name, phone, pincode} each off | optional | required
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -34,6 +35,23 @@ const ShareCatalogDialog = ({ shopName, onClose }) => {
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    axios.get(`${URL_BASE}/ask`, { headers: headers() }).then((res) => setAsk(res.data.ask)).catch(() => {});
+  }, []);
+
+  const saveAsk = async (field, value) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await axios.put(`${URL_BASE}/ask`, { ...ask, [field]: value }, { headers: headers() });
+      setAsk(res.data.ask);
+      toast.success("Saved.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not save."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const send = async (request, done) => {
     if (busy) return;
@@ -133,6 +151,28 @@ const ShareCatalogDialog = ({ shopName, onClose }) => {
                   <button type="submit" disabled={busy} className={`${primary} mt-2`}>Save number</button>
                 )}
               </div>
+
+              {ask && (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium text-gray-800">Ask customers who open the catalog</legend>
+                  {[["name", "Name"], ["phone", "Phone number"], ["pincode", "Pincode"]].map(([field, label]) => (
+                    <label key={field} className="flex items-center justify-between gap-3 text-sm text-gray-800">
+                      <span>{label}</span>
+                      <select
+                        value={ask[field]}
+                        disabled={busy}
+                        onChange={(e) => saveAsk(field, e.target.value)}
+                        className="border border-stone-300 rounded-lg px-2 py-2 min-h-[40px] bg-white"
+                      >
+                        <option value="off">Don't ask</option>
+                        <option value="optional">Ask (optional)</option>
+                        <option value="required">Required</option>
+                      </select>
+                    </label>
+                  ))}
+                  <p className="text-xs text-gray-600">You see who came, and what they looked at, on the Visitors page.</p>
+                </fieldset>
+              )}
 
               {asking ? (
                 <div role="alertdialog" aria-label="Please confirm" className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2">

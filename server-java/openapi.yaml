@@ -214,6 +214,12 @@ paths:
       summary: Where the SKU code is shown (owner)
       requestBody: { content: { application/json: { schema: { type: object, required: [products, picker, slip, excel], properties: { products: { type: boolean }, picker: { type: boolean }, slip: { type: boolean }, excel: { type: boolean } } } } } }
       responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
+  /api/shop/settings/delivery-area:
+    put:
+      tags: [shop]
+      summary: Pincodes (or their first 3 to 5 digits) the shop delivers to (owner)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { areas: { type: array, items: { type: string } } } } } } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
   /api/shop/settings/needs-review:
     put:
       tags: [shop]
@@ -259,6 +265,13 @@ paths:
       security: []
       requestBody: { content: { application/json: { schema: { type: object, properties: { orderId: { type: string }, phone: { type: string } } } } } }
       responses: { "200": { description: "orders (empty for a wrong phone or unknown ID)" }, "400": { $ref: "#/components/responses/bad" }, "429": { $ref: "#/components/responses/tooMany" } }
+  /api/orders/track/name:
+    post:
+      tags: [orders]
+      summary: Customer gives the name of an order that has none (once; never replaces a name)
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { orderId: { type: string }, phone: { type: string }, shopName: { type: string }, name: { type: string } } } } } }
+      responses: { "200": { description: customerName }, "400": { $ref: "#/components/responses/bad" }, "409": { description: "the order already has a name, or was not found" }, "429": { $ref: "#/components/responses/tooMany" } }
   /api/orders/create:
     post:
       tags: [orders]
@@ -471,6 +484,16 @@ paths:
       summary: Add the chosen suggestions (manageProducts)
       requestBody: { content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object } } } } } } }
       responses: { "201": { description: "created, skipped" }, "400": { $ref: "#/components/responses/bad" } }
+  /api/products/tidy-names:
+    get:
+      tags: [products]
+      summary: Product names that can be written the usual way, and products that look the same (manageProducts; changes nothing)
+      responses: { "200": { description: "fix, same" }, "403": { $ref: "#/components/responses/forbidden" } }
+    post:
+      tags: [products]
+      summary: Write the chosen product names the usual way (manageProducts)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } } } } } } }
+      responses: { "200": { description: "renamed, skipped" }, "403": { $ref: "#/components/responses/forbidden" } }
   /api/products/tidy-sizes:
     get:
       tags: [products]
@@ -539,6 +562,14 @@ paths:
       security: []
       parameters: [{ $ref: "#/components/parameters/token" }]
       responses: { "200": { description: "shop, showPrices, categories, products" }, "404": { $ref: "#/components/responses/notFound" }, "429": { $ref: "#/components/responses/tooMany" } }
+  /api/catalog/{token}/visit:
+    post:
+      tags: [catalog]
+      summary: A visitor of the catalog tells the shop who they are, or what they looked at or liked
+      security: []
+      parameters: [{ $ref: "#/components/parameters/token" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { visitorId: { type: string }, name: { type: string }, phone: { type: string }, pincode: { type: string }, event: { type: string, enum: [open, view, like, unlike] }, product: { type: string } } } } } }
+      responses: { "204": { description: noted }, "400": { $ref: "#/components/responses/bad" }, "404": { $ref: "#/components/responses/notFound" }, "429": { $ref: "#/components/responses/tooMany" } }
   /api/catalog/{token}/images/{imageId}:
     get:
       tags: [catalog]
@@ -567,6 +598,33 @@ paths:
       summary: Show or hide products in the catalog (manageProducts)
       requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } }, show: { type: boolean } } } } } }
       responses: { "200": { description: changed }, "400": { $ref: "#/components/responses/bad" } }
+  /api/catalog-settings/ask:
+    get:
+      tags: [catalog]
+      summary: What visitors are asked (manageProducts)
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+    put:
+      tags: [catalog]
+      summary: Ask visitors for name, phone, pincode - off, optional or required (owner)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string, enum: [off, optional, required] }, phone: { type: string, enum: [off, optional, required] }, pincode: { type: string, enum: [off, optional, required] } } } } } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
+  /api/catalog-settings/delivery:
+    post:
+      tags: [catalog]
+      summary: Set products to "only my delivery area" or "everywhere" (manageProducts)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } }, onlyHere: { type: boolean } } } } } }
+      responses: { "200": { description: changed }, "400": { $ref: "#/components/responses/bad" } }
+  /api/catalog-visitors:
+    get:
+      tags: [catalog]
+      summary: People who opened the catalog, what they looked at and liked, and their orders (owner)
+      responses: { "200": { description: "visitors, total, withName" }, "403": { $ref: "#/components/responses/forbidden" } }
+  /api/catalog-visitors/{id}:
+    delete:
+      tags: [catalog]
+      summary: Delete a visitor (owner)
+      parameters: [{ $ref: "#/components/parameters/id" }]
+      responses: { "200": { description: deleted }, "404": { $ref: "#/components/responses/notFound" } }
 
   # ---------- history, usage, developer ----------
   /api/activity:

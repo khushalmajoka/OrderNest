@@ -108,7 +108,7 @@ class FromOrdersController {
             }
             ObjectNode input = JsonNodeFactory.instance.objectNode();
             if (item.has("name")) {
-                input.set("name", item.get("name"));
+                input.put("name", Families.cleanName(com.ordernest.server.common.JsValue.string(item.get("name")))); // written like every product name
             }
             JsonNode size = item.get("size");
             if (size != null && (size.isObject() || size.isArray())) {

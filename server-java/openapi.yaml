@@ -330,15 +330,15 @@ paths:
   /api/orders/shop/{shopId}/name-check:
     get:
       tags: [orders]
-      summary: Old names that are not real names, grouped (owner)
-      parameters: [{ $ref: "#/components/parameters/shopId" }]
+      summary: Old names that are not real names, grouped; with ?search=text, the names containing that text instead (owner)
+      parameters: [{ $ref: "#/components/parameters/shopId" }, { name: search, in: query, schema: { type: string } }]
       responses: { "200": { description: "totalOrders, truncated, groups" } }
   /api/orders/shop/{shopId}/clear-names:
     post:
       tags: [orders]
       summary: Empty those names without changing updatedAt (owner)
       parameters: [{ $ref: "#/components/parameters/shopId" }]
-      requestBody: { content: { application/json: { schema: { type: object, properties: { keys: { type: array, items: { type: string } } } } } } }
+      requestBody: { content: { application/json: { schema: { type: object, properties: { keys: { type: array, items: { type: string } }, search: { type: string } } } } } }
       responses: { "200": { description: "cleared, names" }, "400": { $ref: "#/components/responses/bad" } }
   /api/orders/shop/{shopId}/close-check:
     get:

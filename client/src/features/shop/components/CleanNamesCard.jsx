@@ -38,13 +38,16 @@ const CleanNamesCard = ({ shop }) => {
   const [result, setResult] = useState(null); // { totalOrders, truncated, groups }
   const [picked, setPicked] = useState(new Set()); // group keys the admin ticked
   const [lastCleared, setLastCleared] = useState(null);
+  const [typed, setTyped] = useState(""); // the name typed in "Look for a name"
+  const [applied, setApplied] = useState(""); // the search the shown list is for ("" = the usual check)
 
   const base = `${process.env.REACT_APP_BASE_URL}/api/orders/shop/${shop._id}`;
 
-  const check = async () => {
+  const check = async (term = "") => {
     setStage("checking");
     try {
-      const res = await axios.get(`${base}/name-check`, { headers: headers() });
+      const res = await axios.get(`${base}/name-check`, { headers: headers(), params: { search: term || undefined } });
+      setApplied(term);
       setResult(res.data);
       setPicked(new Set()); // nothing is ticked by default
       setStage("result");
@@ -70,13 +73,13 @@ const CleanNamesCard = ({ shop }) => {
     try {
       const res = await axios.post(
         `${base}/clear-names`,
-        { keys: chosenGroups.map((g) => g.key) },
+        { keys: chosenGroups.map((g) => g.key), search: applied || undefined },
         { headers: headers() }
       );
       setLastCleared(res.data.cleared);
       toast.success(`Cleared ${res.data.cleared} customer name${res.data.cleared === 1 ? "" : "s"}.`);
       // look again, to show what is left
-      const again = await axios.get(`${base}/name-check`, { headers: headers() });
+      const again = await axios.get(`${base}/name-check`, { headers: headers(), params: { search: applied || undefined } });
       setResult(again.data);
       setPicked(new Set());
       setStage("result");
@@ -104,13 +107,45 @@ const CleanNamesCard = ({ shop }) => {
         customer name box). You look at the list, choose what to clear, and confirm. Only
         the customer name is emptied; phone, product and amounts stay as they
         are. Those orders then show "Name missing", and you can add the real
-        names later.
+        names later. You can also look for any name by typing part of it: you
+        see how many orders have it and can clear them the same way.
       </p>
+
+      {stage !== "checking" && stage !== "clearing" && (
+        <form
+          className="flex flex-col sm:flex-row gap-2 sm:items-end mb-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (typed.trim().length < 2) return toast.error("Type at least 2 letters of the name.");
+            check(typed.trim());
+          }}
+        >
+          <label className="flex-1 block">
+            <span className="block text-sm text-gray-700 mb-1">Look for a name (any name, for example one typed by mistake)</span>
+            <input
+              type="text"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              maxLength={100}
+              placeholder="Part of the name"
+              className="w-full border border-stone-300 rounded-lg px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+          </label>
+          <button type="submit" className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100">
+            Look for this name
+          </button>
+          {applied && (
+            <button type="button" onClick={() => { setTyped(""); check(""); }} className="px-3 py-2 min-h-[40px] text-sm text-orange-700 underline">
+              Back to the usual check
+            </button>
+          )}
+        </form>
+      )}
 
       {stage === "idle" && (
         <button
           type="button"
-          onClick={check}
+          onClick={() => check("")}
           className="px-5 py-2 rounded-lg bg-orange-700 text-white font-medium hover:bg-orange-800"
         >
           Check my orders
@@ -130,13 +165,13 @@ const CleanNamesCard = ({ shop }) => {
 
           {result.groups.length === 0 ? (
             <p className="text-sm rounded-md bg-green-50 border border-green-200 text-green-800 px-3 py-2">
-              All customer names look fine. Nothing to clean.
+              {applied ? `No order has a name with "${applied}".` : "All customer names look fine. Nothing to clean."}
             </p>
           ) : (
             <>
               <p className="text-sm text-gray-700">
                 Found <strong>{result.totalOrders}</strong> order{result.totalOrders === 1 ? "" : "s"} with
-                an unclear name or a team member's name, in <strong>{result.groups.length}</strong> kind{result.groups.length === 1 ? "" : "s"}.
+                {applied ? ` a name with "${applied}"` : " an unclear name or a team member's name"}, in <strong>{result.groups.length}</strong> kind{result.groups.length === 1 ? "" : "s"}.
                 Tick the ones to clear.
                 {result.truncated && " (Only the newest 5000 are shown; check again after clearing.)"}
               </p>

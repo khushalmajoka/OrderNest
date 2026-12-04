@@ -59,6 +59,15 @@ class NameCleanupController {
         this.usage = usage;
     }
 
+    // a search of at least 2 letters (shorter ones would match nearly every name); empty = the usual check
+    private static String searchText(String typed) {
+        String text = cleaned(typed);
+        if (!text.isEmpty() && text.length() < 2) {
+            throw ApiException.message(400, "Type at least 2 letters to look for a name.");
+        }
+        return text.length() > 100 ? text.substring(0, 100) : text;
+    }
+
     private static String cleaned(Object name) {
         return JsText.collapse(JsValue.string(name));
     }
@@ -68,9 +77,23 @@ class NameCleanupController {
         return cleaned(name).toLowerCase(Locale.ROOT);
     }
 
-    /** This shop's orders whose name is not a real name, or is the name of someone who works in the shop. */
-    private List<Document> unclear(CurrentShop current) {
+    /**
+     * This shop's orders whose name is not a real name, or is the name of someone who works in the shop. With a search
+     * text: the orders whose name contains that text instead (any name, the admin chooses what to clear).
+     */
+    private List<Document> unclear(CurrentShop current, String search) {
         ObjectId shop = current.id();
+        if (!search.isEmpty()) {
+            String wanted = key(search);
+            return mongo.getCollection("orders")
+                    .find(new Document("shop", shop).append("customerName",
+                            new Document("$type", "string").append("$regex", new BsonRegularExpression(java.util.regex.Pattern.quote(wanted), "i"))))
+                    .projection(new Document("orderId", 1).append("customerName", 1).append("item", 1).append("phone", 1)
+                            .append("createdAt", 1))
+                    .sort(new Document("createdAt", -1)).into(new ArrayList<>()).stream()
+                    .filter(o -> key(o.get("customerName")).contains(wanted))
+                    .toList();
+        }
         java.util.Set<String> own = ownNames.of(current);
         return mongo.getCollection("orders")
                 .find(new Document("shop", shop).append("customerName",
@@ -96,9 +119,10 @@ class NameCleanupController {
     @NeedsShop
     @AdminOnly
     @GetMapping("/name-check")
-    Map<String, Object> check(CurrentShop shop, @PathVariable String shopId) {
+    Map<String, Object> check(CurrentShop shop, @PathVariable String shopId, HttpServletRequest request) {
         OrderListController.ownShop(shop, shopId);
-        List<Document> unclear = unclear(shop);
+        String search = searchText(com.ordernest.server.common.QueryText.of(request, "search"));
+        List<Document> unclear = unclear(shop, search);
         List<Document> shown = unclear.subList(0, Math.min(MAX_ORDERS_SHOWN, unclear.size()));
 
         Map<String, Group> groups = new LinkedHashMap<>();
@@ -130,6 +154,7 @@ class NameCleanupController {
     @PostMapping("/clear-names")
     Map<String, Object> clear(Account account, CurrentShop shop, @PathVariable String shopId, HttpServletRequest request) {
         OrderListController.ownShop(shop, shopId);
+        String search = searchText(JsValue.string(RequestBodies.of(request).get("search")));
         JsonNode keys = RequestBodies.of(request).get("keys");
         boolean ok = keys != null && keys.isArray() && !keys.isEmpty();
         if (ok) {
@@ -143,8 +168,8 @@ class NameCleanupController {
         Set<String> wanted = new java.util.HashSet<>();
         keys.forEach(k -> wanted.add(key(k.stringValue())));
 
-        // looked up again now: a real name is never cleared, whatever is sent
-        List<Document> chosen = unclear(shop).stream().filter(o -> wanted.contains(key(o.get("customerName")))).toList();
+        // looked up again now: only the names the check shows (unclear ones, or those found by the search) are cleared
+        List<Document> chosen = unclear(shop, search).stream().filter(o -> wanted.contains(key(o.get("customerName")))).toList();
         Map<String, Object> answer = new LinkedHashMap<>();
         if (chosen.isEmpty()) {
             usage.count(shop.id(), account, Feature.TOOL_CLEAN_NAMES);

@@ -40,7 +40,7 @@ export const WHATS_NEW_ITEMS = [
   {
     title: "Customer name cannot be your own name",
     since: "2026-12-names",
-    text: "If you type your own name, or the name of someone who works in your shop, as the customer name, the app now asks you to type the customer's name instead. \"Clean customer names\" in Settings can also find old orders with such a name. If a customer tracks an order that has no name, they can type it once.",
+    text: "If you type your own name, or the name of someone who works in your shop, as the customer name, the app now asks you to type the customer's name instead. \"Clean customer names\" in Settings can also find old orders with such a name, and you can look for any name you type there (for example a wrong one), see how many orders have it and clear them. If a customer tracks an order that has no name, they can type it once.",
   },
   {
     title: "SKU codes for your products",

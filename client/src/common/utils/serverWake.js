@@ -3,19 +3,36 @@
 // app is opened (before anyone presses Login), and kept awake while someone is
 // looking at it. A customer's tracking or catalog page needs no extra call:
 // using it is what wakes the server.
+//
+// Someone who switches to another tab or window for a while must not come back
+// to a sleeping server, so the server is also kept awake while the page is
+// hidden, for up to HIDDEN_FOR_AT_MOST after the page was last on screen
+// (after that the person has probably left, and the server may sleep).
 const SERVER = process.env.REACT_APP_BASE_URL || "";
-const WAKE_EVERY = 10 * 60 * 1000;
+export const WAKE_EVERY = 10 * 60 * 1000;
+export const HIDDEN_FOR_AT_MOST = 3 * 60 * 60 * 1000;
+
+// Should the server be asked to stay awake now? (all times in milliseconds)
+export const shouldWake = ({ visible, now, lastWoken, lastSeen, needed }) => {
+  if (!needed || now - lastWoken < WAKE_EVERY) return false;
+  if (visible) return true;
+  return now - lastSeen < HIDDEN_FOR_AT_MOST;
+};
 
 export const keepServerAwake = () => {
   if (!SERVER) return;
   let woken = 0;
-  const needed = () => localStorage.getItem("token") || window.location.pathname.startsWith("/shop");
+  let seen = Date.now(); // when the page was last on screen
+  const needed = () => Boolean(localStorage.getItem("token")) || window.location.pathname.startsWith("/shop");
   const wake = () => {
-    if (document.visibilityState !== "visible" || Date.now() - woken < WAKE_EVERY || !needed()) return;
-    woken = Date.now();
+    const visible = document.visibilityState === "visible";
+    const now = Date.now();
+    if (visible) seen = now;
+    if (!shouldWake({ visible, now, lastWoken: woken, lastSeen: seen, needed: needed() })) return;
+    woken = now;
     fetch(`${SERVER}/health`, { mode: "no-cors" }).catch(() => {});
   };
   document.addEventListener("visibilitychange", wake);
-  setInterval(wake, 5 * 1000); // soon after reaching the login page, too
+  setInterval(wake, 5 * 1000); // soon after reaching the login page, too; a hidden page still gets about one tick a minute
   wake();
 };

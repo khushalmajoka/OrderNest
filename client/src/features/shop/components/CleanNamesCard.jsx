@@ -40,6 +40,7 @@ const CleanNamesCard = ({ shop }) => {
   const [picked, setPicked] = useState(new Set()); // group keys the admin ticked
   const [lastCleared, setLastCleared] = useState(null);
   const [typed, setTyped] = useState(""); // the name typed in "Look for a name"
+  const [opened, setOpened] = useState(new Set()); // group keys whose orders are shown
   const [applied, setApplied] = useState(""); // the search the shown list is for ("" = the usual check)
 
   const base = `${process.env.REACT_APP_BASE_URL}/api/orders/shop/${shop._id}`;
@@ -51,6 +52,7 @@ const CleanNamesCard = ({ shop }) => {
       setApplied(term);
       setResult(res.data);
       setPicked(new Set()); // nothing is ticked by default
+      setOpened(new Set());
       setStage("result");
     } catch (err) {
       toast.error(getErrorMessage(err, "Could not check the names."));
@@ -60,6 +62,14 @@ const CleanNamesCard = ({ shop }) => {
 
   const toggle = (key) =>
     setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const toggleOpen = (key) =>
+    setOpened((current) => {
       const next = new Set(current);
       if (next.has(key)) next.delete(key);
       else next.add(key);
@@ -83,6 +93,7 @@ const CleanNamesCard = ({ shop }) => {
       const again = await axios.get(`${base}/name-check`, { headers: headers(), params: { search: applied || undefined } });
       setResult(again.data);
       setPicked(new Set());
+      setOpened(new Set());
       setStage("result");
     } catch (err) {
       toast.error(getErrorMessage(err, "Could not clear the names."));
@@ -173,7 +184,7 @@ const CleanNamesCard = ({ shop }) => {
               <p className="text-sm text-gray-700">
                 Found <strong>{result.totalOrders}</strong> order{result.totalOrders === 1 ? "" : "s"} with
                 {applied ? ` a name with "${applied}"` : " an unclear name or a team member's name"}, in <strong>{result.groups.length}</strong> kind{result.groups.length === 1 ? "" : "s"}.
-                Tick the ones to clear.
+                Tick the ones to clear. Press "See the ... orders" under a name to look at those orders first.
                 {result.truncated && " (Only the newest 5000 are shown; check again after clearing.)"}
               </p>
 
@@ -220,6 +231,34 @@ const CleanNamesCard = ({ shop }) => {
                           </span>
                         </span>
                       </label>
+                      <div className="px-3 pb-2.5 pl-10">
+                        <button
+                          type="button"
+                          onClick={() => toggleOpen(group.key)}
+                          aria-expanded={opened.has(group.key)}
+                          className="text-xs text-orange-800 underline min-h-[32px]"
+                        >
+                          {opened.has(group.key) ? "Hide the orders" : `See the ${group.count} order${group.count === 1 ? "" : "s"}`}
+                        </button>
+                        {opened.has(group.key) && (
+                          <div className="mt-1 max-h-80 overflow-auto rounded-md border border-stone-200">
+                            <ul aria-label={`Orders with the name "${group.name}"`} className="divide-y divide-stone-100 text-xs text-gray-700">
+                              {group.orders.map((o, i) => (
+                                <li key={`${o.orderId}-${i}`} className="px-2.5 py-1.5">
+                                  <span className="font-medium text-gray-900">{o.orderId || "No ID"}</span>
+                                  {o.item ? ` · ${o.item}` : ""}
+                                  <span className="block text-gray-500 break-words">
+                                    {[
+                                      o.phone && `Phone ${o.phone}`,
+                                      o.createdAt && new Date(o.createdAt).toLocaleDateString("en-GB"),
+                                    ].filter(Boolean).join(" · ")}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
                     </li>
                   );
                 })}

@@ -47,7 +47,7 @@ const SERVICES = [
     pay: "Before the data reaches about 80% (the bar above). A full free database stops accepting new orders.",
     link: "https://cloud.mongodb.com",
     pricing: "https://www.mongodb.com/pricing",
-    note: "The size above is read from the database itself and is exact.",
+    note: "The size above is read from the database itself and is exact. Atlas would not give more through a key on the free plan, so we use none.",
   },
   {
     name: "Brevo (emails)",
@@ -61,11 +61,11 @@ const SERVICES = [
   {
     name: "GitHub (the code and checks)",
     use: "Keeps the code and runs the checks before each change.",
-    limit: "Free plan: free minutes for the checks depend on whether the repository is private (2,000 minutes a month) or public.",
-    pay: "When the checks run out of minutes and stop running.",
+    limit: "Free plan: this repository is public, and public repositories run their standard checks for free. (A private repository would get 2,000 free minutes a month.)",
+    pay: "Only if the repository is made private and the checks use up the free minutes.",
     link: "https://github.com/khushalmajoka/OrderNest/actions",
     pricing: "https://github.com/pricing",
-    note: "Look at Actions on its page.",
+    note: "The latest checks above are read from GitHub's public page, so no key is needed.",
   },
 ];
 
@@ -121,6 +121,7 @@ const ServicesTab = () => {
   const requests = data?.requests;
   const db = data?.database;
   const email = data?.email;
+  const checks = data?.checks;
   const memoryLimit = 512 * MB; // Render's free plan
   const memoryPercent = server ? (server.memoryUsedBytes * 100) / memoryLimit : 0;
 
@@ -241,6 +242,32 @@ const ServicesTab = () => {
             </ul>
           ) : (
             <p className="text-sm text-gray-700">Brevo did not list a plan.</p>
+          )}
+        </Card>
+      )}
+
+      {checks && (
+        <Card title="Code checks (GitHub)" note={`The latest runs for ${checks.repo}. Read from GitHub's public page, no key used.`}>
+          {checks.error ? (
+            <p className="text-sm text-gray-700">{checks.error}</p>
+          ) : checks.runs?.length ? (
+            <ul aria-label="Latest checks" className="divide-y divide-stone-100 text-sm">
+              {checks.runs.map((r, i) => {
+                const good = r.conclusion === "success";
+                const running = r.status !== "completed";
+                const word = running ? "Running" : good ? "Passed" : r.conclusion === "skipped" || r.conclusion === "cancelled" ? "Stopped" : "Failed";
+                const tone = running ? "text-amber-700" : good ? "text-green-700" : word === "Stopped" ? "text-gray-600" : "text-red-700";
+                return (
+                  <li key={`${r.commit}-${r.at}-${i}`} className="py-1.5">
+                    <span className={`font-medium ${tone}`}>{word}</span>
+                    <span className="text-gray-800"> · {r.name} · {r.branch}</span>
+                    <span className="block text-xs text-gray-500 break-words">{r.commit} {r.title ? `· ${r.title}` : ""} · {dateTime(r.at)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-700">No runs yet.</p>
           )}
         </Card>
       )}

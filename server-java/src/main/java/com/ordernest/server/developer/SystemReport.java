@@ -40,6 +40,7 @@ class SystemReport {
     private static final long DATABASE_LIMIT = 512L * 1024 * 1024;
     private static final String SNAPSHOTS = "dbsnapshots";
     private static final Duration EMAIL_CACHE = Duration.ofMinutes(10);
+    private static final Duration CHECKS_CACHE = Duration.ofMinutes(5);
 
     private final MongoTemplate mongo;
     private final Environment env;
@@ -50,6 +51,8 @@ class SystemReport {
 
     private volatile Map<String, Object> emailAnswer;
     private volatile Instant emailAsked = Instant.EPOCH;
+    private volatile Map<String, Object> checksAnswer;
+    private volatile Instant checksAsked = Instant.EPOCH;
 
     SystemReport(MongoTemplate mongo, Environment env, AppSettings settings, ObjectMapper mapper, RequestStats requests,
             ServerStarts starts) {
@@ -67,6 +70,7 @@ class SystemReport {
         body.put("requests", requests.snapshot());
         body.put("database", database());
         body.put("email", email());
+        body.put("checks", checks());
         return body;
     }
 
@@ -210,5 +214,63 @@ class SystemReport {
         emailAnswer = shown;
         emailAsked = Instant.now();
         return shown;
+    }
+
+    /**
+     * The latest runs of the code checks, from GitHub's public page for the repository. The repository is public, so
+     * no key is needed (and none is used). Asked at most once in 5 minutes, because GitHub limits keyless questions.
+     */
+    private synchronized Map<String, Object> checks() {
+        if (checksAnswer != null && Duration.between(checksAsked, Instant.now()).compareTo(CHECKS_CACHE) < 0) {
+            return checksAnswer;
+        }
+        Map<String, Object> shown = new LinkedHashMap<>();
+        String repo = env.getProperty("GITHUB_REPO", "khushalmajoka/OrderNest");
+        shown.put("repo", repo);
+        try {
+            String api = env.getProperty("GITHUB_API_URL", "https://api.github.com");
+            HttpRequest request = HttpRequest.newBuilder(URI.create(api + "/repos/" + repo + "/actions/runs?per_page=10"))
+                    .timeout(Duration.ofSeconds(8)).header("accept", "application/vnd.github+json").GET().build();
+            try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() >= 300) {
+                    shown.put("error", response.statusCode() == 403 || response.statusCode() == 429
+                            ? "GitHub says too many questions for now. Try again in a few minutes."
+                            : "GitHub answered " + response.statusCode() + ".");
+                } else {
+                    List<Map<String, Object>> runs = new ArrayList<>();
+                    JsonNode listed = mapper.readTree(response.body()).get("workflow_runs");
+                    if (listed != null && listed.isArray()) {
+                        for (JsonNode run : listed) {
+                            Map<String, Object> row = new LinkedHashMap<>();
+                            row.put("name", text(run, "name"));
+                            row.put("branch", text(run, "head_branch"));
+                            row.put("status", text(run, "status"));
+                            row.put("conclusion", text(run, "conclusion"));
+                            String sha = text(run, "head_sha");
+                            row.put("commit", sha.length() > 7 ? sha.substring(0, 7) : sha);
+                            String title = run.has("head_commit") && run.get("head_commit").has("message")
+                                    ? run.get("head_commit").get("message").asString() : "";
+                            row.put("title", title.lines().findFirst().orElse(""));
+                            row.put("at", text(run, "updated_at"));
+                            runs.add(row);
+                        }
+                    }
+                    shown.put("runs", runs);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            shown.put("error", "Could not ask GitHub.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            shown.put("error", "Could not ask GitHub.");
+        }
+        checksAnswer = shown;
+        checksAsked = Instant.now();
+        return shown;
+    }
+
+    private static String text(JsonNode node, String field) {
+        return node.has(field) && !node.get(field).isNull() ? node.get(field).asString() : "";
     }
 }

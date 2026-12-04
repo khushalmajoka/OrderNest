@@ -37,6 +37,12 @@ class WebFilters {
         return at(UrlHandlerFilter.trailingSlashHandler("/**").wrapRequest().build(), 3);
     }
 
+    // counts and times the requests, for the developer page
+    @Bean
+    FilterRegistrationBean<Filter> requestTiming(RequestStats stats) {
+        return at(new RequestStatsFilter(stats), 4);
+    }
+
     private static FilterRegistrationBean<Filter> at(Filter filter, int position) {
         FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>(filter);
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + position);

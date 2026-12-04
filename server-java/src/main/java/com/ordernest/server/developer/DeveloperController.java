@@ -20,8 +20,11 @@ class DeveloperController {
     private final CompletenessReport completeness;
     private final ShopList shops;
     private final ShopScopes scopes;
+    private final SystemReport system;
 
-    DeveloperController(UsageReport usage, CompletenessReport completeness, ShopList shops, ShopScopes scopes) {
+    DeveloperController(UsageReport usage, CompletenessReport completeness, ShopList shops, ShopScopes scopes,
+            SystemReport system) {
+        this.system = system;
         this.usage = usage;
         this.completeness = completeness;
         this.shops = shops;
@@ -38,6 +41,12 @@ class DeveloperController {
     @GetMapping("/completeness")
     Map<String, Object> completeness(HttpServletRequest request) {
         return completeness.build(scopes.read(QueryText.of(request, "shop")));
+    }
+
+    @DeveloperOnly
+    @GetMapping("/system")
+    Map<String, Object> system() {
+        return system.build();
     }
 
     @DeveloperOnly

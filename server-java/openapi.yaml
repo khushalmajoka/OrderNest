@@ -658,6 +658,11 @@ paths:
       summary: How many orders have a phone, address, ... (developer)
       parameters: [{ name: shop, in: query, schema: { type: string } }]
       responses: { "200": { $ref: "#/components/responses/ok" }, "404": { $ref: "#/components/responses/notFound" } }
+  /api/developer/system:
+    get:
+      tags: [developer]
+      summary: How the server, the database and the email service are doing (developer; others get 404; read-only numbers)
+      responses: { "200": { description: "server, requests, database, email" }, "404": { $ref: "#/components/responses/notFound" } }
   /api/developer/shops:
     get:
       tags: [developer]

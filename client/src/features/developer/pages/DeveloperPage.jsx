@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import axios from "axios";
+import ServicesTab from "../components/ServicesTab";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { clearDevShop, getDevShop, setDevShop } from "../../../common/utils/devShop";
 
@@ -32,6 +33,7 @@ const Tile = ({ label, value, note }) => (
 // Only an account listed in DEVELOPER_EMAILS on the server can get any data;
 // everyone else is sent to the first page, like any unknown address.
 const DeveloperPage = () => {
+  const [tab, setTab] = useState("use"); // "use" | "services"
   const [days, setDays] = useState(30);
   const [shop, setShop] = useState("all");
   const [usage, setUsage] = useState(null);
@@ -131,6 +133,30 @@ const DeveloperPage = () => {
           </div>
         </div>
 
+        <div role="tablist" aria-label="Developer pages" className="flex gap-2">
+          {[["use", "Use of the app"], ["services", "Services and limits"]].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`dev-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls={`dev-panel-${id}`}
+              onClick={() => setTab(id)}
+              className={`px-4 py-2 min-h-[40px] rounded-lg text-sm font-medium border ${tab === id ? "bg-orange-700 text-white border-orange-700" : "bg-white text-stone-800 border-stone-300 hover:bg-stone-100"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "services" && (
+          <div role="tabpanel" id="dev-panel-services" aria-labelledby="dev-tab-services">
+            <ServicesTab />
+          </div>
+        )}
+
+        <div role="tabpanel" id="dev-panel-use" aria-labelledby="dev-tab-use" hidden={tab !== "use"} className="space-y-6">
         <section className="bg-white rounded-xl shadow-sm border border-stone-200 p-4">
           <h2 className="text-sm font-semibold text-gray-800 mb-1">Shops</h2>
           <p className="text-xs text-gray-500 mb-3">
@@ -318,6 +344,7 @@ const DeveloperPage = () => {
             </ul>
           </section>
         )}
+        </div>
       </div>
     </div>
   );

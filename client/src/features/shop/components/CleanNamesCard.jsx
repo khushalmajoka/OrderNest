@@ -324,7 +324,7 @@ const CleanNamesCard = ({ shop }) => {
           )}
 
           {stage === "result" && (
-            <button type="button" onClick={check} className="text-sm text-gray-600 underline">
+            <button type="button" onClick={() => check(applied)} className="block mt-1 text-sm text-gray-600 underline">
               Check again
             </button>
           )}

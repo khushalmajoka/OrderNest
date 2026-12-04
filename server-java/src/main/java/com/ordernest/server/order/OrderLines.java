@@ -127,6 +127,12 @@ class OrderLines {
                     .append("sizeLabel", text(product.get("sizeLabel"), ""))
                     .append("unit", text(product.get("priceUnit"), "piece"))
                     .append("quantity", JsValue.stored(quantity));
+            // the code is copied too: changing it later never changes an old order
+            Document old = had.get(id);
+            Object code = old != null && old.get("sku") instanceof String kept && !kept.isEmpty() ? kept : product.get("sku");
+            if (code instanceof String text && !text.isEmpty()) {
+                saved.append("sku", text);
+            }
             if (priced) {
                 saved.append("unitPrice", unitPrice);
             }

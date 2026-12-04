@@ -2,6 +2,7 @@ import React from "react";
 import { formatDay, formatDate } from "../../../common/utils/formatDate";
 import { getShopLogo } from "../../../common/utils/utils";
 import { orderLineTexts } from "../../products/utils/productOptions";
+import { resolveSkuShow } from "../../../common/utils/skuSettings";
 
 // The slip that is printed and stuck on the parcel (A6 shape, 420px wide).
 // Black and white on purpose, so it prints clearly on any printer.
@@ -17,6 +18,7 @@ const DeliverySlip = React.forwardRef(({ order, shop, fields, edits = {}, note }
   const item = pick("item", order.item);
   const texts = orderLineTexts(order);
   const many = texts.length > 1;
+  const showSku = resolveSkuShow(shop).slip; // the shop prints SKU codes on the slip
 
   // Amount to collect: what was typed for this slip, else the order's balance
   const typedAmount = edits.amount;
@@ -97,7 +99,7 @@ const DeliverySlip = React.forwardRef(({ order, shop, fields, edits = {}, note }
               <b>Items:</b>
               <ul className="ml-4 list-disc">
                 {texts.map((t, i) => (
-                  <li key={i} className="break-words">{t.label} × {t.qty}{fields.productNote && t.note ? ` (${t.note})` : ""}</li>
+                  <li key={i} className="break-words">{t.label} × {t.qty}{fields.productNote && t.note ? ` (${t.note})` : ""}{showSku && t.sku ? ` [${t.sku}]` : ""}</li>
                 ))}
               </ul>
             </div>
@@ -109,6 +111,11 @@ const DeliverySlip = React.forwardRef(({ order, shop, fields, edits = {}, note }
           {fields.item && texts.length === 1 && edits.item === undefined && (
             <p>
               <b>Quantity:</b> {texts[0].qty}
+            </p>
+          )}
+          {fields.item && showSku && texts.length === 1 && texts[0].sku && edits.item === undefined && (
+            <p>
+              <b>SKU:</b> {texts[0].sku}
             </p>
           )}
           {fields.item && fields.productNote && texts.length === 1 && texts[0].note && edits.item === undefined && (

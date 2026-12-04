@@ -136,7 +136,22 @@ class OrderListController {
         }
         Document fields = new Document();
         EXPORT_FIELDS.forEach(field -> fields.append(field, 1));
+        // ?sku=1 (the shop shows SKU codes in the Excel file): each row also gets the codes of its products
+        boolean withSku = "1".equals(QueryText.of(request, "sku"));
+        if (withSku) {
+            fields.append("lines", 1);
+        }
         List<Document> found = list.page(orders(), 0, limit, fields);
+        if (withSku) {
+            found.forEach(order -> {
+                Object lines = order.remove("lines");
+                String codes = lines instanceof List<?> items ? items.stream()
+                        .filter(Document.class::isInstance).map(Document.class::cast)
+                        .map(line -> line.get("sku")).filter(code -> code instanceof String text && !text.isEmpty())
+                        .map(Object::toString).distinct().collect(java.util.stream.Collectors.joining(", ")) : "";
+                order.put("sku", codes);
+            });
+        }
         long total = orders().countDocuments(list.filter());
         usage.count(shop.id(), account, Feature.ORDERS_EXPORT);
 

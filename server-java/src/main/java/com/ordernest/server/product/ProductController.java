@@ -71,13 +71,15 @@ class ProductController {
     private final MongoTemplate mongo;
     private final Families families;
     private final FamilyEdits edits;
+    private final Skus skus;
     private final ActivityLog activity;
     private final UsageRecorder usage;
 
-    ProductController(MongoTemplate mongo, Families families, FamilyEdits edits, ActivityLog activity, UsageRecorder usage) {
+    ProductController(MongoTemplate mongo, Families families, FamilyEdits edits, Skus skus, ActivityLog activity, UsageRecorder usage) {
         this.mongo = mongo;
         this.families = families;
         this.edits = edits;
+        this.skus = skus;
         this.activity = activity;
         this.usage = usage;
     }
@@ -111,8 +113,16 @@ class ProductController {
         int limit = (int) Math.clamp(QueryText.number(QueryText.of(request, "limit"), 200), 1, 500);
 
         Loaded loaded = load(shop.id(), filter);
+        boolean fixed = false;
         if (families.needed(shop.id())) {
             families.ensureForShop(shop.id()); // older products join their product first (links only)
+            fixed = true;
+        }
+        if (skus.needed(shop.id())) {
+            skus.ensureForShop(shop.id()); // sizes made before SKU codes get their code once (only the code is added)
+            fixed = true;
+        }
+        if (fixed) {
             loaded = load(shop.id(), filter);
         }
         Map<Object, Document> byId = loaded.families().stream()
@@ -125,7 +135,7 @@ class ProductController {
             }
             Document family = byId.get(p.get("family"));
             String notes = str(family, "notes").isEmpty() ? str(p, "notes") : str(family, "notes");
-            String text = (str(p, "name") + " " + str(p, "sizeLabel") + " " + notes).toLowerCase(Locale.ROOT);
+            String text = (str(p, "name") + " " + str(p, "sizeLabel") + " " + str(p, "sku") + " " + notes).toLowerCase(Locale.ROOT);
             return words.stream().allMatch(text::contains);
         }).limit(limit).toList();
         Set<Object> used = products.stream().map(p -> p.get("family")).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -340,6 +350,24 @@ class ProductController {
         return Map.of("product", ProductViews.size(account, product, family));
     }
 
+    // ?code=&id= : may this SKU be used for this size? (asked while typing; nothing is changed)
+    @NeedsShop
+    @Needs(Permission.MANAGE_PRODUCTS)
+    @GetMapping("/sku-check")
+    Map<String, Object> skuCheck(CurrentShop shop, HttpServletRequest request) {
+        String code = Skus.clean(QueryText.of(request, "code"));
+        String asked = QueryText.of(request, "id");
+        ObjectId except = asked != null && Ids.valid(asked) ? new ObjectId(asked) : null;
+        String why = skus.refuse(shop.id(), code, except);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("code", code);
+        answer.put("available", why == null);
+        if (why != null) {
+            answer.put("message", why);
+        }
+        return answer;
+    }
+
     // One size: size, price, price unit, archived. Name, notes and category go to its product.
     @NeedsShop
     @Needs(Permission.MANAGE_PRODUCTS)
@@ -370,6 +398,18 @@ class ProductController {
             input.remove("priceUnit");
         }
         ProductInput.Values values = ProductInput.check(input, before);
+        // a new SKU: checked now (and again when it is written, in case someone else took it a moment ago)
+        String newSku = null;
+        if (body.has("sku")) {
+            String typed = Skus.clean(JsValue.string(body.get("sku")));
+            if (!typed.equals(str(before, "sku"))) {
+                String why = skus.refuse(shop.id(), typed, stored.getObjectId("_id"));
+                if (why != null) {
+                    throw new ProductInput.Wrong(why);
+                }
+                newSku = typed;
+            }
+        }
         if (mongo.exists(Query.query(Criteria.where("shop").is(shop.id()).and("family").is(family.get("_id"))
                 .and("sizeLabel").is(values.sizeLabel()).and("_id").ne(stored.get("_id"))), Families.PRODUCTS)) {
             throw new ProductInput.Wrong(
@@ -402,8 +442,22 @@ class ProductController {
             after.put("active", active.booleanValue());
             archived = !active.booleanValue();
         }
+        if (newSku != null) {
+            after.put("sku", newSku);
+        }
+        final Document before2 = stored;
+        final String wantedSku = newSku;
         try {
-            save(stored, after);
+            skus.alone(shop.id(), () -> {
+                if (wantedSku != null) {
+                    String why = skus.refuse(shop.id(), wantedSku, before2.getObjectId("_id"));
+                    if (why != null) {
+                        throw new ProductInput.Wrong(why);
+                    }
+                }
+                save(before2, after);
+                return null;
+            });
         } catch (DuplicateKeyException e) {
             throw new ProductInput.Wrong("Another product has the same name and size.");
         }
@@ -415,6 +469,7 @@ class ProductController {
         add(changes, "Size", orNone(str(before, "sizeLabel")), orNone(str(after, "sizeLabel")));
         add(changes, "Price", priceShown(before), priceShown(after));
         add(changes, "Price for", str(before, "priceUnit"), str(after, "priceUnit"));
+        add(changes, "SKU", orNone(str(before, "sku")), orNone(str(after, "sku")));
 
         String label = label(after);
         if (!changes.isEmpty()) {
@@ -460,7 +515,7 @@ class ProductController {
 
     /** A new size with everything a size starts with. */
     private Document insert(ObjectId shop, ObjectId family, ProductInput.Values values, String notes) {
-        return mongo.insert(newSize(shop, family, values, notes), Families.PRODUCTS);
+        return skus.insert(newSize(shop, family, values, notes));
     }
 
     static Document newSize(ObjectId shop, ObjectId family, ProductInput.Values values, String notes) {

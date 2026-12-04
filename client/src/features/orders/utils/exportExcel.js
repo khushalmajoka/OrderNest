@@ -44,13 +44,14 @@ const timeCell = (value) => {
 const textCell = (value) => ({ t: "s", v: value == null ? "" : String(value) });
 const moneyCell = (value) => ({ t: "n", v: Number(value) || 0 });
 
-export const buildOrdersSheet = (orders) => {
+export const buildOrdersSheet = (orders, withSku = false) => {
   const rows = orders.map((o) => [
     textCell(o.orderId),
     textCell(o.customerName),
     textCell(o.phone),
     textCell(o.address),
     textCell(o.item),
+    ...(withSku ? [textCell(o.sku)] : []),
     moneyCell(o.total),
     moneyCell(o.advance),
     moneyCell(o.balance),
@@ -61,17 +62,19 @@ export const buildOrdersSheet = (orders) => {
     timeCell(o.updatedAt),
   ]);
 
-  const sheet = XLSX.utils.aoa_to_sheet([HEADERS, ...rows]);
-  sheet["!cols"] = [
+  const headers = withSku ? [...HEADERS.slice(0, 5), "SKU", ...HEADERS.slice(5)] : HEADERS;
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const widths = [
     { wch: 22 }, { wch: 20 }, { wch: 14 }, { wch: 34 }, { wch: 24 }, { wch: 10 }, { wch: 10 },
     { wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 20 },
   ];
+  sheet["!cols"] = withSku ? [...widths.slice(0, 5), { wch: 22 }, ...widths.slice(5)] : widths;
   return sheet;
 };
 
-export const downloadOrdersExcel = (orders) => {
+export const downloadOrdersExcel = (orders, withSku = false) => {
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, buildOrdersSheet(orders), "Orders");
+  XLSX.utils.book_append_sheet(workbook, buildOrdersSheet(orders, withSku), "Orders");
   const today = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   const stamp = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;

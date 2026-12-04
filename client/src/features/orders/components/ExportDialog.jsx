@@ -3,6 +3,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "../../../common/utils/api";
 import { downloadOrdersExcel } from "../utils/exportExcel";
+import { useSkuShow } from "../../shop/hooks/useSkuShow";
 
 const MAX_ROWS = 10000; // the most one file holds (the server enforces it too)
 
@@ -12,6 +13,7 @@ const ExportDialog = ({ shopId, params, totalOrders, summary, onClose }) => {
   const [mode, setMode] = useState("all"); // "all" | "first"
   const [howMany, setHowMany] = useState(String(Math.min(totalOrders, 100) || 1));
   const [busy, setBusy] = useState(false);
+  const withSku = useSkuShow().excel; // the shop shows SKU codes in the Excel file
 
   const allCount = Math.min(totalOrders, MAX_ROWS);
   const firstCount = Math.floor(Number(howMany));
@@ -29,7 +31,7 @@ const ExportDialog = ({ shopId, params, totalOrders, summary, onClose }) => {
       const res = await axios.get(
         `${process.env.REACT_APP_BASE_URL}/api/orders/shop/${shopId}/export`,
         {
-          params: { ...params, limit: mode === "first" ? firstCount : undefined },
+          params: { ...params, limit: mode === "first" ? firstCount : undefined, ...(withSku ? { sku: 1 } : {}) },
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         }
       );
@@ -37,7 +39,7 @@ const ExportDialog = ({ shopId, params, totalOrders, summary, onClose }) => {
         toast.error("There are no orders to export.");
         return;
       }
-      downloadOrdersExcel(res.data.orders);
+      downloadOrdersExcel(res.data.orders, withSku);
       toast.success(`Downloaded ${res.data.orders.length} orders.`);
       onClose();
     } catch (err) {

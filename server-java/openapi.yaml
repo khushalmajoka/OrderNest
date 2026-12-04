@@ -208,6 +208,12 @@ paths:
       summary: Print product notes on the share picture (owner)
       requestBody: { content: { application/json: { schema: { type: object, properties: { productNote: { type: boolean } } } } } }
       responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
+  /api/shop/settings/sku:
+    put:
+      tags: [shop]
+      summary: Where the SKU code is shown (owner)
+      requestBody: { content: { application/json: { schema: { type: object, required: [products, picker, slip, excel], properties: { products: { type: boolean }, picker: { type: boolean }, slip: { type: boolean }, excel: { type: boolean } } } } } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
   /api/shop/settings/needs-review:
     put:
       tags: [shop]
@@ -433,8 +439,14 @@ paths:
       tags: [products]
       summary: Edit or archive one size (manageProducts)
       parameters: [{ $ref: "#/components/parameters/id" }]
-      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string }, size: { $ref: "#/components/schemas/Size" }, price: { type: number }, priceUnit: { type: string }, active: { type: boolean }, notes: { type: string }, category: { type: string }, inCatalog: { type: boolean } } } } } }
+      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string }, size: { $ref: "#/components/schemas/Size" }, price: { type: number }, priceUnit: { type: string }, active: { type: boolean }, notes: { type: string }, category: { type: string }, inCatalog: { type: boolean }, sku: { type: string, maxLength: 40 } } } } } }
       responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" }, "404": { $ref: "#/components/responses/notFound" } }
+  /api/products/sku-check:
+    get:
+      tags: [products]
+      summary: May this SKU be used for this size? (manageProducts; changes nothing)
+      parameters: [{ name: code, in: query, schema: { type: string } }, { name: id, in: query, schema: { type: string } }]
+      responses: { "200": { description: "code (as it would be kept), available, message (when not available)" }, "403": { $ref: "#/components/responses/forbidden" } }
   /api/products/families:
     post:
       tags: [products]

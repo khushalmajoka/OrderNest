@@ -47,12 +47,14 @@ class FromOrdersController {
 
     private final MongoTemplate mongo;
     private final Families families;
+    private final Skus skus;
     private final ActivityLog activity;
     private final UsageRecorder usage;
 
-    FromOrdersController(MongoTemplate mongo, Families families, ActivityLog activity, UsageRecorder usage) {
+    FromOrdersController(MongoTemplate mongo, Families families, Skus skus, ActivityLog activity, UsageRecorder usage) {
         this.mongo = mongo;
         this.families = families;
+        this.skus = skus;
         this.activity = activity;
         this.usage = usage;
     }
@@ -140,7 +142,7 @@ class FromOrdersController {
         int created = 0;
         for (ProductInput.Values values : fresh) {
             try {
-                mongo.insert(ProductController.newSize(shop.id(), null, values, values.notes()), Families.PRODUCTS);
+                skus.insert(ProductController.newSize(shop.id(), null, values, values.notes()));
                 created++;
             } catch (DuplicateKeyException e) {
                 skipped++; // added by someone else a moment ago

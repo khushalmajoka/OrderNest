@@ -16,6 +16,7 @@ import TidySizesDialog from "../components/TidySizesDialog";
 import CategoriesDialog from "../components/CategoriesDialog";
 import { categoriesOf, orderCategories, withSubCategories } from "../utils/categoryTree";
 import ProductItem from "../components/ProductItem";
+import { resolveSkuShow } from "../../../common/utils/skuSettings";
 import { sortSizes } from "../utils/productOptions";
 import PictureViewer from "../components/PictureViewer";
 import ShareCatalogDialog from "../components/ShareCatalogDialog";
@@ -29,6 +30,7 @@ const ProductsPage = () => {
   const { shop, account, error, reload } = useShop();
   const allowed = can(account, "manageProducts");
   const canSetPrice = can(account, "viewAmounts");
+  const skuShow = resolveSkuShow(shop);
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -432,6 +434,7 @@ const ProductsPage = () => {
                           onToggle={() => toggleSelect(p._id)}
                           onEdit={() => setEditing(p)}
                           onCopy={() => setCopying(p)}
+                          showSku={skuShow.products}
                           onArchive={() => setActive(p, p.sizes.every((s) => s.active === false))}
                           busy={busyId === p._id}
                           onPictures={() => setViewing(p)}

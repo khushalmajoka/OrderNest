@@ -66,10 +66,11 @@ const changes = (before, after, label) => {
     const fields = {};
     for (const path of [...new Set([...a.keys(), ...b.keys()])].sort()) {
       if (a.has(path) && b.has(path) && raw(a.get(path)) === raw(b.get(path))) continue;
+      if (/(^|\.)(sku|skuShow)(\.|$)/.test(path)) continue; // Java only (see normalize.js)
       const shown = path.replace(/[a-f0-9]{24}/g, (id) => label("id", id));
       fields[shown] = b.has(path) ? normalizeBson(b.get(path), label, path.split(".").pop()) : "(removed)";
     }
-    out.push({ changed: now.name, id: normalizeBson(now.doc._id, label), fields });
+    if (Object.keys(fields).length) out.push({ changed: now.name, id: normalizeBson(now.doc._id, label), fields });
   }
   return out;
 };

@@ -245,6 +245,23 @@ class ShopSettingsController {
         return Map.of("pictureProductNote", shop.get("pictureProductNote"));
     }
 
+    // Where the SKU code of a product is shown. Only decides what the screens show.
+    @AdminOnly
+    @PutMapping("/sku")
+    Map<String, Object> sku(Account account, HttpServletRequest request) {
+        JsonNode body = RequestBodies.of(request);
+        Document clean = new Document();
+        for (String place : ShopLists.SKU_PLACES) {
+            JsonNode value = body.get(place);
+            if (value == null || !value.isBoolean()) {
+                throw bad("Please choose on or off for " + place + ".");
+            }
+            clean.put(place, value.booleanValue());
+        }
+        // not counted in the usage report: that list is the same as the Node server's
+        return Map.of("skuShow", shops.change(account.id(), Map.of("skuShow", clean)).get("skuShow"));
+    }
+
     private Document save(Account account, Map<String, Object> values, Feature feature) {
         Document shop = shops.change(account.id(), values);
         usage.count(account.shopId() != null ? account.shopId() : shop.getObjectId("_id"), account, feature);

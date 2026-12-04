@@ -3,13 +3,25 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-order-list";
+export const WHATS_NEW_VERSION = "2026-12-sku";
 
 export const WHATS_NEW_ITEMS = [
   {
     highlight: true,
     title: "Orders now use your Products",
     text: "Products is no longer in BETA. In Create order there is no Item box to type in any more: choose each product from your list (and its size). This keeps names and sizes the same everywhere. If a product is not in the list yet, add it on the Products page (or use \"Add as a new product\" in Create order if you are allowed). Orders made before still show their old text.",
+  },
+  {
+    title: "SKU codes for your products",
+    text: "Every size of a product now has its own SKU code, for example FRA-8X10 for a Frame of 8 x 10 inch. The app makes it for you. To change a code, open Edit on the product (admin, or staff with \"Manage products\"): the box tells you at once if the code is already used. In Create order you can search a product by its SKU. Admin: in Settings > Shop > SKU codes, choose where the code is shown (Products page, Create order, delivery slip, Excel file). An order keeps the code it was made with.",
+  },
+  {
+    title: "Make a copy of a product",
+    text: "On the Products page, press \"Make a copy\" on a product to start a new one with the same sizes, prices, categories and notes already filled in. Change the name and what else you need, then press Add product. The copy stays hidden from the catalog until you tick Show in catalog.",
+  },
+  {
+    title: "Bigger product window, nicer catalog",
+    text: "The Add and Edit product window is now bigger, so the sizes are easier to fill in. The catalog your customers open is wider, shows more products on the screen, and keeps the search and categories at the top while scrolling.",
   },
   {
     title: "Orders still to do stay on top",

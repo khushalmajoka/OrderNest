@@ -22,6 +22,9 @@ final class ShopLists {
             "customerName", "customerPhone", "deliveryAddress", "item", "productNote", "expectedDelivery", "executive",
             "orderDate", "amount", "totals");
 
+    /** Where a SKU code can be shown: the Products list, the product picker of Create order, the delivery slip, the Excel file. */
+    static final List<String> SKU_PLACES = List.of("products", "picker", "slip", "excel");
+
     static final List<String> LANGUAGES = List.of("en", "hi", "hinglish");
     static final List<String> MESSAGE_TAGS = List.of("name", "shop", "orderId", "status", "link");
     static final int MESSAGE_MAX_LENGTH = 600;

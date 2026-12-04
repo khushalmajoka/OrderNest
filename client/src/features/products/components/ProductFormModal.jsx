@@ -30,12 +30,14 @@ const newRow = () => ({
   text: "",
   price: "",
   priceUnit: "piece",
+  sku: "",
+  skuOrig: "",
   removed: false,
   orig: "",
 });
 
 // what can be changed in a size line (to know if it was changed)
-const snap = (r) => JSON.stringify([r.kind, r.weight, r.weightUnit, r.length, r.breadth, r.height, r.dimUnit, r.text, r.price, r.priceUnit]);
+const snap = (r) => JSON.stringify([r.kind, r.weight, r.weightUnit, r.length, r.breadth, r.height, r.dimUnit, r.text, r.price, r.priceUnit, r.sku]);
 
 const rowFromSize = (p) => {
   const row = {
@@ -51,6 +53,8 @@ const rowFromSize = (p) => {
     text: p.size?.text || "",
     price: p.price ?? "",
     priceUnit: p.priceUnit || "piece",
+    sku: p.sku || "",
+    skuOrig: p.sku || "",
     removed: false,
   };
   return { ...row, orig: snap(row) };
@@ -63,6 +67,8 @@ const sizeBody = (r, canSetPrice) => {
   if (r.kind === "dimensions") Object.assign(size, { length: r.length, breadth: r.breadth, height: r.height, dimUnit: r.dimUnit });
   if (r.kind === "text") size.text = r.text;
   const body = { size };
+  // the SKU is sent only when it was changed
+  if (r.id && r.sku !== r.skuOrig) body.sku = r.sku;
   if (canSetPrice) {
     body.price = r.price;
     body.priceUnit = r.priceUnit;
@@ -70,10 +76,47 @@ const sizeBody = (r, canSetPrice) => {
   return body;
 };
 
-// One size of the product: its size and its price
-const SizeRow = ({ row, index, canSetPrice, canRemove, onChange, onRemove }) => {
+// Is this SKU free? Asked while typing (after a short pause). Returns { state, message }:
+// state is "same" (not changed), "checking", "ok" or "bad".
+const useSkuCheck = (row, onState) => {
+  const [result, setResult] = useState({ state: "same", message: "" });
+  const code = row.sku;
+  const id = row.id;
+  const changed = Boolean(id) && code.trim().toUpperCase() !== row.skuOrig;
+  useEffect(() => {
+    if (!changed) {
+      setResult({ state: "same", message: "" });
+      return undefined;
+    }
+    setResult({ state: "checking", message: "" });
+    let alive = true;
+    const timer = setTimeout(() => {
+      axios
+        .get(`${API}/api/products/sku-check`, { params: { code, id }, headers: headers() })
+        .then((res) => {
+          if (alive) setResult(res.data.available ? { state: "ok", message: "" } : { state: "bad", message: res.data.message });
+        })
+        .catch(() => {
+          // could not ask: the server checks again when saving
+          if (alive) setResult({ state: "ok", message: "" });
+        });
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [changed, code, id]);
+  useEffect(() => {
+    onState(row.key, result.state);
+  }, [result.state, row.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return result;
+};
+
+// One size of the product: its size, its price and its SKU
+const SizeRow = ({ row, index, canSetPrice, canRemove, onChange, onRemove, onSkuState }) => {
   const set = (field) => (e) => onChange({ ...row, [field]: e.target.value });
   const n = index + 1;
+  const check = useSkuCheck(row, onSkuState);
   return (
     <li className="rounded-lg border border-stone-200 bg-stone-50 p-3 space-y-2" aria-label={`Size ${n}`}>
       <div className="flex items-center justify-between gap-2">
@@ -84,55 +127,79 @@ const SizeRow = ({ row, index, canSetPrice, canRemove, onChange, onRemove }) => 
           </button>
         )}
       </div>
-      <select value={row.kind} onChange={set("kind")} className={inputClass} aria-label={`Size ${n} type`}>
-        {SIZE_KINDS.map((k) => (
-          <option key={k.value} value={k.value}>{k.label}</option>
-        ))}
-      </select>
+      <div className="flex flex-wrap gap-2 items-start">
+        <select value={row.kind} onChange={set("kind")} className={`${inputClass} sm:w-48`} aria-label={`Size ${n} type`}>
+          {SIZE_KINDS.map((k) => (
+            <option key={k.value} value={k.value}>{k.label}</option>
+          ))}
+        </select>
 
-      {row.kind === "weight" && (
-        <div className="flex gap-2">
-          <input type="number" inputMode="decimal" min="0" step="any" value={row.weight} onChange={set("weight")} placeholder="e.g. 1" aria-label={`Size ${n} weight`} className={num} required />
-          <select value={row.weightUnit} onChange={set("weightUnit")} aria-label={`Size ${n} weight unit`} className="border border-gray-300 p-2 rounded">
-            {WEIGHT_UNITS.map((u) => (
-              <option key={u} value={u}>{u}</option>
-            ))}
-          </select>
-        </div>
-      )}
+        {row.kind === "weight" && (
+          <div className="flex gap-2 flex-1 min-w-[12rem]">
+            <input type="number" inputMode="decimal" min="0" step="any" value={row.weight} onChange={set("weight")} placeholder="e.g. 1" aria-label={`Size ${n} weight`} className={num} required />
+            <select value={row.weightUnit} onChange={set("weightUnit")} aria-label={`Size ${n} weight unit`} className="border border-gray-300 p-2 rounded">
+              {WEIGHT_UNITS.map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
-      {row.kind === "dimensions" && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
+        {row.kind === "dimensions" && (
+          <div className="flex items-center gap-2 flex-1 min-w-[16rem]">
             <input type="number" inputMode="decimal" min="0" step="any" value={row.length} onChange={set("length")} placeholder="Length" aria-label={`Size ${n} length`} className={num} required />
             <span className="text-gray-500">x</span>
             <input type="number" inputMode="decimal" min="0" step="any" value={row.breadth} onChange={set("breadth")} placeholder="Breadth" aria-label={`Size ${n} breadth`} className={num} required />
             <span className="text-gray-500">x</span>
             <input type="number" inputMode="decimal" min="0" step="any" value={row.height} onChange={set("height")} placeholder="Height" aria-label={`Size ${n} height`} className={num} />
+            <select value={row.dimUnit} onChange={set("dimUnit")} aria-label={`Size ${n} unit`} className="border border-gray-300 p-2 rounded">
+              {DIM_UNITS.map((u) => (
+                <option key={u.value} value={u.value}>{u.label}</option>
+              ))}
+            </select>
           </div>
-          <select value={row.dimUnit} onChange={set("dimUnit")} aria-label={`Size ${n} unit`} className="border border-gray-300 p-2 rounded">
-            {DIM_UNITS.map((u) => (
-              <option key={u.value} value={u.value}>{u.label}</option>
-            ))}
-          </select>
-          <p className="text-xs text-gray-500">Height is optional. 10 x 8 is the same size as 8 x 10: it is kept with the smaller number first.</p>
-        </div>
+        )}
+
+        {row.kind === "text" && (
+          <input type="text" value={row.text} onChange={set("text")} placeholder="e.g. Large" aria-label={`Size ${n} text`} maxLength={60} className={`${inputClass} flex-1 min-w-[12rem]`} required />
+        )}
+      </div>
+      {row.kind === "dimensions" && (
+        <p className="text-xs text-gray-500">Height is optional. 10 x 8 is the same size as 8 x 10: it is kept with the smaller number first.</p>
       )}
 
-      {row.kind === "text" && (
-        <input type="text" value={row.text} onChange={set("text")} placeholder="e.g. Large" aria-label={`Size ${n} text`} maxLength={60} className={inputClass} required />
-      )}
-
-      {canSetPrice && (
-        <div className="flex gap-2">
-          <input type="number" inputMode="decimal" min="0" step="any" value={row.price} onChange={set("price")} placeholder="Price ₹" aria-label={`Size ${n} price`} className={num} />
-          <select value={row.priceUnit} onChange={set("priceUnit")} aria-label={`Size ${n} price is for`} className="border border-gray-300 p-2 rounded">
-            {PRICE_UNITS.map((u) => (
-              <option key={u.value} value={u.value}>{u.label}</option>
-            ))}
-          </select>
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2 items-start">
+        {canSetPrice && (
+          <div className="flex gap-2 w-full sm:w-72">
+            <input type="number" inputMode="decimal" min="0" step="any" value={row.price} onChange={set("price")} placeholder="Price ₹" aria-label={`Size ${n} price`} className={num} />
+            <select value={row.priceUnit} onChange={set("priceUnit")} aria-label={`Size ${n} price is for`} className="border border-gray-300 p-2 rounded">
+              {PRICE_UNITS.map((u) => (
+                <option key={u.value} value={u.value}>{u.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        {row.id ? (
+          <div className="flex-1 min-w-[12rem]">
+            <input
+              type="text"
+              value={row.sku}
+              onChange={(e) => onChange({ ...row, sku: e.target.value.toUpperCase() })}
+              maxLength={40}
+              placeholder="SKU"
+              aria-label={`Size ${n} SKU`}
+              aria-invalid={check.state === "bad"}
+              className={`${inputClass} font-mono ${check.state === "bad" ? "border-red-400" : ""}`}
+            />
+            {check.state === "checking" && <p className="text-xs text-gray-500 mt-1">Checking the SKU...</p>}
+            {check.state === "ok" && <p role="status" className="text-xs text-green-700 mt-1">This SKU is available.</p>}
+            {check.state === "bad" && <p role="alert" className="text-xs text-red-700 mt-1">{check.message}</p>}
+            {check.state === "same" && <p className="text-xs text-gray-500 mt-1">SKU (the code of this size). Old orders keep the code they have.</p>}
+          </div>
+        ) : (
+          <p className="flex-1 min-w-[12rem] text-xs text-gray-500 self-center">The SKU is made when you save. You can change it after.</p>
+        )}
+      </div>
     </li>
   );
 };
@@ -156,8 +223,8 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           inCatalog: false,
           // the same sizes and prices, as new lines (nothing is shared with the first product)
           rows: copyOf.sizes.filter((s) => s.active !== false).map((s) => {
-            const r = rowFromSize(s);
-            return { ...r, key: `new${(counter += 1)}`, id: null };
+            const r = { ...rowFromSize(s), key: `new${(counter += 1)}`, id: null, sku: "", skuOrig: "" };
+            return { ...r, orig: snap(r) };
           }),
         }
       : {
@@ -173,6 +240,8 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   const [images, setImages] = useState(family?.images || []);
   const [pending, setPending] = useState([]); // pictures of a NEW product, saved with it
   const [saving, setSaving] = useState(false);
+  const [skuState, setSkuState] = useState({}); // row key -> "same" | "checking" | "ok" | "bad"
+  const onSkuState = (key, state) => setSkuState((m) => (m[key] === state ? m : { ...m, [key]: state }));
   // a copy starts with its name selected, so typing the new name replaces it
   const nameBox = useRef(null);
   useEffect(() => {
@@ -214,6 +283,8 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   const submit = async (e) => {
     e.preventDefault();
     if (saving) return;
+    if (live.some((r) => r.id && skuState[r.key] === "bad")) return toast.error("A SKU is already used or not allowed. Change it first (it is shown under the box).");
+    if (live.some((r) => r.id && skuState[r.key] === "checking")) return toast.error("Please wait: the SKU is being checked.");
     if (live.length === 0) return toast.error("A product needs at least one size. To hide the whole product, use Archive on the Products page.");
     setSaving(true);
     const work = rows.map((r) => ({ ...r }));
@@ -257,6 +328,8 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           continue;
         } else if (r.id && snap(r) !== r.orig) {
           await axios.put(`${API}/api/products/${r.id}`, sizeBody(r, canSetPrice), { headers: headers() });
+          r.sku = r.sku.trim().toUpperCase();
+          r.skuOrig = r.sku;
           r.orig = snap(r);
         } else if (!r.id) {
           const res = await axios.post(`${API}/api/products`, { family: family._id, ...sizeBody(r, canSetPrice) }, { headers: headers() });
@@ -277,7 +350,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   };
 
   return (
-    <ModalShell title={copyOf ? "Make a copy" : isNew ? "Add product" : "Edit product"} dirty={dirty} onClose={onClose} onSubmit={submit}>
+    <ModalShell wide title={copyOf ? "Make a copy" : isNew ? "Add product" : "Edit product"} dirty={dirty} onClose={onClose} onSubmit={submit}>
       {copyOf && (
         <p className="text-sm rounded-lg bg-stone-50 border border-stone-200 text-gray-700 px-3 py-2">
           A copy of <strong>{copyOf.name}</strong>: the sizes, prices and notes are filled in. Change what you need, then press Add product.
@@ -312,7 +385,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           {orderedCategories.length === 0 ? (
             <p className="text-sm text-gray-500">No categories yet. Make them with the Categories button on the Products page.</p>
           ) : (
-            <div className="border border-gray-300 rounded max-h-44 overflow-y-auto divide-y divide-gray-100">
+            <div className="border border-gray-300 rounded max-h-60 overflow-y-auto divide-y divide-gray-100">
               {orderedCategories.map((c) => {
                 const on = form.categories.includes(c._id);
                 return (
@@ -371,6 +444,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
               canRemove={live.length > 1}
               onChange={(next) => change(r.key, next)}
               onRemove={() => remove(r)}
+              onSkuState={onSkuState}
             />
           ))}
         </ul>

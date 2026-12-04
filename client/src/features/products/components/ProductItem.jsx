@@ -6,7 +6,7 @@ const priceOf = (size) =>
 // One product on the Products page, as a row (list view) or a card (card view).
 // It shows its sizes, each with its own price.
 //   p: the product ({ _id, name, notes, images, sizes: [size records] })
-const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onCopy, onArchive, busy, onPictures }) => {
+const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onCopy, onArchive, busy, onPictures, showSku = false }) => {
   const archived = p.sizes.every((s) => s.active === false);
   const onlyNoSize = p.sizes.length === 1 && !p.sizes[0].sizeLabel;
   const shown = view === "cards" ? p.sizes.slice(0, 4) : p.sizes;
@@ -27,12 +27,14 @@ const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onCopy, onA
         {archived && <span className="ml-2 text-xs rounded-full bg-gray-200 text-gray-700 px-2 py-0.5">Archived</span>}
         {p.inCatalog && !archived && <span className="ml-2 text-xs rounded-full bg-green-100 text-green-800 px-2 py-0.5 whitespace-nowrap">In catalog</span>}
       </p>
+      {showSku && onlyNoSize && p.sizes[0].sku && <p className="text-xs text-gray-500 mt-0.5">SKU: <span className="font-mono">{p.sizes[0].sku}</span></p>}
       {!onlyNoSize && (
         <ul className="mt-1 space-y-0.5" aria-label={`Sizes of ${p.name}`}>
           {shown.map((s) => (
             <li key={s._id} className={`text-sm text-gray-700 ${s.active === false ? "opacity-60 line-through" : ""}`}>
               {s.sizeLabel || "No size"}
               {priceOf(s) && <span className="text-gray-500"> · {priceOf(s)}</span>}
+              {showSku && s.sku && <span className="text-xs text-gray-500"> · <span className="font-mono">{s.sku}</span></span>}
             </li>
           ))}
           {more > 0 && <li className="text-xs text-gray-500">+ {more} more {more === 1 ? "size" : "sizes"}</li>}

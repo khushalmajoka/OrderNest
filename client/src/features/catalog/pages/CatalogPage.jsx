@@ -90,22 +90,33 @@ const Viewer = ({ token, product, onClose }) => {
   );
 };
 
+// "₹100" or "₹100 - ₹220" (the lowest and the highest price of the sizes)
+const priceRange = (sizes) => {
+  const prices = sizes.map((s) => s.price).filter((x) => x !== undefined && x !== null);
+  if (!prices.length) return "";
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const money = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+  return low === high ? money(low) : `${money(low)} - ${money(high)}`;
+};
+
 const Card = ({ token, product, favourite, onFavourite, onOpen }) => {
   const [allSizes, setAllSizes] = useState(false);
   const sizes = product.sizes;
   const onlyNoSize = sizes.length === 1 && !sizes[0].sizeLabel;
   const shown = allSizes ? sizes : sizes.slice(0, 4);
   const main = product.images[0];
+  const range = priceRange(sizes);
   return (
-    <li className="bg-white rounded-xl border border-stone-200 overflow-hidden flex flex-col" aria-label={product.name}>
+    <li className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden flex flex-col transition-shadow hover:shadow-md" aria-label={product.name}>
       <div className="relative">
         {main ? (
-          <button type="button" onClick={onOpen} aria-label={`See pictures of ${product.name}`} className="block w-full aspect-square bg-stone-100">
+          <button type="button" onClick={onOpen} aria-label={`See pictures of ${product.name}`} className="block w-full aspect-[4/3] bg-stone-100">
             <img src={imageUrl(token, main, "thumb")} alt="" loading="lazy" className="w-full h-full object-cover" />
           </button>
         ) : (
-          <div className="w-full aspect-square bg-stone-100 flex items-center justify-center text-stone-400">
-            <ImageIcon size={32} aria-hidden="true" />
+          <div className="w-full aspect-[4/3] bg-stone-100 flex items-center justify-center text-stone-400">
+            <ImageIcon size={28} aria-hidden="true" />
           </div>
         )}
         <button
@@ -113,30 +124,35 @@ const Card = ({ token, product, favourite, onFavourite, onOpen }) => {
           onClick={onFavourite}
           aria-pressed={favourite}
           aria-label={`Favourite ${product.name}`}
-          className="absolute top-2 right-2 w-11 h-11 rounded-full bg-white shadow flex items-center justify-center"
+          className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center"
         >
-          <Heart size={22} className={favourite ? "fill-red-600 text-red-600" : "text-stone-600"} />
+          <span className="w-8 h-8 rounded-full bg-white/95 shadow flex items-center justify-center">
+            <Heart size={18} className={favourite ? "fill-red-600 text-red-600" : "text-stone-600"} />
+          </span>
         </button>
         {product.images.length > 1 && (
-          <span className="absolute bottom-2 right-2 text-xs rounded-full bg-black/60 text-white px-2 py-0.5">{product.images.length} pictures</span>
+          <span className="absolute bottom-1.5 left-1.5 text-[11px] rounded-full bg-black/60 text-white px-2 py-0.5">{product.images.length} pictures</span>
         )}
       </div>
-      <div className="p-3 space-y-1">
-        <h3 className="font-medium text-stone-900 break-words">{product.name}</h3>
+      <div className="p-2.5 sm:p-3 space-y-1">
+        <h3 className="text-sm font-semibold text-stone-900 break-words leading-snug">{product.name}</h3>
         {onlyNoSize ? (
-          priceText(sizes[0]) && <p className="text-sm text-stone-800">{priceText(sizes[0])}</p>
+          range && <p className="text-sm font-semibold text-orange-800">{range}</p>
         ) : (
-          <ul aria-label={`Sizes of ${product.name}`} className="text-sm text-stone-700 space-y-0.5">
-            {shown.map((s) => (
-              <li key={s._id} className="flex flex-wrap justify-between gap-x-2">
-                <span>{s.sizeLabel || "Standard"}</span>
-                {priceText(s) && <span className="font-medium text-stone-900">{priceText(s)}</span>}
-              </li>
-            ))}
-          </ul>
+          <>
+            {range && sizes.length > 1 && <p className="text-sm font-semibold text-orange-800">{range}</p>}
+            <ul aria-label={`Sizes of ${product.name}`} className="text-xs text-stone-700 divide-y divide-stone-100">
+              {shown.map((s) => (
+                <li key={s._id} className="flex flex-wrap justify-between gap-x-2 py-0.5">
+                  <span>{s.sizeLabel || "Standard"}</span>
+                  {priceText(s) && <span className="font-medium text-stone-900">{priceText(s)}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {!onlyNoSize && sizes.length > 4 && (
-          <button type="button" onClick={() => setAllSizes(!allSizes)} aria-expanded={allSizes} className="text-sm text-orange-800 underline py-1">
+          <button type="button" onClick={() => setAllSizes(!allSizes)} aria-expanded={allSizes} className="text-xs text-orange-800 underline py-1.5 min-h-[32px]">
             {allSizes ? "Show fewer sizes" : `Show all ${sizes.length} sizes`}
           </button>
         )}
@@ -252,20 +268,22 @@ const CatalogPage = () => {
   return (
     <div className="theme-light min-h-screen bg-stone-50 font-poppins pb-28">
       <header className="bg-white border-b border-stone-200">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
-          <img src={getShopLogo(shop)} alt="" className="w-14 h-14 rounded-full border border-stone-300 object-cover shrink-0" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center gap-3">
+          <img src={getShopLogo(shop)} alt="" className="w-11 h-11 rounded-full border border-stone-300 object-cover shrink-0" />
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-stone-900 break-words">{shop.name}</h1>
+            <h1 className="text-lg font-bold text-stone-900 break-words leading-tight">{shop.name}</h1>
             <a href={`tel:${dial}`} className="text-sm text-orange-800 underline">{shop.phone}</a>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 pb-4 space-y-4">
         {data.products.length === 0 ? (
           <p className="text-center text-stone-700 py-10">No products to show yet. Please ask the shop.</p>
         ) : (
           <>
+            {/* the search and the choices stay at the top while scrolling */}
+            <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-2 bg-stone-50/95 backdrop-blur space-y-2 border-b border-stone-200">
             <div className="relative">
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" aria-hidden="true" />
               <input
@@ -274,10 +292,10 @@ const CatalogPage = () => {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products"
                 aria-label="Search products"
-                className="w-full border border-stone-300 rounded-lg pl-10 pr-3 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                className="w-full border border-stone-300 rounded-lg pl-10 pr-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"
               />
             </div>
-            <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Show" className="flex gap-2 overflow-x-auto pb-1 -mb-1 [scrollbar-width:thin]">
               {chips.map((c) => {
                 const id = c.id || c._id;
                 return (
@@ -286,12 +304,13 @@ const CatalogPage = () => {
                     type="button"
                     onClick={() => setFilter(id)}
                     aria-pressed={filter === id}
-                    className={`px-4 py-2 min-h-[44px] rounded-full text-sm border ${filter === id ? "bg-orange-700 border-orange-700 text-white" : "bg-white border-stone-300 text-stone-700"}`}
+                    className={`shrink-0 px-4 py-2 min-h-[40px] rounded-full text-sm border whitespace-nowrap ${filter === id ? "bg-orange-700 border-orange-700 text-white" : "bg-white border-stone-300 text-stone-700"}`}
                   >
                     {c.name}
                   </button>
                 );
               })}
+            </div>
             </div>
             {!data.showPrices && <p className="text-sm text-stone-600">Ask us for prices.</p>}
             {groups.length === 0 ? (
@@ -301,8 +320,12 @@ const CatalogPage = () => {
             ) : (
               groups.map((g) => (
                 <section key={g.id} aria-label={g.name} className="space-y-2">
-                  <h2 className="font-semibold text-stone-800">{g.name}</h2>
-                  <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 items-start">
+                  <h2 className="flex items-center gap-2 font-semibold text-stone-800">
+                    <span className="w-1 h-5 rounded bg-orange-600" aria-hidden="true" />
+                    {g.name}
+                    <span className="text-xs font-normal text-stone-500">{g.items.length}</span>
+                  </h2>
+                  <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-4 items-start">
                     {g.items.map((p) => (
                       <Card key={p._id} token={token} product={p} favourite={favourites.has(p._id)} onFavourite={() => toggle(p._id)} onOpen={() => setViewing(p)} />
                     ))}

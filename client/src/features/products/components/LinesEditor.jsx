@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import ProductPicker from "./ProductPicker";
 import { priceText, productLabel, quantityUnit } from "../utils/productOptions";
+import { useSkuShow } from "../../shop/hooks/useSkuShow";
 
 // The products of an order: one row for each (name, quantity, remove), and a
 // search box to add another. Used in Create order and in "Change products".
@@ -10,6 +11,7 @@ import { priceText, productLabel, quantityUnit } from "../utils/productOptions";
 //   canCreate / canSetPrice: may add a brand new product when nothing matches
 //   onType(text): plain text may be used instead of a listed product (Create order)
 const LinesEditor = ({ lines, onChange, showPrice = true, canCreate = false, canSetPrice = false, onType }) => {
+  const showSku = useSkuShow().picker;
   const setQuantity = (index, quantity) =>
     onChange(lines.map((l, i) => (i === index ? { ...l, quantity } : l)));
   const setNote = (index, note) =>
@@ -36,6 +38,7 @@ const LinesEditor = ({ lines, onChange, showPrice = true, canCreate = false, can
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900 break-words">{productLabel(line.product)}</p>
+                    {showSku && line.product.sku && <p className="text-xs text-gray-500 font-mono">{line.product.sku}</p>}
                     {showPrice && priceText(line.product) && <p className="text-xs text-gray-600">{priceText(line.product)}</p>}
                   </div>
                   <button

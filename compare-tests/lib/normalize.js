@@ -64,6 +64,11 @@ const text = (value, key, label) => {
 };
 
 // For answers (parsed JSON, numbers kept as their written text)
+// The SKU codes exist only in the Java server (the Node server is not given them): they are left
+// out of the comparison, so that everything else is still compared exactly.
+const JAVA_ONLY = new Set(["sku", "skuShow"]);
+const kept = (object) => Object.keys(object).filter((k) => !JAVA_ONLY.has(k)).sort();
+
 const normalizeJson = (value, label, key = "") => {
   if (typeof value === "string") {
     if (value.startsWith(NUMBER)) return value;
@@ -72,7 +77,7 @@ const normalizeJson = (value, label, key = "") => {
   }
   if (Array.isArray(value)) return value.map((v) => normalizeJson(v, label, key));
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.keys(value).sort().map((k) => [text(k, "", label), normalizeJson(value[k], label, k)]));
+    return Object.fromEntries(kept(value).map((k) => [text(k, "", label), normalizeJson(value[k], label, k)]));
   }
   return value;
 };
@@ -91,7 +96,7 @@ const normalizeBson = (value, label, key = "") => {
   if (value instanceof Date) return `date ${timeLabel(value.getTime(), value.toISOString())}`;
   if (Array.isArray(value)) return value.map((v) => normalizeBson(v, label, key));
   if (typeof value === "object") {
-    return Object.fromEntries(Object.keys(value).sort().map((k) => [text(k, "", label), normalizeBson(value[k], label, k)]));
+    return Object.fromEntries(kept(value).map((k) => [text(k, "", label), normalizeBson(value[k], label, k)]));
   }
   if (typeof value === "string") return text(value, key, label);
   return value;

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { getErrorMessage } from "../../../common/utils/api";
 import { productLabel, priceText, sortSizes } from "../utils/productOptions";
 import ProductThumb from "./ProductThumb";
+import { useSkuShow } from "../../shop/hooks/useSkuShow";
 
 const inputClass =
   "w-full border border-gray-300 rounded px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-400";
@@ -28,6 +29,7 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
   const [expanded, setExpanded] = useState(null); // the product whose sizes are shown
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0); // "Try again" asks once more
+  const showSku = useSkuShow().picker; // the shop shows SKU codes here (and a search by SKU)
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,14 +50,14 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const groups = new Map();
     for (const p of products || []) {
-      const text = `${p.name} ${p.sizeLabel || ""}`.toLowerCase();
+      const text = `${p.name} ${p.sizeLabel || ""} ${showSku ? p.sku || "" : ""}`.toLowerCase();
       if (!words.every((w) => text.includes(w))) continue;
       const id = p.family || p._id;
       if (!groups.has(id)) groups.set(id, { id, name: p.name, images: p.images || [], sizes: [] });
       groups.get(id).sizes.push(p);
     }
     return [...groups.values()].slice(0, 30).map((g) => ({ ...g, sizes: sortSizes(g.sizes) }));
-  }, [products, query]);
+  }, [products, query, showSku]);
 
 
   const tryAgain = () => {
@@ -214,6 +216,7 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
                       {g.images.length > 0 && <ProductThumb product={g} size="w-10 h-10" />}
                       <span className="min-w-0">
                         <span className="block text-sm text-gray-900">{productLabel(p)}</span>
+                        {showSku && p.sku && <span className="block text-xs text-gray-500 font-mono">{p.sku}</span>}
                         {showPrice && priceText(p) && <span className="block text-xs text-gray-600">{priceText(p)}</span>}
                       </span>
                     </button>
@@ -242,6 +245,7 @@ const ProductPicker = ({ selected, onPick, onClear, showPrice = true, canCreate 
                         <li key={p._id} role="option" aria-selected="false">
                           <button type="button" onClick={() => pick(p)} className="w-full text-left pl-8 pr-3 py-2 min-h-[44px] hover:bg-stone-100 focus:bg-stone-100 focus:outline-none">
                             <span className="block text-sm text-gray-900">{sizeText(p)}</span>
+                            {showSku && p.sku && <span className="block text-xs text-gray-500 font-mono">{p.sku}</span>}
                             {showPrice && priceText(p) && <span className="block text-xs text-gray-600">{priceText(p)}</span>}
                           </button>
                         </li>

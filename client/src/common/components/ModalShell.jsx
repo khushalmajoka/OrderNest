@@ -19,7 +19,8 @@ const darkDates = createTheme({ palette: { mode: "dark", primary: { main: "#fb92
 const DateColours = ({ children }) =>
   document.documentElement.dataset.theme === "dark" ? <ThemeProvider theme={darkDates}>{children}</ThemeProvider> : children;
 
-const ModalShell = ({ title, dirty, onClose, onSubmit, children }) => {
+// wide: a bigger window for forms with a lot in them (the product form)
+const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false }) => {
   const formRef = useRef(null);
   const titleId = useId();
   // Escape listener always sees the newest values without re-attaching
@@ -87,7 +88,7 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children }) => {
         tabIndex={-1}
         onSubmit={onSubmit}
         onKeyDown={keepFocusInside}
-        className="bg-white rounded-lg shadow-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto space-y-4 relative outline-none animate-fade-up motion-reduce:animate-none"
+        className={`bg-white rounded-lg shadow-lg p-4 sm:p-6 w-full ${wide ? "max-w-3xl max-h-[94vh]" : "max-w-md max-h-[90vh]"} overflow-y-auto space-y-4 relative outline-none animate-fade-up motion-reduce:animate-none`}
       >
         {/* The Close button sits beside the heading, not inside it, so the heading reads as just the title */}
         <div className="relative">

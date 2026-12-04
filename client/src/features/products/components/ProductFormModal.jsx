@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Plus, Trash2 } from "lucide-react";
@@ -141,27 +141,47 @@ const SizeRow = ({ row, index, canSetPrice, canRemove, onChange, onRemove }) => 
 // notes, and its sizes inside it (each size with its own price). A product without a size
 // (a Mug) has one line with "No size" and its price.
 //   family: the product being edited (none = a new one); sizes: its size records
+//   copyOf: a product to start from ("Make a copy"): its name, categories, notes and sizes with prices are filled in
+//     and it is saved as a NEW product (hidden from the catalog, no pictures)
 //   canSetPrice: this person may see and set prices; canSetCategory: admin only
 //   onSaved(): after a good save;  onPicturesChanged(): a picture was added or removed
-const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], canSetCategory = false, onClose, onSaved, onPicturesChanged }) => {
+const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, categories = [], canSetCategory = false, onClose, onSaved, onPicturesChanged }) => {
   const isNew = !family;
-  const start = () => ({
+  const start = () =>
+    copyOf
+      ? {
+          name: `${copyOf.name} (copy)`.slice(0, 100),
+          categories: categoriesOf(copyOf),
+          notes: copyOf.notes || "",
+          inCatalog: false,
+          // the same sizes and prices, as new lines (nothing is shared with the first product)
+          rows: copyOf.sizes.filter((s) => s.active !== false).map((s) => {
+            const r = rowFromSize(s);
+            return { ...r, key: `new${(counter += 1)}`, id: null };
+          }),
+        }
+      : {
     name: family?.name || "",
     categories: categoriesOf(family),
     notes: family?.notes || "",
     inCatalog: Boolean(family?.inCatalog),
     rows: isNew ? [newRow()] : sizes.filter((s) => s.active !== false).map(rowFromSize),
-  });
+        };
   const [initial] = useState(start);
   const [form, setForm] = useState({ name: initial.name, categories: initial.categories, notes: initial.notes, inCatalog: initial.inCatalog });
   const [rows, setRows] = useState(initial.rows.length ? initial.rows : [newRow()]);
   const [images, setImages] = useState(family?.images || []);
   const [pending, setPending] = useState([]); // pictures of a NEW product, saved with it
   const [saving, setSaving] = useState(false);
+  // a copy starts with its name selected, so typing the new name replaces it
+  const nameBox = useRef(null);
+  useEffect(() => {
+    if (copyOf) nameBox.current?.select();
+  }, [copyOf]);
 
   const dirty =
     form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || pending.length > 0 ||
-    rows.length !== initial.rows.length || rows.some((r) => r.removed || !r.id || snap(r) !== r.orig);
+    rows.length !== initial.rows.length || rows.some((r) => r.removed || (!r.id && !(copyOf && r.orig)) || snap(r) !== r.orig);
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   // the products already in the list: used for the hint under the name (the page works without it)
@@ -257,9 +277,15 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
   };
 
   return (
-    <ModalShell title={isNew ? "Add product" : "Edit product"} dirty={dirty} onClose={onClose} onSubmit={submit}>
+    <ModalShell title={copyOf ? "Make a copy" : isNew ? "Add product" : "Edit product"} dirty={dirty} onClose={onClose} onSubmit={submit}>
+      {copyOf && (
+        <p className="text-sm rounded-lg bg-stone-50 border border-stone-200 text-gray-700 px-3 py-2">
+          A copy of <strong>{copyOf.name}</strong>: the sizes, prices and notes are filled in. Change what you need, then press Add product.
+          It is saved as a new product, and it is hidden from the catalog until you tick Show in catalog. Pictures are not copied: add the new ones below.
+        </p>
+      )}
       <Field label="Product name" hint="(one name for all its sizes, like Frame)">
-        <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Frame" required maxLength={100} className={inputClass} autoFocus={isNew} />
+        <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Frame" required maxLength={100} className={inputClass} autoFocus={isNew} ref={nameBox} />
       </Field>
       {hint.same && (
         <p role="alert" className="text-sm rounded-lg bg-red-50 border border-red-200 text-red-900 px-3 py-2">
@@ -267,7 +293,7 @@ const ProductFormModal = ({ family, sizes = [], canSetPrice, categories = [], ca
           Open it and add a size instead of making it twice.
         </p>
       )}
-      {!hint.same && hint.similar.length > 0 && (
+      {!hint.same && hint.similar.length > 0 && !(copyOf && form.name === initial.name) && (
         <div role="status" className="text-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-950 px-3 py-2">
           Already in your list, with a similar name: {hint.similar.map((f, i) => (
             <span key={f._id}>

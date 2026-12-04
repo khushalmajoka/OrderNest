@@ -36,6 +36,7 @@ const ProductsPage = () => {
   const [products, setProducts] = useState(null); // the products, each with its sizes (null = loading)
   const [loadError, setLoadError] = useState(null);
   const [editing, setEditing] = useState(null); // null | "new" | a product
+  const [copying, setCopying] = useState(null); // a product to make a copy of
   const [busyId, setBusyId] = useState(null);
   const [showBuild, setShowBuild] = useState(false);
   const [tidyPlan, setTidyPlan] = useState([]); // products whose size is written the other way round
@@ -430,6 +431,7 @@ const ProductsPage = () => {
                           selected={selected.has(p._id)}
                           onToggle={() => toggleSelect(p._id)}
                           onEdit={() => setEditing(p)}
+                          onCopy={() => setCopying(p)}
                           onArchive={() => setActive(p, p.sizes.every((s) => s.active === false))}
                           busy={busyId === p._id}
                           onPictures={() => setViewing(p)}
@@ -512,6 +514,21 @@ const ProductsPage = () => {
           onDone={() => {
             load();
             loadTidy();
+          }}
+        />
+      )}
+
+      {copying && (
+        <ProductFormModal
+          copyOf={copying}
+          canSetPrice={canSetPrice}
+          categories={categories}
+          canSetCategory={isAdmin}
+          onPicturesChanged={load}
+          onClose={() => setCopying(null)}
+          onSaved={() => {
+            setCopying(null);
+            load();
           }}
         />
       )}

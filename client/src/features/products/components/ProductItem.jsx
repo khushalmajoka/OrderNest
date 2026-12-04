@@ -6,7 +6,7 @@ const priceOf = (size) =>
 // One product on the Products page, as a row (list view) or a card (card view).
 // It shows its sizes, each with its own price.
 //   p: the product ({ _id, name, notes, images, sizes: [size records] })
-const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onArchive, busy, onPictures }) => {
+const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onCopy, onArchive, busy, onPictures }) => {
   const archived = p.sizes.every((s) => s.active === false);
   const onlyNoSize = p.sizes.length === 1 && !p.sizes[0].sizeLabel;
   const shown = view === "cards" ? p.sizes.slice(0, 4) : p.sizes;
@@ -46,6 +46,11 @@ const ProductItem = ({ p, view, isAdmin, selected, onToggle, onEdit, onArchive, 
       <button type="button" onClick={onEdit} aria-label={`Edit ${p.name}`} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-stone-100">
         Edit
       </button>
+      {onCopy && !archived && (
+        <button type="button" onClick={onCopy} aria-label={`Make a copy of ${p.name}`} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-stone-100">
+          Make a copy
+        </button>
+      )}
       <button
         type="button"
         disabled={busy}

@@ -72,6 +72,9 @@ final class ProductViews {
         if (Boolean.TRUE.equals(family.get("deliveryOnlyHere"))) {
             shown.put("deliveryOnlyHere", true);
         }
+        if (Boolean.TRUE.equals(family.get("hidePrice"))) {
+            shown.put("hidePrice", true);
+        }
         return shown;
     }
 

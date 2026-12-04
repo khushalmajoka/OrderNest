@@ -21,7 +21,10 @@ import com.ordernest.server.security.CurrentShop;
 class OwnNames {
 
     static final String MESSAGE =
-            "That is your own name, or the name of someone who works in this shop. Type the customer's name, or leave it empty if you do not know it.";
+            "This is the same as the name of the owner or a staff member of this shop. If the customer really has this name, confirm to save it. If you are not sure, leave the name empty.";
+
+    /** The answer code the web app looks for, to ask "save it anyway?". */
+    static final String CODE = "OWN_NAME";
 
     private final MongoTemplate mongo;
 

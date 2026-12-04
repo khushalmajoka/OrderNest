@@ -43,9 +43,9 @@ export const WHATS_NEW_ITEMS = [
     text: "When you add many products from old orders, upload orders, clear names or close old orders, a bar now shows that the app is working, how many are done and about how long is left.",
   },
   {
-    title: "Customer name cannot be your own name",
+    title: "Warning when the customer name is your own name",
     since: "2026-12-names",
-    text: "If you type your own name, or the name of someone who works in your shop, as the customer name, the app now asks you to type the customer's name instead. \"Clean customer names\" in Settings can also find old orders with such a name, and you can look for any name you type there (for example a wrong one), see how many orders have it and clear them. If a customer tracks an order that has no name, they can type it once.",
+    text: "If you type your own name, or the name of someone who works in your shop, as the customer name, the app now warns you. If the customer really has that name, press OK to save it; otherwise change it or leave the name empty. \"Clean customer names\" in Settings can also find old orders with such a name, and you can look for any name you type there (for example a wrong one), see how many orders have it and clear them. Admin: in Products you can also hide the price of some products in the catalog; customers then see \"Enquire now\" for them. If a customer tracks an order that has no name, they can type it once.",
   },
   {
     title: "SKU codes for your products",

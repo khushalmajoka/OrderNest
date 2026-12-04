@@ -245,6 +245,39 @@ class CatalogSettingsController {
         return Map.of("changed", changed);
     }
 
+    // {ids: [product ids], hidden: true|false}: hide the price of these products in the catalog, or show it again
+    @NeedsShop
+    @Needs(Permission.MANAGE_PRODUCTS)
+    @PostMapping("/price")
+    Map<String, Object> price(Account account, CurrentShop shop, HttpServletRequest request) {
+        JsonNode body = RequestBodies.of(request);
+        JsonNode sent = body.get("ids");
+        List<ObjectId> ids = new ArrayList<>();
+        boolean good = sent != null && sent.isArray() && !sent.isEmpty() && sent.size() <= MAX_AT_ONCE;
+        if (good) {
+            for (JsonNode id : sent) {
+                if (!id.isString() || !Ids.valid(id.stringValue())) {
+                    good = false;
+                    break;
+                }
+                ids.add(new ObjectId(id.stringValue()));
+            }
+        }
+        JsonNode hide = body.get("hidden");
+        if (!good || hide == null || !hide.isBoolean()) {
+            throw bad("Please tick the products first.");
+        }
+        boolean on = hide.booleanValue();
+        Criteria filter = Criteria.where("_id").in(ids).and("shop").is(shop.id()).and("hidePrice");
+        long changed = mongo.updateMulti(Query.query(on ? filter.ne(true) : filter.is(true)),
+                on ? Update.update("hidePrice", true) : new Update().unset("hidePrice"), "productfamilies").getModifiedCount();
+        if (changed > 0) {
+            String products = changed + " " + (changed == 1 ? "product" : "products");
+            record(account, shop, "catalog.price", products, (on ? "Hid" : "Showed") + " the catalog price of " + products);
+        }
+        return Map.of("changed", changed);
+    }
+
     // what the shop's own screen gets
     private Map<String, Object> present(Account account, CurrentShop shop) {
         Document stored = load(shop.id());

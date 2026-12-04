@@ -233,6 +233,26 @@ const ProductsPage = () => {
     }
   };
 
+  const priceSelected = async (hidden) => {
+    if (!selected.size || moving) return;
+    setMoving(true);
+    try {
+      const res = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}/api/catalog-settings/price`,
+        { ids: [...selected], hidden },
+        { headers: headers() }
+      );
+      const n = res.data.changed;
+      toast.success(n ? `${n} ${n === 1 ? "product" : "products"}: catalog price ${hidden ? "hidden" : "shown"}.` : "Nothing to change.");
+      setSelected(new Set());
+      await load();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not change the catalog price."));
+    } finally {
+      setMoving(false);
+    }
+  };
+
   const deliverySelected = async (onlyHere) => {
     if (!selected.size || moving) return;
     setMoving(true);
@@ -526,6 +546,12 @@ const ProductsPage = () => {
             </button>
             <button type="button" onClick={() => deliverySelected(false)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
               Delivers everywhere
+            </button>
+            <button type="button" onClick={() => priceSelected(true)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
+              Hide price in catalog
+            </button>
+            <button type="button" onClick={() => priceSelected(false)} disabled={moving} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
+              Show price in catalog
             </button>
             <button type="button" onClick={() => setSelected(new Set())} className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-300 text-sm hover:bg-gray-100">
               Clear

@@ -186,6 +186,19 @@ class FamilyEdits {
                 update.unset("deliveryOnlyHere");
             }
         }
+        // price in the customer catalog: hidden for this product (true) or shown as usual (false: the field is removed)
+        JsonNode hidePrice = body.get("hidePrice");
+        boolean nowHidden = Boolean.TRUE.equals(family.get("hidePrice"));
+        if (hidePrice != null && hidePrice.isBoolean() && hidePrice.booleanValue() != nowHidden) {
+            changes.add(new Change("Catalog price", nowHidden ? "Hidden" : "Shown", hidePrice.booleanValue() ? "Hidden" : "Shown"));
+            if (hidePrice.booleanValue()) {
+                family.put("hidePrice", true);
+                update.set("hidePrice", true);
+            } else {
+                family.remove("hidePrice");
+                update.unset("hidePrice");
+            }
+        }
         JsonNode inCatalog = body.get("inCatalog");
         boolean shown = Boolean.TRUE.equals(family.get("inCatalog"));
         if (inCatalog != null && inCatalog.isBoolean() && inCatalog.booleanValue() != shown) {

@@ -615,6 +615,12 @@ paths:
       summary: Set products to "only my delivery area" or "everywhere" (manageProducts)
       requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } }, onlyHere: { type: boolean } } } } } }
       responses: { "200": { description: changed }, "400": { $ref: "#/components/responses/bad" } }
+  /api/catalog-settings/price:
+    post:
+      tags: [catalog]
+      summary: Hide the price of products in the customer catalog (the customer sees "Enquire now"), or show it again (manageProducts)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } }, hidden: { type: boolean } } } } } }
+      responses: { "200": { description: changed }, "400": { $ref: "#/components/responses/bad" } }
   /api/catalog-visitors:
     get:
       tags: [catalog]

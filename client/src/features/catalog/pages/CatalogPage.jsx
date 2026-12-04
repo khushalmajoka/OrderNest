@@ -65,6 +65,13 @@ const message = (shopName, names, visitor) => {
   return who ? `${base}\n${who}` : base;
 };
 
+// A customer asks for the price of one product
+const enquiry = (shopName, productName, visitor) => {
+  const who = [visitor?.name && `My name is ${visitor.name}.`, visitor?.phone && `My number is ${visitor.phone}.`].filter(Boolean).join(" ");
+  const base = `Hello ${shopName}, I saw your catalog. What is the price of ${productName}?`;
+  return who ? `${base}\n${who}` : base;
+};
+
 // What the shop asked for at the top of the catalog: name, phone, pincode (each "optional" or "required")
 const VisitorCard = ({ ask, visitor, onSave, onSkip, canSkip, shopName }) => {
   const [form, setForm] = useState({ name: visitor.name, phone: visitor.phone, pincode: visitor.pincode });
@@ -203,7 +210,7 @@ const priceRange = (sizes) => {
   return low === high ? money(low) : `${money(low)} - ${money(high)}`;
 };
 
-const Card = ({ token, product, favourite, onFavourite, onOpen }) => {
+const Card = ({ token, product, favourite, onFavourite, onOpen, enquireHref }) => {
   const [allSizes, setAllSizes] = useState(false);
   const sizes = product.sizes;
   const onlyNoSize = sizes.length === 1 && !sizes[0].sizeLabel;
@@ -258,6 +265,17 @@ const Card = ({ token, product, favourite, onFavourite, onOpen }) => {
           <button type="button" onClick={() => setAllSizes(!allSizes)} aria-expanded={allSizes} className="text-xs text-orange-800 underline py-1.5 min-h-[32px]">
             {allSizes ? "Show fewer sizes" : `Show all ${sizes.length} sizes`}
           </button>
+        )}
+        {product.priceHidden && enquireHref && (
+          <a
+            href={enquireHref}
+            target={enquireHref.startsWith("http") ? "_blank" : undefined}
+            rel="noopener noreferrer"
+            aria-label={`Enquire now about the price of ${product.name}`}
+            className="inline-flex items-center justify-center min-h-[36px] px-3 rounded-lg border border-orange-700 text-orange-800 text-xs font-medium hover:bg-orange-50"
+          >
+            Price on request: Enquire now
+          </a>
         )}
         {product.deliveryOnlyHere && <p className="text-[11px] text-amber-800">Local delivery only</p>}
         {product.notes && <p className="text-xs text-stone-600 break-words">{product.notes}</p>}
@@ -501,7 +519,7 @@ const CatalogPage = () => {
                   </h2>
                   <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-4 items-start">
                     {g.items.map((p) => (
-                      <Card key={p._id} token={token} product={p} favourite={favourites.has(p._id)} onFavourite={() => toggle(p._id)} onOpen={() => openPictures(p)} />
+                      <Card key={p._id} token={token} product={p} favourite={favourites.has(p._id)} onFavourite={() => toggle(p._id)} onOpen={() => openPictures(p)} enquireHref={hasWhatsApp ? whatsappLink(shop.phone, enquiry(shop.name, p.name, visitor)) : `tel:${dial}`} />
                     ))}
                   </ul>
                 </section>

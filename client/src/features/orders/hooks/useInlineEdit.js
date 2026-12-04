@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "../../../common/utils/api";
-import { cleanName, nameProblem } from "../../../common/utils/customerName";
+import { cleanName, nameProblem, isOwnNameAnswer, confirmOwnName } from "../../../common/utils/customerName";
 
 // An order's saved values as the boxes show them (numbers as text, so an
 // emptied box stays empty instead of turning into 0)
@@ -77,17 +77,25 @@ export const useInlineEdit = ({ orders, canSeeAmounts, onSaved }) => {
     const { total, advance, ...withoutMoney } = f;
     setSaving(true);
     try {
-      const res = await axios.put(
+      const send = (extra = {}) => axios.put(
         `${process.env.REACT_APP_BASE_URL}/api/orders/${original._id}`,
-        canSeeAmounts ? f : withoutMoney,
+        { ...(canSeeAmounts ? f : withoutMoney), ...extra },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
+      let res;
+      try {
+        res = await send();
+      } catch (error) {
+        // the name is the owner's or a staff member's: ask, then save it if the person says yes
+        if (!isOwnNameAnswer(error) || !confirmOwnName(error)) throw error;
+        res = await send({ confirmOwnName: true });
+      }
       setEditing(null);
       toast.success("Order updated successfully!");
       onSaved(res.data.order);
     } catch (error) {
       console.error("Order updation failed:", error);
-      toast.error(getErrorMessage(error, "Failed to update order. Try again."));
+      if (!isOwnNameAnswer(error)) toast.error(getErrorMessage(error, "Failed to update order. Try again."));
     } finally {
       setSaving(false);
     }

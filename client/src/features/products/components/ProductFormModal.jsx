@@ -224,6 +224,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           notes: copyOf.notes || "",
           inCatalog: false,
           onlyHere: Boolean(copyOf.deliveryOnlyHere),
+          hidePrice: Boolean(copyOf.hidePrice),
           // the same sizes and prices, as new lines (nothing is shared with the first product)
           rows: copyOf.sizes.filter((s) => s.active !== false).map((s) => {
             const r = { ...rowFromSize(s), key: `new${(counter += 1)}`, id: null, sku: "", skuOrig: "" };
@@ -236,10 +237,11 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
     notes: family?.notes || "",
     inCatalog: Boolean(family?.inCatalog),
     onlyHere: Boolean(family?.deliveryOnlyHere),
+    hidePrice: Boolean(family?.hidePrice),
     rows: isNew ? [newRow()] : sizes.filter((s) => s.active !== false).map(rowFromSize),
         };
   const [initial] = useState(start);
-  const [form, setForm] = useState({ name: initial.name, categories: initial.categories, notes: initial.notes, inCatalog: initial.inCatalog, onlyHere: initial.onlyHere });
+  const [form, setForm] = useState({ name: initial.name, categories: initial.categories, notes: initial.notes, inCatalog: initial.inCatalog, onlyHere: initial.onlyHere, hidePrice: initial.hidePrice });
   const [rows, setRows] = useState(initial.rows.length ? initial.rows : [newRow()]);
   const [images, setImages] = useState(family?.images || []);
   const [pending, setPending] = useState([]); // pictures of a NEW product, saved with it
@@ -253,7 +255,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   }, [copyOf]);
 
   const dirty =
-    form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || form.onlyHere !== initial.onlyHere || pending.length > 0 ||
+    form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || form.onlyHere !== initial.onlyHere || form.hidePrice !== initial.hidePrice || pending.length > 0 ||
     rows.length !== initial.rows.length || rows.some((r) => r.removed || (!r.id && !(copyOf && r.orig)) || snap(r) !== r.orig);
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -316,11 +318,11 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           { name: form.name, notes: form.notes, inCatalog: form.inCatalog, ...(canSetCategory ? { categories: form.categories } : {}), sizes: live.map((r) => sizeBody(r, canSetPrice)) },
           { headers: headers() }
         );
-        if (form.onlyHere) {
+        if (form.onlyHere || form.hidePrice) {
           try {
-            await axios.put(`${API}/api/products/families/${res.data.family._id}`, { deliveryOnlyHere: true }, { headers: headers() });
+            await axios.put(`${API}/api/products/families/${res.data.family._id}`, { ...(form.onlyHere ? { deliveryOnlyHere: true } : {}), ...(form.hidePrice ? { hidePrice: true } : {}) }, { headers: headers() });
           } catch {
-            toast.error("The product was added, but \"Only my delivery area\" could not be saved. Open Edit on the product to set it again.");
+            toast.error("The product was added, but \"Only my delivery area\" or \"Hide price\" could not be saved. Open Edit on the product to set it again.");
           }
         }
         let lost = 0;
@@ -344,6 +346,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           notes: form.notes,
           ...(form.inCatalog !== initial.inCatalog ? { inCatalog: form.inCatalog } : {}),
           ...(form.onlyHere !== initial.onlyHere ? { deliveryOnlyHere: form.onlyHere } : {}),
+          ...(form.hidePrice !== initial.hidePrice ? { hidePrice: form.hidePrice } : {}),
           ...(canSetCategory ? { categories: form.categories } : {}),
         },
         { headers: headers() }
@@ -499,6 +502,19 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
           <option value="here">Only my delivery area</option>
         </select>
         <span className="block text-xs text-gray-600 mt-1">Set your area in Settings. Customers outside it do not see "only my area" products in the catalog.</span>
+      </label>
+
+      <label className="block">
+        <span className="block text-sm font-medium text-gray-700 mb-1">Price in catalog</span>
+        <select
+          value={form.hidePrice ? "hide" : "show"}
+          onChange={(e) => setForm((f) => ({ ...f, hidePrice: e.target.value === "hide" }))}
+          className={inputClass}
+        >
+          <option value="show">Show the price</option>
+          <option value="hide">Hide the price (customer taps "Enquire now")</option>
+        </select>
+        <span className="block text-xs text-gray-600 mt-1">Only matters when "Show prices" is on in Share catalog. If that is off, no price is shown for any product.</span>
       </label>
 
       <div role="group" aria-label="Sizes">

@@ -82,6 +82,9 @@ class PublicCatalogController {
         List<Document> sizes = mongo.find(Query.query(Criteria.where("shop").is(shopId).and("active").is(true)
                 .and("family").in(families.stream().map(f -> f.get("_id")).toList())), Document.class, "products");
 
+        // products whose price the shop hides (the customer is asked to enquire instead)
+        Set<Object> priceHidden = families.stream().filter(f -> Boolean.TRUE.equals(f.get("hidePrice")))
+                .map(f -> f.get("_id")).collect(Collectors.toSet());
         Map<Object, List<Map<String, Object>>> byFamily = new LinkedHashMap<>();
         for (Document size : sizes) {
             Map<String, Object> shown = new LinkedHashMap<>();
@@ -90,7 +93,7 @@ class PublicCatalogController {
                 shown.put("size", size.get("size"));
             }
             shown.put("sizeLabel", Objects.toString(size.get("sizeLabel"), ""));
-            if (showPrices && size.get("price") != null) {
+            if (showPrices && !priceHidden.contains(size.get("family")) && size.get("price") != null) {
                 shown.put("price", size.get("price"));
                 if (size.containsKey("priceUnit")) {
                     shown.put("priceUnit", size.get("priceUnit"));
@@ -119,6 +122,9 @@ class PublicCatalogController {
             shown.put("sizes", byFamily.get(f.get("_id")));
             if (Boolean.TRUE.equals(f.get("deliveryOnlyHere"))) {
                 shown.put("deliveryOnlyHere", true);
+            }
+            if (showPrices && Boolean.TRUE.equals(f.get("hidePrice"))) {
+                shown.put("priceHidden", true);
             }
             return shown;
         }).toList();

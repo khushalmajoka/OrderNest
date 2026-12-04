@@ -6,7 +6,7 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { isValid } from "date-fns";
 import { fromDateString, toDateString } from "../utils/dateUtils";
 import { getErrorMessage } from "../utils/api";
-import { nameProblem } from "../utils/customerName";
+import { nameProblem, isOwnNameAnswer, confirmOwnName } from "../utils/customerName";
 import ModalShell, { Field, inputClass } from "./ModalShell";
 import SavedLabel from "./SavedLabel";
 import ExecutivePicker from "./ExecutivePicker";
@@ -97,10 +97,10 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
 
     const token = localStorage.getItem("token");
 
-    try {
-      const res = await axios.post(
+    const send = (extra = {}) => axios.post(
         `${process.env.REACT_APP_BASE_URL}/api/orders/create`,
         {
+          ...extra,
           ...formData,
           item: lines.length ? formData.item : typed.trim(),
           ...(lines.length
@@ -121,12 +121,22 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
         }
       );
 
+    try {
+      let res;
+      try {
+        res = await send();
+      } catch (error) {
+        // the name is the owner's or a staff member's: ask, then save it if the person says yes
+        if (!isOwnNameAnswer(error) || !confirmOwnName(error)) throw error;
+        res = await send({ confirmOwnName: true });
+      }
+
       toast.success("Order created successfully!");
       onOrderCreated(res.data.order);
       showDoneThenClose();
     } catch (error) {
       console.error("Order creation failed:", error);
-      toast.error(getErrorMessage(error, "Failed to create order. Try again."));
+      if (!isOwnNameAnswer(error)) toast.error(getErrorMessage(error, "Failed to create order. Try again."));
     } finally {
       setLoading(false);
     }

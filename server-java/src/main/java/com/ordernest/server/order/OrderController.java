@@ -72,15 +72,29 @@ class OrderController {
         this.usage = usage;
     }
 
+    /** The names to refuse: none when the person has confirmed that the customer really has such a name. */
+    private java.util.Set<String> ownNamesToCheck(JsonNode body, CurrentShop shop) {
+        boolean confirmed = body != null && body.has("confirmOwnName") && body.get("confirmOwnName").asBoolean(false);
+        return confirmed ? java.util.Set.of() : ownNames.of(shop);
+    }
+
+    /** A 400; for an own name it carries a code, so the web app can ask "save it anyway?". */
+    private static ApiException refused(String text) {
+        if (OwnNames.MESSAGE.equals(text)) {
+            return new ApiException(400, Map.of("message", text, "code", OwnNames.CODE));
+        }
+        return ApiException.message(400, text);
+    }
+
     @NeedsShop
     @Needs(Permission.CREATE_ORDERS)
     @PostMapping("/create")
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, Object> create(Account account, CurrentShop shop, HttpServletRequest request) {
         JsonNode body = RequestBodies.of(request);
-        OrderInput.Checked checked = OrderInput.check(body, true, null, null, false, ownNames.of(shop));
+        OrderInput.Checked checked = OrderInput.check(body, true, null, null, false, ownNamesToCheck(body, shop));
         if (checked.error() != null) {
-            throw ApiException.message(400, checked.error());
+            throw refused(checked.error());
         }
         refuseClosedOld(account, body);
         // products picked from the shop's list (optional)
@@ -160,9 +174,9 @@ class OrderController {
         }
         OrderInput.Checked checked = OrderInput.check(input, true,
                 before == null ? null : JsValue.string(before.get("orderExecutive")),
-                before == null ? null : JsValue.string(before.get("customerName")), false, ownNames.of(shop));
+                before == null ? null : JsValue.string(before.get("customerName")), false, ownNamesToCheck(body, shop));
         if (checked.error() != null) {
-            throw ApiException.message(400, checked.error());
+            throw refused(checked.error());
         }
         // only the admin can SET Closed (old); an order that has it stays editable
         if (before == null || !OrderStatuses.CLOSED_OLD.equals(before.get("status"))) {

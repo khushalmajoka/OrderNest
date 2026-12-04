@@ -37,3 +37,11 @@ export const nameProblem = (raw) => {
   }
   return null;
 };
+
+// The server found that the typed name is the same as the owner's or a staff
+// member's. This is only a warning: the customer may really have that name.
+export const isOwnNameAnswer = (error) => error?.response?.data?.code === "OWN_NAME";
+
+// Ask once. Returns true when the person says the customer really has this name.
+export const confirmOwnName = (error) =>
+  window.confirm(`${error.response.data.message}\n\nPress OK to save this name, or Cancel to change it.`);

@@ -125,11 +125,7 @@ const DeveloperPage = () => {
                   Leave shop
                 </button>
               </>
-            ) : (
-              <Link to="/shop/dashboard" className="text-orange-700 underline">
-                My own shop
-              </Link>
-            )}
+            ) : null}
           </div>
         </div>
 

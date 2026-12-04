@@ -4,6 +4,9 @@ import axios from "axios";
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const base = process.env.REACT_APP_BASE_URL;
 
+const REPO = "khushalmajoka/OrderNest";
+const commitUrl = (sha) => `https://github.com/${REPO}/commit/${sha}`;
+
 const MB = 1024 * 1024;
 const mb = (bytes) => `${(bytes / MB).toLocaleString("en-IN", { maximumFractionDigits: bytes < 10 * MB ? 2 : 0 })} MB`;
 const dateTime = (value) =>
@@ -78,20 +81,59 @@ const Bar = ({ percent, label }) => {
   );
 };
 
-const Card = ({ title, children, note }) => (
+// A small (i) button: press it to read what a number means, in plain words
+const Info = ({ label, children }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label={`What does "${label}" mean?`}
+        className="inline-flex items-center justify-center w-5 h-5 ml-1.5 rounded-full border border-stone-400 text-[11px] leading-none font-semibold text-stone-600 hover:bg-stone-100 align-middle"
+      >
+        i
+      </button>
+      {open && (
+        <span role="note" className="block basis-full w-full mt-1 mb-1 text-xs font-normal text-gray-700 bg-stone-50 border border-stone-200 rounded-md px-2.5 py-2 text-left">
+          {children}
+        </span>
+      )}
+    </>
+  );
+};
+
+const Card = ({ title, children, note, info }) => (
   <section className="bg-white rounded-xl shadow-sm border border-stone-200 p-4">
-    <h2 className="text-sm font-semibold text-gray-800 mb-1">{title}</h2>
+    <h2 className="text-sm font-semibold text-gray-800 mb-1">
+      {title}
+      {info && <Info label={title}>{info}</Info>}
+    </h2>
     {note && <p className="text-xs text-gray-500 mb-3">{note}</p>}
     {children}
   </section>
 );
 
-const Row = ({ label, value }) => (
+const Row = ({ label, value, info }) => (
   <div className="flex flex-wrap justify-between gap-x-4 py-1.5 text-sm">
-    <dt className="text-gray-600">{label}</dt>
+    <dt className="text-gray-600">
+      {label}
+      {info && <Info label={label}>{info}</Info>}
+    </dt>
     <dd className="text-gray-900 tabular-nums text-right">{value}</dd>
   </div>
 );
+
+// A version number that opens that change on GitHub, in a new tab
+const CommitLink = ({ sha }) =>
+  sha ? (
+    <a href={commitUrl(sha)} target="_blank" rel="noopener noreferrer" className="text-orange-800 underline" aria-label={`Version ${sha}, open on GitHub`}>
+      {sha}
+    </a>
+  ) : (
+    "not known"
+  );
 
 // The developer's "Services" tab: how the servers, the database and the email service are doing now,
 // and what each free plan allows.
@@ -117,11 +159,37 @@ const ServicesTab = () => {
     load();
   }, [load]);
 
+  // The latest code checks come from GitHub's public page, asked by this browser (no key, and GitHub's
+  // limit is then counted for you alone, not shared with everyone else on the server's address)
+  const [checks, setChecks] = useState(null);
+  const loadChecks = useCallback(async () => {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=10`, { headers: { accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(String(res.status));
+      const body = await res.json();
+      setChecks({
+        runs: (body.workflow_runs || []).map((r) => ({
+          name: r.name || "",
+          branch: r.head_branch || "",
+          status: r.status || "",
+          conclusion: r.conclusion || "",
+          commit: (r.head_sha || "").slice(0, 7),
+          title: ((r.head_commit && r.head_commit.message) || "").split("\n")[0],
+          at: r.updated_at || "",
+        })),
+      });
+    } catch {
+      setChecks({ error: "Could not read the checks from GitHub right now. Try Refresh in a few minutes, or open the link below." });
+    }
+  }, []);
+  useEffect(() => {
+    loadChecks();
+  }, [loadChecks]);
+
   const server = data?.server;
   const requests = data?.requests;
   const db = data?.database;
   const email = data?.email;
-  const checks = data?.checks;
   const memoryLimit = 512 * MB; // Render's free plan
   const memoryPercent = server ? (server.memoryUsedBytes * 100) / memoryLimit : 0;
 
@@ -129,20 +197,20 @@ const ServicesTab = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-gray-600">Live numbers, read when you open this tab or press Refresh.</p>
-        <button type="button" onClick={load} disabled={loading} className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60">
+        <button type="button" onClick={() => { load(); loadChecks(); }} disabled={loading} className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60">
           {loading ? "Reading..." : "Refresh"}
         </button>
       </div>
       {error && <p role="alert" className="text-sm rounded-md bg-red-50 border border-red-200 text-red-800 px-3 py-2">{error}</p>}
 
       {server && (
-        <Card title="Server" note="The server that answered this page (live or test, depending on the website you are on).">
+        <Card title="Server" info="The server is the computer on the internet that holds the app's brain. Every click in the app sends a question to it. This card shows how it is doing right now." note="The server that answered this page (live or test, depending on the website you are on).">
           <dl className="divide-y divide-stone-100">
-            <Row label="Name" value={server.name || "Running on this computer"} />
-            <Row label="Version" value={server.commit || "not known"} />
-            <Row label="Awake for" value={duration(server.uptimeSeconds)} />
-            <Row label="Starts in the last 30 days" value={server.startsLast30Days ?? "not known"} />
-            <Row label="Memory used" value={`${mb(server.memoryUsedBytes)} of ${mb(memoryLimit)} (${Math.round(memoryPercent)}%)`} />
+            <Row label="Name" value={server.name || "Running on this computer"} info="Which server answered this page. Live and test each have their own name on Render. On your own computer it says 'Running on this computer'." />
+            <Row label="Version" value={<CommitLink sha={server.commit} />} info="The exact version of the code that is running now. Press the number to see that change on GitHub, in a new tab." />
+            <Row label="Awake for" value={duration(server.uptimeSeconds)} info="How long the server has been running without stopping. On Render's free plan the server goes to sleep (it stops) when nobody has used the app for about 15 minutes. The next person then waits about half a minute to a minute while it wakes up (starts again). So a small number here means the server just woke up, or a new version was just put live." />
+            <Row label="Starts in the last 30 days" value={server.startsLast30Days ?? "not known"} info="How many times the server started in the last 30 days. A start is either a wake-up after sleeping, or a new version being put live. Each wake-up means one person waited for the app to open, so many starts mean many slow first clicks." />
+            <Row label="Memory used" value={`${mb(server.memoryUsedBytes)} of ${mb(memoryLimit)} (${Math.round(memoryPercent)}%)`} info="The server's working memory (RAM): the space it uses to think and to hold things while answering. Render's free server has 512 MB. If it gets close to full (the bar turns amber, then red), the server can crash and restart, and the app feels slow." />
           </dl>
           <div className="mt-2"><Bar percent={memoryPercent} label="Server memory used" /></div>
           <p className="text-xs text-gray-500 mt-3">
@@ -153,7 +221,7 @@ const ServicesTab = () => {
               <summary className="text-sm text-orange-800 cursor-pointer min-h-[32px]">The last {server.recentStarts.length} starts</summary>
               <ul aria-label="Recent starts" className="text-xs text-gray-700 mt-1 space-y-0.5">
                 {server.recentStarts.map((s, i) => (
-                  <li key={`${s.at}-${i}`}>{dateTime(s.at)}{s.commit ? ` · version ${s.commit}` : ""}</li>
+                  <li key={`${s.at}-${i}`}>{dateTime(s.at)}{s.commit ? <> · version <CommitLink sha={s.commit} /></> : ""}</li>
                 ))}
               </ul>
             </details>
@@ -162,11 +230,11 @@ const ServicesTab = () => {
       )}
 
       {requests && (
-        <Card title="Requests since this start" note="Counted in memory only. No customer data is kept: only the address, the answer and the time.">
+        <Card title="Requests since this start" info="A summary of the questions the server has answered since it last started. Numbers like '200' are the answer codes: 200 means it worked, 401 means not logged in, 404 means not found, 500 means the server failed. 'ms' means milliseconds: 1000 ms is 1 second." note="Counted in memory only. No customer data is kept: only the address, the answer and the time.">
           <dl className="divide-y divide-stone-100">
-            <Row label="Requests" value={requests.requests.toLocaleString("en-IN")} />
-            <Row label="Server errors (5xx)" value={requests.serverErrors} />
-            <Row label="Slower than 2 seconds" value={requests.slowOver2s} />
+            <Row label="Requests" value={requests.requests.toLocaleString("en-IN")} info="One request is one question the app asks the server, for example opening the orders list or saving an order. This counts them since the server last started, so it goes back to zero after every sleep or deploy." />
+            <Row label="Server errors (5xx)" value={requests.serverErrors} info="How many times the server itself failed to answer (answer codes 500 and above). This should stay at 0. A user mistake, like a wrong password, is not counted here." />
+            <Row label="Slower than 2 seconds" value={requests.slowOver2s} info="Requests that took longer than 2 seconds to answer. A few right after the server wakes up are normal. If this grows during normal use, something needs to be made faster." />
           </dl>
           {requests.slowest.length > 0 && (
             <div className="mt-3">
@@ -192,24 +260,24 @@ const ServicesTab = () => {
       )}
 
       {db && (
-        <Card title="Database" note="Read from the database itself, so the numbers are exact. The free plan stops at 512 MB (data and indexes).">
+        <Card title="Database" info="The database is where all your orders, products and shops are saved for good. It is on MongoDB Atlas. A collection is one group of the same kind of records, for example all the orders." note="Read from the database itself, so the numbers are exact. The free plan stops at 512 MB (data and indexes).">
           {db.error ? (
             <p className="text-sm text-gray-700">{db.error}</p>
           ) : (
             <>
               <dl className="divide-y divide-stone-100">
-                <Row label="Used" value={`${mb(db.usedBytes)} of ${mb(db.limitBytes)} (${db.usedPercent}%)`} />
-                <Row label="Documents" value={db.documents.toLocaleString("en-IN")} />
-                {db.growth?.bytesPerDay !== undefined && <Row label="Growing by" value={`${mb(db.growth.bytesPerDay)} a day`} />}
-                {db.growth?.daysUntilFull !== undefined && <Row label="Full in about" value={`${db.growth.daysUntilFull.toLocaleString("en-IN")} days`} />}
+                <Row label="Used" value={`${mb(db.usedBytes)} of ${mb(db.limitBytes)} (${db.usedPercent}%)`} info="How much of the free 512 MB your data takes. It counts the data itself and the indexes (indexes are like the index of a book: they make searching fast, but they take some space too). A full free database stops saving new orders." />
+                <Row label="Documents" value={db.documents.toLocaleString("en-IN")} info="One saved record is called a document. One order is one document, one product is one document, one staff member is one document. This is the total of all of them." />
+                {db.growth?.bytesPerDay !== undefined && <Row label="Growing by" value={`${mb(db.growth.bytesPerDay)} a day`} info="How many MB the data grows each day, worked out from the size noted once a day." />}
+                {db.growth?.daysUntilFull !== undefined && <Row label="Full in about" value={`${db.growth.daysUntilFull.toLocaleString("en-IN")} days`} info="When the 512 MB would be reached if the data keeps growing at this speed. Plan to upgrade well before this." />}
               </dl>
               <div className="mt-2"><Bar percent={db.usedPercent} label="Database used" /></div>
               {db.growth?.bytesPerDay === undefined && (
-                <p className="text-xs text-gray-500 mt-2">The growth and the "full in" date appear after this page has watched the size for 3 days.</p>
+                <p className="text-xs text-gray-500 mt-2">After about 3 days of use, this will also show how fast the data grows and when the free space would run out.</p>
               )}
               {db.collections?.length > 0 && (
                 <details className="mt-2">
-                  <summary className="text-sm text-orange-800 cursor-pointer min-h-[32px]">Size of each collection</summary>
+                  <summary className="text-sm text-orange-800 cursor-pointer min-h-[32px]">Size of each collection (the biggest first)</summary>
                   <ul aria-label="Collections" className="text-xs text-gray-700 mt-1 divide-y divide-stone-100">
                     {db.collections.map((c) => (
                       <li key={c.name} className="flex justify-between gap-3 py-1">
@@ -226,7 +294,7 @@ const ServicesTab = () => {
       )}
 
       {email && (
-        <Card title="Emails (Brevo)" note="Asked from Brevo with the key that already sends the sign-up codes. Nothing is changed.">
+        <Card title="Emails (Brevo)" info="OrderNest sends the sign-up and password codes by email through Brevo. The free plan allows 300 emails a day. 'Left' is how many are still available." note="Asked from Brevo with the key that already sends the sign-up codes. Nothing is changed.">
           {!email.configured ? (
             <p className="text-sm text-gray-700">Email is not set up on this server.</p>
           ) : email.error ? (
@@ -247,9 +315,16 @@ const ServicesTab = () => {
       )}
 
       {checks && (
-        <Card title="Code checks (GitHub)" note={`The latest runs for ${checks.repo}. Read from GitHub's public page, no key used.`}>
+        <Card
+          title="Code checks (GitHub)"
+          info="Every time new code is saved to GitHub, it runs automatic tests before the code goes live. Passed means all tests were fine. Failed means something broke and the code should not go live. Running means it is still testing. Press the version number to see the change."
+          note={`The latest runs for ${REPO}. Read by your browser from GitHub's public page, no key used.`}
+        >
           {checks.error ? (
-            <p className="text-sm text-gray-700">{checks.error}</p>
+            <p className="text-sm text-gray-700">
+              {checks.error}{" "}
+              <a href={`https://github.com/${REPO}/actions`} target="_blank" rel="noopener noreferrer" className="text-orange-800 underline">Open the checks on GitHub</a>
+            </p>
           ) : checks.runs?.length ? (
             <ul aria-label="Latest checks" className="divide-y divide-stone-100 text-sm">
               {checks.runs.map((r, i) => {
@@ -261,7 +336,7 @@ const ServicesTab = () => {
                   <li key={`${r.commit}-${r.at}-${i}`} className="py-1.5">
                     <span className={`font-medium ${tone}`}>{word}</span>
                     <span className="text-gray-800"> · {r.name} · {r.branch}</span>
-                    <span className="block text-xs text-gray-500 break-words">{r.commit} {r.title ? `· ${r.title}` : ""} · {dateTime(r.at)}</span>
+                    <span className="block text-xs text-gray-500 break-words"><CommitLink sha={r.commit} />{r.title ? ` · ${r.title}` : ""} · {dateTime(r.at)}</span>
                   </li>
                 );
               })}
@@ -272,7 +347,7 @@ const ServicesTab = () => {
         </Card>
       )}
 
-      <Card title="Free plans and when to pay" note={`Written by hand and last checked on ${CHECKED}. Plans change, so each row has links to the service itself.`}>
+      <Card title="Free plans and when to pay" info="Every service we use has a free plan with limits. Each row says what the limit is and when it is time to pay, with links to the service itself." note={`Written by hand and last checked on ${CHECKED}. Plans change, so each row has links to the service itself.`}>
         <ul aria-label="Services" className="divide-y divide-stone-100">
           {SERVICES.map((s) => (
             <li key={s.name} className="py-3 space-y-1">

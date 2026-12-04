@@ -32,7 +32,7 @@ const SERVICES = [
     pay: "When the waiting after a sleep bothers your users. A paid plan keeps the server awake.",
     link: "https://dashboard.render.com",
     pricing: "https://render.com/pricing",
-    note: "Render does not give usage numbers safely to other programs, so look at Billing and Metrics on its page.",
+    note: "The live server is kept awake from 9 am to 11 pm India time by a timer on GitHub (the test server is left to sleep). Render does not give usage numbers safely to other programs, so look at Billing and Metrics on its page.",
   },
   {
     name: "Vercel (the website)",
@@ -164,11 +164,12 @@ const ServicesTab = () => {
   const [checks, setChecks] = useState(null);
   const loadChecks = useCallback(async () => {
     try {
-      const res = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=10`, { headers: { accept: "application/vnd.github+json" } });
+      const res = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=40`, { headers: { accept: "application/vnd.github+json" } });
       if (!res.ok) throw new Error(String(res.status));
       const body = await res.json();
       setChecks({
-        runs: (body.workflow_runs || []).map((r) => ({
+        // only the code checks: the timer that keeps the live server awake runs every 5 minutes and would fill the list
+        runs: (body.workflow_runs || []).filter((r) => r.name === "Backend checks").slice(0, 10).map((r) => ({
           name: r.name || "",
           branch: r.head_branch || "",
           status: r.status || "",

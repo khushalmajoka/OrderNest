@@ -13,7 +13,6 @@ import { clearSession } from "../../whatsNew/whatsNewStorage";
 import ProductFormModal from "../components/ProductFormModal";
 import BuildFromOrdersDialog from "../components/BuildFromOrdersDialog";
 import TidySizesDialog from "../components/TidySizesDialog";
-import WorkingNote from "../../../common/components/WorkingNote";
 import SimilarProductsDialog from "../components/SimilarProductsDialog";
 import CategoriesDialog from "../components/CategoriesDialog";
 import { categoriesOf, orderCategories, withSubCategories } from "../utils/categoryTree";
@@ -485,11 +484,7 @@ const ProductsPage = () => {
             <span className="text-sm font-medium text-gray-800 mr-auto">
               {selected.size} {selected.size === 1 ? "product" : "products"} ticked
             </span>
-            {moving && (
-              <div className="w-full order-last">
-                <WorkingNote label="Working on the ticked products..." hint="Please wait." />
-              </div>
-            )}
+
             <select
               value={moveTo}
               onChange={(e) => setMoveTo(e.target.value)}

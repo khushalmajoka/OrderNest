@@ -8,7 +8,8 @@ const secondsText = (s) => {
 // Shows that something is being done, so nobody has to guess.
 // With done + total: a real bar ("75 of 300"), the percent and about how long is left.
 // Without them: a moving bar and how long it has been running.
-const WorkingNote = ({ label, done, total, noun = "items", hint = "Please keep this window open until it is finished." }) => {
+// Quick jobs show nothing at all: with no total, the note appears only after `delay` ms (default 2 seconds).
+const WorkingNote = ({ label, done, total, noun = "items", hint = "Please keep this window open until it is finished.", delay = 2000 }) => {
   const [started] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -17,6 +18,7 @@ const WorkingNote = ({ label, done, total, noun = "items", hint = "Please keep t
   }, []);
   const known = typeof total === "number" && total > 0;
   const elapsed = (now - started) / 1000;
+  if (!known && now - started < delay) return null;
   const percent = known ? Math.min(100, Math.round((done / total) * 100)) : null;
   const left = known && done > 0 ? (elapsed / done) * (total - done) : null;
 

@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { WHATS_NEW_ITEMS } from "./updates";
+import { whatsNewItemsFor } from "./whatsNewStorage";
 
 // Shown once per update. It cannot be closed until the box is ticked.
 const WhatsNewModal = ({ onConfirm }) => {
   const [confirmed, setConfirmed] = useState(false);
+  // only what this person has not read yet
+  const [items] = useState(() => whatsNewItemsFor(localStorage.getItem("userId")));
 
   return (
     <div
@@ -26,7 +28,7 @@ const WhatsNewModal = ({ onConfirm }) => {
         </div>
 
         <ul className="px-6 py-2 overflow-y-auto space-y-4">
-          {WHATS_NEW_ITEMS.map((item) => (
+          {items.map((item) => (
             <li
               key={item.title}
               className={

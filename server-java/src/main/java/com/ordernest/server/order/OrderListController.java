@@ -56,11 +56,14 @@ class OrderListController {
     private final BusinessDay day;
     private final UsageRecorder usage;
 
-    OrderListController(MongoTemplate mongo, BusinessDay day, UsageRecorder usage) {
+    OrderListController(MongoTemplate mongo, BusinessDay day, UsageRecorder usage, com.ordernest.server.product.Skus skus) {
+        this.skus = skus;
         this.mongo = mongo;
         this.day = day;
         this.usage = usage;
     }
+
+    private final com.ordernest.server.product.Skus skus;
 
     private MongoCollection<Document> orders() {
         return mongo.getCollection("orders");
@@ -97,6 +100,7 @@ class OrderListController {
     @GetMapping("/shop/{shopId}")
     Map<String, Object> list(Account account, CurrentShop shop, @PathVariable String shopId, HttpServletRequest request) {
         ownShop(shop, shopId);
+        skus.ensureOrders(shop.id()); // old orders get the SKU codes of their products (once)
         long page = Math.max(1, QueryText.number(QueryText.of(request, "page"), 1));
         int limit = (int) Math.clamp(QueryText.number(QueryText.of(request, "limit"), 50), 1, MAX_PAGE_SIZE);
         OrderListQuery list = OrderListQuery.of(request, account, shop.id(), today());
@@ -124,6 +128,7 @@ class OrderListController {
     @GetMapping("/shop/{shopId}/export")
     Map<String, Object> export(Account account, CurrentShop shop, @PathVariable String shopId, HttpServletRequest request) {
         ownShop(shop, shopId);
+        skus.ensureOrders(shop.id());
         OrderListQuery list = OrderListQuery.of(request, account, shop.id(), today());
         int limit = MAX_EXPORT_ROWS;
         String asked = QueryText.of(request, "limit");

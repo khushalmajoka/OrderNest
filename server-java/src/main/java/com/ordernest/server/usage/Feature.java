@@ -29,6 +29,7 @@ public enum Feature {
     CATEGORY_MANAGE("category.manage", "Category added, renamed or deleted", "Products", false),
     CATEGORY_MOVE("category.move", "Products moved to a category", "Products", false),
     PRODUCT_EDIT("product.edit", "Edit or archive a product", "Products", false),
+    PRODUCT_SKU("product.sku", "SKU code changed", "Products", false),
     WHATSAPP_OPEN("whatsapp.open", "WhatsApp window opened", "Sharing", true),
     WHATSAPP_SEND("whatsapp.send", "WhatsApp message started", "Sharing", true),
     SHARE_OPEN("share.open", "Share picture window", "Sharing", true),
@@ -41,6 +42,7 @@ public enum Feature {
     SETTINGS_PROFILE("settings.profile", "Shop details saved", "Settings", false),
     SETTINGS_STATUSES("settings.statuses", "Statuses switched on/off", "Settings", false),
     PRODUCT_FROM_ORDERS("product.from_orders", "Products added from old orders", "Products", false),
+    SETTINGS_SKU("settings.sku", "SKU settings saved", "Settings", false),
     SETTINGS_SHARE_PICTURE("settings.share_picture", "Share picture setting saved", "Settings", false),
     PRODUCTS_TIDY_SIZES("products.tidy_sizes", "Product sizes made the same way", "Products", false),
     SETTINGS_NEEDS_REVIEW("settings.needs_review", "Needs review setting saved", "Settings", false),
@@ -53,6 +55,9 @@ public enum Feature {
     SETTINGS_WHATSAPP("settings.whatsapp", "WhatsApp messages saved", "Settings", false),
     TOOL_CLOSE_OLD("tool.close_old", "Close old orders tool used", "Settings", false),
     TOOL_CLEAN_NAMES("tool.clean_names", "Clean customer names tool used", "Settings", false);
+
+    /** Counted by the Java server only (the Node server does not have them): left out when the two lists are compared. */
+    public static final java.util.Set<String> JAVA_ONLY = java.util.Set.of("product.sku", "settings.sku");
 
     private final String key;
     private final String label;

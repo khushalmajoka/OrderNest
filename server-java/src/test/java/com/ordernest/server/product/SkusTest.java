@@ -47,7 +47,9 @@ class SkusTest {
         assertNull(Skus.problem("A"));
         assertNull(Skus.problem("CAK-0.5KG"));
         assertNotNull(Skus.problem(""));
-        assertNotNull(Skus.problem("FRA 8"));
+        assertNull(Skus.problem("FRA 8"));
+        assertNull(Skus.problem("FRA.8 BIG"));
+        assertEquals("FRA 8", Skus.clean("  fra   8 "));
         assertNotNull(Skus.problem("-FRA"));
         assertNotNull(Skus.problem("FRA/8"));
         assertNull(Skus.problem("A".repeat(40)));

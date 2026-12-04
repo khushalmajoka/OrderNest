@@ -66,6 +66,14 @@ const settleDefaultOrder = (body, path) => {
   return { ...body, orders: [...body.orders].sort((a, b) => key(a).localeCompare(key(b))) };
 };
 
+// Two things are counted by the Java server only (SKU changes and SKU settings): they are left out of the
+// developer's usage list, so that the rest of it is still compared exactly.
+const JAVA_ONLY_FEATURES = new Set(["product.sku", "settings.sku"]);
+const leaveOutJavaOnly = (body, path) => {
+  if (!/^\/api\/developer\/usage(\?|$)/.test(path) || !Array.isArray(body?.features)) return body;
+  return { ...body, features: body.features.filter((f) => !JAVA_ONLY_FEATURES.has(f?.key)) };
+};
+
 const describe = (side, { res, buffer }, path = "") => {
   const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   const headers = {};
@@ -77,7 +85,7 @@ const describe = (side, { res, buffer }, path = "") => {
   let json;
   if (type === "application/json") {
     json = JSON.parse(buffer.toString());
-    out.body = normalizeJson(settleDefaultOrder(settleHistory(parseKeepingNumbers(buffer.toString())), path), side.label);
+    out.body = normalizeJson(leaveOutJavaOnly(settleDefaultOrder(settleHistory(parseKeepingNumbers(buffer.toString())), path), path), side.label);
   } else if (type.startsWith("image/")) {
     out.body = `picture ${buffer.length} bytes ${crypto.createHash("sha1").update(buffer).digest("hex").slice(0, 10)}`;
   } else {

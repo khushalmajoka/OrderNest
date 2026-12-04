@@ -42,7 +42,15 @@ const flatten = (value, prefix, out) => {
   return out;
 };
 
-const raw = (v) => BSON.EJSON.stringify({ v }, { relaxed: false });
+// The SKU codes are Java only (see normalize.js): inside a list (the lines of an order) they are left out too
+const withoutSku = (v) => {
+  if (Array.isArray(v)) return v.map(withoutSku);
+  if (v && typeof v === "object" && !v._bsontype && !(v instanceof Date)) {
+    return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "sku" && k !== "skuShow").map(([k, x]) => [k, withoutSku(x)]));
+  }
+  return v;
+};
+const raw = (v) => BSON.EJSON.stringify({ v: withoutSku(v) }, { relaxed: false });
 
 // Records made at the same moment can be saved in either order: sort them by
 // what is in them (ids blanked, field names in order) before labelling them.

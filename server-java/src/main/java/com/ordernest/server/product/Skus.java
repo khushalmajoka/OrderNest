@@ -1,6 +1,7 @@
 package com.ordernest.server.product;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,11 +31,12 @@ import com.ordernest.server.common.JsJsonModule;
 public class Skus {
 
     static final int MAX_LENGTH = 40;
-    private static final Pattern VALID = Pattern.compile("^[A-Z0-9][A-Z0-9.-]*$");
+    private static final Pattern VALID = Pattern.compile("^[A-Z0-9][A-Z0-9. -]*$");
     private static final Pattern NOT_ALNUM = Pattern.compile("[^A-Za-z0-9]+");
 
     private final MongoTemplate mongo;
     private final Map<ObjectId, Object> locks = new ConcurrentHashMap<>();
+    private final Set<ObjectId> ordersDone = ConcurrentHashMap.newKeySet(); // shops whose old orders were looked at since the server started
 
     Skus(MongoTemplate mongo) {
         this.mongo = mongo;
@@ -96,9 +98,9 @@ public class Skus {
 
     // ---------- checking a typed code ----------
 
-    /** What was typed, as it is kept (capitals, no spaces round it). */
+    /** What was typed, as it is kept (capitals, one space at most between words, none round it). */
     static String clean(String typed) {
-        return typed == null ? "" : typed.trim().toUpperCase(Locale.ROOT);
+        return typed == null ? "" : typed.trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
     }
 
     /** The message when this is not a possible code; null when it is fine. */
@@ -110,7 +112,7 @@ public class Skus {
             return "The SKU can have up to " + MAX_LENGTH + " letters and numbers.";
         }
         if (!VALID.matcher(code).matches()) {
-            return "The SKU can only have letters, numbers, \"-\" and \".\" (no spaces), and it must start with a letter or a number.";
+            return "The SKU can only have letters, numbers, dots, dashes and spaces, and it must start with a letter or a number.";
         }
         return null;
     }
@@ -178,6 +180,80 @@ public class Skus {
                         Families.PRODUCTS);
             }
         }
+    }
+
+    /**
+     * Orders made before SKU codes existed get the code of each product on their lines, once: only "sku" is
+     * added to a line (nothing else on the order changes, not even its updated time). Lines of a product that
+     * is not in the list any more stay as they are. Asked for once per shop each time the server starts.
+     */
+    public void ensureOrders(ObjectId shop) {
+        if (!ordersDone.add(shop)) {
+            return;
+        }
+        try {
+            synchronized (lock(shop)) {
+                if (needed(shop)) {
+                    ensureForShop(shop); // the products first
+                }
+                fillOrders(shop);
+            }
+        } catch (RuntimeException e) {
+            ordersDone.remove(shop); // try again next time
+            throw e;
+        }
+    }
+
+    private void fillOrders(ObjectId shop) {
+        ObjectId after = null;
+        while (true) {
+            Criteria open = Criteria.where("shop").is(shop).and("lines")
+                    .elemMatch(Criteria.where("sku").exists(false).and("product").exists(true));
+            if (after != null) {
+                open.and("_id").gt(after);
+            }
+            List<Document> batch = mongo.find(Query.query(open).with(Sort.by("_id")).limit(300), Document.class, "orders");
+            if (batch.isEmpty()) {
+                return;
+            }
+            Set<Object> products = new HashSet<>();
+            batch.forEach(order -> lines(order).forEach(line -> {
+                if (line.get("product") != null) {
+                    products.add(line.get("product"));
+                }
+            }));
+            Query asked = Query.query(Criteria.where("shop").is(shop).and("_id").in(products));
+            asked.fields().include("sku");
+            Map<Object, String> codes = new HashMap<>();
+            mongo.find(asked, Document.class, Families.PRODUCTS).forEach(p -> {
+                if (!Families.str(p, "sku").isEmpty()) {
+                    codes.put(p.get("_id"), Families.str(p, "sku"));
+                }
+            });
+            for (Document order : batch) {
+                Update update = new Update();
+                boolean any = false;
+                List<Document> lines = lines(order);
+                for (int i = 0; i < lines.size(); i++) {
+                    Document line = lines.get(i);
+                    String code = codes.get(line.get("product"));
+                    if (!line.containsKey("sku") && code != null) {
+                        update.set("lines." + i + ".sku", code);
+                        any = true;
+                    }
+                }
+                if (any) {
+                    mongo.updateFirst(Query.query(Criteria.where("_id").is(order.get("_id"))), update, "orders");
+                }
+                after = order.getObjectId("_id");
+            }
+        }
+    }
+
+    private static List<Document> lines(Document order) {
+        return order.get("lines") instanceof List<?> items
+                ? items.stream().map(item -> item instanceof Document line ? line : new Document()).toList()
+                : List.of();
     }
 
     private Set<String> used(ObjectId shop) {

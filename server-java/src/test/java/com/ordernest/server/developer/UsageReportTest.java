@@ -56,6 +56,6 @@ class UsageReportTest {
                 "settings.whatsapp",
                 "settings.whatsapp_prompt",
                 "whatsapp.open");
-        assertEquals(node, UsageReport.ordered(Map.of()).stream().map(Feature::key).toList());
+        assertEquals(node, UsageReport.ordered(Map.of()).stream().map(Feature::key).filter(k -> !Feature.JAVA_ONLY.contains(k)).toList());
     }
 }

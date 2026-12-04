@@ -27,6 +27,7 @@ class FeatureTest {
             expected.add(String.join("|", entry.group(1), entry.group(2), entry.group(3), entry.group(4)));
         }
         List<String> actual = Arrays.stream(Feature.values())
+                .filter(f -> !Feature.JAVA_ONLY.contains(f.key()))
                 .map(f -> String.join("|", f.key(), f.label(), f.group(), f.fromApp() ? "client" : "server"))
                 .toList();
         assertEquals(expected, actual);

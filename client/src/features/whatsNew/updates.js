@@ -5,66 +5,95 @@
 // An item with highlight: true is shown in an orange box at the top.
 export const WHATS_NEW_VERSION = "2026-12-sku";
 
+// Every version so far, oldest first. Each item says in which one it was added ("since").
+// Someone who already read an earlier version is shown only the items added after it;
+// someone new (or with an older note than this list) is shown all of them.
+// When you make a new update: add its version at the END of this list and to WHATS_NEW_VERSION,
+// and give the new items that version as "since".
+export const WHATS_NEW_RELEASES = [
+  "2026-11-products",
+  "2026-11-products-2",
+  "2026-11-products-3",
+  "2026-12-categories",
+  "2026-12-order-list",
+  "2026-12-sku",
+];
+
 export const WHATS_NEW_ITEMS = [
   {
     highlight: true,
     title: "Orders now use your Products",
+    since: "2026-11-products-3",
     text: "Products is no longer in BETA. In Create order there is no Item box to type in any more: choose each product from your list (and its size). This keeps names and sizes the same everywhere. If a product is not in the list yet, add it on the Products page (or use \"Add as a new product\" in Create order if you are allowed). Orders made before still show their old text.",
   },
   {
     title: "SKU codes for your products",
+    since: "2026-12-sku",
     text: "Every size of a product now has its own SKU code, for example FRA-8X10 for a Frame of 8 x 10 inch. The app makes it for you. To change a code, open Edit on the product (admin, or staff with \"Manage products\"): the box tells you at once if the code is already used. In Create order you can search a product by its SKU. Admin: in Settings > Shop > SKU codes, choose where the code is shown (Products page, Create order, delivery slip, Excel file). An order keeps the code it was made with.",
   },
   {
     title: "Make a copy of a product",
+    since: "2026-12-sku",
     text: "On the Products page, press \"Make a copy\" on a product to start a new one with the same sizes, prices, categories and notes already filled in. Change the name and what else you need, then press Add product. The copy stays hidden from the catalog until you tick Show in catalog.",
   },
   {
     title: "Bigger product window, nicer catalog",
+    since: "2026-12-sku",
     text: "The Add and Edit product window is now bigger, so the sizes are easier to fill in. The catalog your customers open is wider, shows more products on the screen, and keeps the search and categories at the top while scrolling.",
   },
   {
     title: "Orders still to do stay on top",
+    since: "2026-12-order-list",
     text: "When you have not chosen a column to sort by, the orders list now shows open orders first (the one changed last on top) and finished orders (Delivered, Cancelled, Closed) below them. Marking an order Delivered moves it down, and changing a delivered order does not bring it back up. Nothing is hidden: every order is still in the list, and choosing a column to sort by works as before.",
   },
   {
     title: "Warning for a product that already exists",
+    since: "2026-12-order-list",
     text: "When you add a product, the name box now tells you if a product with that name already exists, or shows products with a similar name, so you do not add the same product twice.",
   },
   {
     title: "One product, many sizes",
+    since: "2026-11-products-2",
     text: "A product like \"Frame\" now appears once, with all its sizes inside, each size with its own price. A product with no size (like a Mug) has just one price. In Create order, pick the product first, then its size. The same product in two sizes is two lines. Your old products were grouped by name automatically: nothing was deleted and no order was changed.",
   },
   {
     title: "Product pictures",
+    since: "2026-11-products-2",
     text: "Add up to 5 pictures to a product (the first one is the main picture). On the Products page you can switch between List and Cards, and tap a picture to see it big. Pictures also show when you pick a product in Create order.",
   },
   {
     title: "Product categories (admin)",
+    since: "2026-12-categories",
     text: "Admin: make your own categories (for example Frames, Mugs, Gifts) with the \"Categories\" button. A category can have sub-categories inside it (for example Wooden inside Frames), and one product can be in several categories: tick them in Edit product, or tick products on the Products page and use \"Move\" or \"Also add\". The Products page and the customer catalog show a product in each of its categories. Staff can see the groups but cannot change them.",
   },
   {
     title: "Several products in one order",
+    since: "2026-11-products",
     text: "One order can now have many products, each with its own quantity. Search and pick them in Create order. To change them later, double-click the order and use \"Change products\". The delivery slip and the share picture list every product.",
   },
   {
     title: "The Products page",
+    since: "2026-11-products",
     text: "Add products with their sizes and prices (needs the \"Manage products\" permission for staff). Not sure where to start? Use \"Build from old orders\": it reads your old orders, suggests products with sizes and a price, and you tick what you want to add. No old order is changed.",
   },
   {
     title: "One size, either way round",
+    since: "2026-11-products",
     text: "8 x 10 and 10 x 8 are now the same size. Sizes are always kept with the smaller number first. If you already have products made the old way, use \"Make sizes the same way\" on the Products page: it shows a preview first and changes no order.",
   },
   {
     title: "A note on a product (Portrait or Landscape)",
+    since: "2026-11-products",
     text: "On a product in an order you can add a small note, with buttons for Portrait and Landscape. It shows in the list, in Activity, on the delivery slip and on the share picture. Admin: in Settings (\"Share picture\") you choose whether the note is printed.",
   },
   {
     title: "Simpler order statuses",
+    since: "2026-11-products",
     text: "Status names are shorter and have hints. Use \"Next step\" on an order to move it forward. You can also tick many orders and press \"Change status\" (with Undo). After Ready or Dispatched, the app asks if you want to tell the customer on WhatsApp.",
   },
   {
     title: "Old open orders are checked for you",
+    since: "2026-11-products",
     text: "Orders that stayed open for a long time are shown in \"Needs review\", so you can close or fix them. Admin: you can set this in Settings (\"Check old open orders\").",
   },
 ];

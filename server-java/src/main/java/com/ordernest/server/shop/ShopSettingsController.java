@@ -258,8 +258,7 @@ class ShopSettingsController {
             }
             clean.put(place, value.booleanValue());
         }
-        // not counted in the usage report: that list is the same as the Node server's
-        return Map.of("skuShow", shops.change(account.id(), Map.of("skuShow", clean)).get("skuShow"));
+        return saveOne(account, "skuShow", clean, Feature.SETTINGS_SKU);
     }
 
     private Document save(Account account, Map<String, Object> values, Feature feature) {

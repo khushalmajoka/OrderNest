@@ -125,6 +125,7 @@ class ProductController {
         if (fixed) {
             loaded = load(shop.id(), filter);
         }
+        skus.ensureOrders(shop.id()); // old orders get the codes of their products (once)
         Map<Object, Document> byId = loaded.families().stream()
                 .collect(Collectors.toMap(f -> f.get("_id"), Function.identity()));
 
@@ -480,6 +481,9 @@ class ProductController {
                     (archived ? "Archived" : "Restored") + " product " + label, List.of());
         }
         usage.count(shop.id(), account, Feature.PRODUCT_EDIT);
+        if (wantedSku != null) {
+            usage.count(shop.id(), account, Feature.PRODUCT_SKU);
+        }
 
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("product", ProductViews.size(account, after, family));

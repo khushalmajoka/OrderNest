@@ -214,7 +214,7 @@ const SizeRow = ({ row, index, canSetPrice, canRemove, onChange, onRemove, onSku
 //     and it is saved as a NEW product (hidden from the catalog, no pictures)
 //   canSetPrice: this person may see and set prices; canSetCategory: admin only
 //   onSaved(): after a good save;  onPicturesChanged(): a picture was added or removed
-const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, categories = [], canSetCategory = false, onClose, onSaved, onPicturesChanged }) => {
+const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, categories = [], canSetCategory = false, consistentNames = true, onClose, onSaved, onPicturesChanged }) => {
   const isNew = !family;
   const start = () =>
     copyOf
@@ -276,7 +276,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   }, []);
   const hint = useMemo(() => findSimilar(form.name, existing, family?._id || null), [form.name, existing, family]);
   // how the name will be written when saved (capitals, sizes with x)
-  const written = useMemo(() => writeProductName(form.name), [form.name]);
+  const written = useMemo(() => (consistentNames ? writeProductName(form.name) : form.name.trim().replace(/\s+/g, " ")), [form.name, consistentNames]);
   // spelling hints (English word list loaded in the browser the first time; never changes the name by itself)
   const known = useMemo(() => shopWords(existing.filter((f) => f._id !== family?._id).map((f) => f.name)), [existing, family]);
   const [spelling, setSpelling] = useState([]);

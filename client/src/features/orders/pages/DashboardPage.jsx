@@ -47,6 +47,7 @@ import {
 } from "../utils/filters";
 import { SlidersHorizontal } from "lucide-react";
 import { can, isAdmin } from "../../../common/utils/permissions";
+import WorkingNote from "../../../common/components/WorkingNote";
 
 const Dashboard = () => {
   const { shop, account, error: shopError, reload: reloadShop } = useShop();
@@ -470,8 +471,8 @@ const Dashboard = () => {
 
         {bulkUploading && (
           <div className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-40 flex items-center justify-center z-50">
-            <div className="bg-white px-6 py-4 rounded-md shadow-lg text-orange-700 font-semibold">
-              Uploading orders...
+            <div className="bg-white p-4 rounded-md shadow-lg w-[min(92vw,24rem)]">
+              <WorkingNote label="Uploading orders..." hint="Please do not close this page. Many orders can take a minute." />
             </div>
           </div>
         )}

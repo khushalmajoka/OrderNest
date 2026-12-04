@@ -104,8 +104,8 @@ class FamilyEdits {
     }
 
     /** Is this a good new name for the product? Nothing is changed. */
-    Rename checkRename(ObjectId shop, Document family, String typed) {
-        String name = Families.cleanName(typed);
+    Rename checkRename(ObjectId shop, Document family, String typed, boolean consistent) {
+        String name = Families.displayName(typed, consistent);
         if (name.isEmpty()) {
             throw new ProductInput.Wrong("Please enter the product name.");
         }

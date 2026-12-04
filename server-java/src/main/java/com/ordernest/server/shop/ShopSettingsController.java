@@ -268,6 +268,18 @@ class ShopSettingsController {
         return Map.of("deliveryAreas", shop.get("deliveryAreas"));
     }
 
+    // "Same style for product names": on = new product names are written like on a shopping website (the default)
+    @AdminOnly
+    @PutMapping("/consistent-names")
+    Map<String, Object> consistentNames(Account account, HttpServletRequest request) {
+        JsonNode on = RequestBodies.of(request).get("on");
+        if (on == null || !on.isBoolean()) {
+            throw bad("Please choose on or off.");
+        }
+        Document shop = shops.change(account.id(), Map.of("consistentNames", on.booleanValue()));
+        return Map.of("consistentNames", shop.get("consistentNames"));
+    }
+
     // Where the SKU code of a product is shown. Only decides what the screens show.
     @AdminOnly
     @PutMapping("/sku")

@@ -35,10 +35,16 @@ public final class ProductNames {
         return write(name);
     }
 
+    /** Does this shop want its product names written the same way? On unless the admin switched it off in Settings. */
+    public static boolean on(com.ordernest.server.security.CurrentShop shop) {
+        return !Boolean.FALSE.equals(shop.document().get("consistentNames"));
+    }
+
     static String write(String name) {
         String sized = SIZE.matcher(name.trim().replaceAll("\\s+", " ")).replaceAll(m -> Matcher.quoteReplacement(m.group(1) + " x " + m.group(2) + (m.group(3) != null ? " x " + m.group(3) : "")));
         long letters = sized.codePoints().filter(Character::isLetter).count();
-        boolean shouting = letters > 4 && sized.equals(sized.toUpperCase(Locale.ROOT)) && !sized.equals(sized.toLowerCase(Locale.ROOT));
+        String shout = sized.replace(" x ", " X "); // the "x" of a size is small even in a name typed in capitals
+        boolean shouting = letters > 4 && shout.equals(shout.toUpperCase(Locale.ROOT)) && !shout.equals(shout.toLowerCase(Locale.ROOT));
         String[] words = sized.split(" ");
         List<String> out = new ArrayList<>();
         for (int i = 0; i < words.length; i++) {

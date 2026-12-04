@@ -45,7 +45,8 @@ export const writeProductName = (name) => {
     .replace(/\s+/g, " ")
     .replace(SIZE, (_m, a, b, c) => `${a} x ${b}${c !== undefined ? ` x ${c}` : ""}`);
   const letters = [...sized].filter((ch) => /\p{L}/u.test(ch)).length;
-  const shouting = letters > 4 && sized === sized.toUpperCase() && sized !== sized.toLowerCase();
+  const shout = sized.replaceAll(" x ", " X "); // the "x" of a size is small even in a name typed in capitals
+  const shouting = letters > 4 && shout === shout.toUpperCase() && shout !== shout.toLowerCase();
   const words = sized.split(" ");
   return words.map((w, i) => writeWord(shouting ? w.toLowerCase() : w, i === 0 || i === words.length - 1, i === 0 ? "" : words[i - 1])).join(" ");
 };

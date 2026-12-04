@@ -8,6 +8,8 @@ class ProductNamesTest {
 
     @Test
     void mainWordsGetACapitalSmallWordsStaySmall() {
+        assertEquals("Wooden Crate 5 x 5", ProductNames.write("WOODEN CRATE 5x5"));
+        assertEquals("Wooden Crate 5 x 5", ProductNames.write("WOODEN CRATE 5 X 5"));
         assertEquals("Couple Cutout with Initials", ProductNames.write("couple cutout with initials"));
         assertEquals("Couple Cutout with Initials", ProductNames.write("Couple Cutout With Initials"));
         assertEquals("Cart Pant Packing", ProductNames.write("cart pant packing"));

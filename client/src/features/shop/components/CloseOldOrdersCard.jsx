@@ -2,6 +2,7 @@ import { useState } from "react";
 import { statusLabel } from "../../orders/utils/statusInfo";
 import axios from "axios";
 import toast from "react-hot-toast";
+import WorkingNote from "../../../common/components/WorkingNote";
 import { getErrorMessage } from "../../../common/utils/api";
 
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
@@ -349,6 +350,7 @@ const CloseOldOrdersCard = ({ shop }) => {
                       {paidApplies ? " and marks their balance as paid" : ""}. This cannot be undone
                       from the app, so it is a good idea to download the old statuses first.
                     </p>
+                    {stage === "closing" && <WorkingNote label="Closing the orders..." hint="Please do not close this page." />}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"

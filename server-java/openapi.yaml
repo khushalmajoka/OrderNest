@@ -220,6 +220,12 @@ paths:
       summary: Pincodes (or their first 3 to 5 digits) the shop delivers to (owner)
       requestBody: { content: { application/json: { schema: { type: object, properties: { areas: { type: array, items: { type: string } } } } } } }
       responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
+  /api/shop/settings/consistent-names:
+    put:
+      tags: [shop]
+      summary: Write new product names the same way, like a shopping website - on or off (owner)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { on: { type: boolean } } } } } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "400": { $ref: "#/components/responses/bad" } }
   /api/shop/settings/needs-review:
     put:
       tags: [shop]
@@ -484,16 +490,11 @@ paths:
       summary: Add the chosen suggestions (manageProducts)
       requestBody: { content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object } } } } } } }
       responses: { "201": { description: "created, skipped" }, "400": { $ref: "#/components/responses/bad" } }
-  /api/products/tidy-names:
+  /api/products/similar:
     get:
       tags: [products]
-      summary: Product names that can be written the usual way, and products that look the same (manageProducts; changes nothing)
-      responses: { "200": { description: "fix, same" }, "403": { $ref: "#/components/responses/forbidden" } }
-    post:
-      tags: [products]
-      summary: Write the chosen product names the usual way (manageProducts)
-      requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } } } } } } }
-      responses: { "200": { description: "renamed, skipped" }, "403": { $ref: "#/components/responses/forbidden" } }
+      summary: Products whose names look like the same product (manageProducts; changes nothing)
+      responses: { "200": { description: same }, "403": { $ref: "#/components/responses/forbidden" } }
   /api/products/tidy-sizes:
     get:
       tags: [products]

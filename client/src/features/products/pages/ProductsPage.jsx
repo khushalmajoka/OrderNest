@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { ChevronDown, ChevronRight, FolderCog, History, LayoutGrid, List, Plus, Share2, SpellCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderCog, History, LayoutGrid, List, Plus, Search, Share2 } from "lucide-react";
 import Navbar from "../../shop/components/Navbar";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { Bar, SkeletonRegion } from "../../../common/components/Skeleton";
@@ -13,7 +13,8 @@ import { clearSession } from "../../whatsNew/whatsNewStorage";
 import ProductFormModal from "../components/ProductFormModal";
 import BuildFromOrdersDialog from "../components/BuildFromOrdersDialog";
 import TidySizesDialog from "../components/TidySizesDialog";
-import CheckNamesDialog from "../components/CheckNamesDialog";
+import WorkingNote from "../../../common/components/WorkingNote";
+import SimilarProductsDialog from "../components/SimilarProductsDialog";
 import CategoriesDialog from "../components/CategoriesDialog";
 import { categoriesOf, orderCategories, withSubCategories } from "../utils/categoryTree";
 import ProductItem from "../components/ProductItem";
@@ -302,7 +303,7 @@ const ProductsPage = () => {
             onClick={() => setShowNames(true)}
             className="order-3 flex-1 md:flex-none justify-center flex items-center gap-1.5 px-3 md:px-4 py-2 min-h-[44px] whitespace-nowrap rounded-lg border border-stone-300 text-stone-800 font-medium hover:bg-stone-100"
           >
-            <SpellCheck size={18} /> Check names
+            <Search size={18} /> Find duplicates
           </button>
           <button
             type="button"
@@ -484,6 +485,11 @@ const ProductsPage = () => {
             <span className="text-sm font-medium text-gray-800 mr-auto">
               {selected.size} {selected.size === 1 ? "product" : "products"} ticked
             </span>
+            {moving && (
+              <div className="w-full order-last">
+                <WorkingNote label="Working on the ticked products..." hint="Please wait." />
+              </div>
+            )}
             <select
               value={moveTo}
               onChange={(e) => setMoveTo(e.target.value)}
@@ -544,9 +550,8 @@ const ProductsPage = () => {
       )}
       {viewing && <PictureViewer product={products?.find((x) => x._id === viewing._id) || viewing} onClose={() => setViewing(null)} />}
       {showNames && (
-        <CheckNamesDialog
+        <SimilarProductsDialog
           onClose={() => setShowNames(false)}
-          onDone={load}
           onEdit={(familyId) => {
             const found = products?.find((x) => x._id === familyId);
             if (found) {
@@ -575,6 +580,7 @@ const ProductsPage = () => {
           canSetPrice={canSetPrice}
           categories={categories}
           canSetCategory={isAdmin}
+          consistentNames={shop?.consistentNames !== false}
           onPicturesChanged={load}
           onClose={() => setCopying(null)}
           onSaved={() => {
@@ -591,6 +597,7 @@ const ProductsPage = () => {
           canSetPrice={canSetPrice}
           categories={categories}
           canSetCategory={isAdmin}
+          consistentNames={shop?.consistentNames !== false}
           onPicturesChanged={load}
           onClose={() => setEditing(null)}
           onSaved={() => {

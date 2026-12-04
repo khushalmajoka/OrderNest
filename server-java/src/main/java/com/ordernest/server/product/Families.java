@@ -47,6 +47,11 @@ public class Families {
         return ProductNames.tidy(ProductInput.text(value, 100));
     }
 
+    /** The name as it is saved: written the usual way when the shop has "Same style for product names" on, else as typed. */
+    static String displayName(String value, boolean consistent) {
+        return consistent ? cleanName(value) : ProductInput.text(value, 100);
+    }
+
     static String key(String name) {
         return cleanName(name).toLowerCase(Locale.ROOT);
     }
@@ -84,8 +89,8 @@ public class Families {
     }
 
     /** The family with this name, made if it does not exist yet. */
-    Document ensure(ObjectId shop, String name) {
-        String clean = cleanName(name);
+    Document ensure(ObjectId shop, String name, boolean consistent) {
+        String clean = displayName(name, consistent);
         Criteria named = Criteria.where("shop").is(shop).and("nameKey").is(key(clean));
         Document found = one(FAMILIES, named);
         if (found != null) {

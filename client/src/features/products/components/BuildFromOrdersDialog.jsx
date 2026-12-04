@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "../../../common/utils/api";
+import WorkingNote from "../../../common/components/WorkingNote";
 
 const API = process.env.REACT_APP_BASE_URL;
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
@@ -31,6 +32,7 @@ const BuildFromOrdersDialog = ({ onClose, onAdded }) => {
   const [rows, setRows] = useState([]); // one per size: { key, name, size, sizeLabel, count, usualPrice, usualCount, on, price }
   const [names, setNames] = useState({}); // group key -> the name as edited
   const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState(null); // { done, total } while adding
 
   const load = useCallback(() => {
     setError("");
@@ -86,27 +88,38 @@ const BuildFromOrdersDialog = ({ onClose, onAdded }) => {
   const allOn = rows.length > 0 && rows.every((r) => r.on);
   const badPrice = chosen.some((r) => r.price !== "" && !(Number(r.price) >= 0));
 
+  // Added in small groups so the screen can show how far it is (a group already added stays added if one fails)
+  const BATCH = 25;
   const add = async () => {
     if (!chosen.length || saving || badPrice) return;
     setSaving(true);
+    const items = chosen.map((r) => ({
+      name: r.name,
+      ...(r.size && r.size.kind !== "none" ? { size: r.size } : {}),
+      ...(data.canSeePrices && r.price !== "" ? { price: Number(r.price) } : {}),
+    }));
+    let created = 0;
+    let skipped = 0;
+    let done = 0;
+    setProgress({ done: 0, total: items.length });
     try {
-      const res = await axios.post(
-        `${API}/api/products/from-orders`,
-        {
-          items: chosen.map((r) => ({
-            name: r.name,
-            ...(r.size && r.size.kind !== "none" ? { size: r.size } : {}),
-            ...(data.canSeePrices && r.price !== "" ? { price: Number(r.price) } : {}),
-          })),
-        },
-        { headers: headers() }
-      );
-      const { created, skipped } = res.data;
+      for (let i = 0; i < items.length; i += BATCH) {
+        const part = items.slice(i, i + BATCH);
+        const res = await axios.post(`${API}/api/products/from-orders`, { items: part }, { headers: headers() });
+        created += res.data.created;
+        skipped += res.data.skipped;
+        done += part.length;
+        setProgress({ done, total: items.length });
+      }
       toast.success(`Added ${created} ${created === 1 ? "product" : "products"}${skipped ? ` (${skipped} already in your list)` : ""}.`);
       onAdded();
       onClose();
     } catch (err) {
-      toast.error(getErrorMessage(err, "Could not add the products."));
+      toast.error(
+        `${getErrorMessage(err, "Could not add the products.")}${created ? ` ${created} ${created === 1 ? "product was" : "products were"} added before this. Press Add again to add the rest.` : ""}`
+      );
+      if (created) onAdded();
+      setProgress(null);
       setSaving(false);
     }
   };
@@ -247,6 +260,11 @@ const BuildFromOrdersDialog = ({ onClose, onAdded }) => {
             </>
           )}
         </div>
+        {progress && (
+          <div className="px-4 pb-3">
+            <WorkingNote label="Adding products:" done={progress.done} total={progress.total} noun="products" />
+          </div>
+        )}
         <div className="flex justify-end gap-2 p-4 border-t border-gray-100">
           <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2 min-h-[44px] border rounded hover:bg-gray-100 disabled:opacity-60">
             Close
@@ -257,7 +275,7 @@ const BuildFromOrdersDialog = ({ onClose, onAdded }) => {
             disabled={!chosen.length || saving || badPrice}
             className={`px-4 py-2 min-h-[44px] rounded text-white ${!chosen.length || saving || badPrice ? "bg-orange-300 cursor-not-allowed" : "bg-orange-700 hover:bg-orange-800"}`}
           >
-            {saving ? "Adding..." : `Add ${chosen.length} ${chosen.length === 1 ? "product" : "products"}`}
+            {saving ? "Adding, please wait..." : `Add ${chosen.length} ${chosen.length === 1 ? "product" : "products"}`}
           </button>
         </div>
       </div>

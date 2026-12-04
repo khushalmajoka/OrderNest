@@ -35,7 +35,12 @@ export const WHATS_NEW_ITEMS = [
   {
     title: "Product names look the same everywhere",
     since: "2026-12-names",
-    text: "New product names are written like on a shopping website (Wooden Photo Frame, LED Lamp with USB, Poster 17 x 23). The Add product window also suggests the right spelling. On the Products page, \"Check names\" shows old names that can be written the same way (you choose which ones) and products that look the same. Old orders are not changed.",
+    text: "New product names are written like on a shopping website (Wooden Photo Frame, LED Lamp with USB, Poster 17 x 23). Admin: in Settings > Shop > Product names you can switch this off, and you see examples of what it does. The Add product window also suggests the right spelling. On the Products page, \"Find duplicates\" shows products that look like the same product, so you can open them and decide. Names already saved and old orders are not changed.",
+  },
+  {
+    title: "You can see the progress of long jobs",
+    since: "2026-12-names",
+    text: "When you add many products from old orders, upload orders, clear names or close old orders, a bar now shows that the app is working, how many are done and about how long is left.",
   },
   {
     title: "Customer name cannot be your own name",

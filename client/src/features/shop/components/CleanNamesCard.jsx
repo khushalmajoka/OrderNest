@@ -1,6 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
+import WorkingNote from "../../../common/components/WorkingNote";
 import { getErrorMessage } from "../../../common/utils/api";
 
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
@@ -251,6 +252,7 @@ const CleanNamesCard = ({ shop }) => {
                     cannot be undone from the app, so it is a good idea to download the list of the
                     old names first.
                   </p>
+                  {stage === "clearing" && <WorkingNote label="Clearing the names..." hint="Please do not close this page." />}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"

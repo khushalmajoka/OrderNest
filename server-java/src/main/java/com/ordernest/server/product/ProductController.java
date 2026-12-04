@@ -167,7 +167,7 @@ class ProductController {
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, Object> createFamily(Account account, CurrentShop shop, HttpServletRequest request) {
         JsonNode body = RequestBodies.of(request);
-        String name = Families.cleanName(JsValue.string(body.get("name")));
+        String name = Families.displayName(JsValue.string(body.get("name")), ProductNames.on(shop));
         if (name.isEmpty()) {
             throw new ProductInput.Wrong("Please enter the product name.");
         }
@@ -249,7 +249,7 @@ class ProductController {
         }
         // check everything first, then change
         FamilyEdits.Rename rename = body.has("name")
-                ? edits.checkRename(shop.id(), family, JsValue.string(body.get("name"))) : null;
+                ? edits.checkRename(shop.id(), family, JsValue.string(body.get("name")), ProductNames.on(shop)) : null;
         edits.category(account, shop.id(), body);
         List<Change> changes = new ArrayList<>();
         if (rename != null) {
@@ -313,7 +313,7 @@ class ProductController {
             }
             input.put("name", family.getString("name"));
         } else if (input.has("name")) {
-            input.put("name", Families.cleanName(JsValue.string(input.get("name")))); // written like every product name
+            input.put("name", Families.displayName(JsValue.string(input.get("name")), ProductNames.on(shop))); // written like every product name (when the shop wants it)
         }
         ProductInput.Values values = ProductInput.check(input);
 
@@ -328,7 +328,7 @@ class ProductController {
         }
         edits.category(account, shop.id(), body);
         if (family == null) {
-            family = families.ensure(shop.id(), values.name());
+            family = families.ensure(shop.id(), values.name(), ProductNames.on(shop));
         }
         Document product;
         try {
@@ -390,7 +390,7 @@ class ProductController {
 
         // check everything first, then change anything
         FamilyEdits.Rename rename = body.has("name")
-                ? edits.checkRename(shop.id(), family, JsValue.string(body.get("name")))
+                ? edits.checkRename(shop.id(), family, JsValue.string(body.get("name")), ProductNames.on(shop))
                 : new FamilyEdits.Rename(family.getString("name"), family.getString("nameKey"), true);
         edits.category(account, shop.id(), body);
 

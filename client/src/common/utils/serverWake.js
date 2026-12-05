@@ -8,14 +8,24 @@
 // to a sleeping server, so the server is also kept awake while the page is
 // hidden, for up to HIDDEN_FOR_AT_MOST after the page was last on screen
 // (after that the person has probably left, and the server may sleep).
+//
+// From 9:00 to 23:00 India time an outside timer (cron-job.org) visits the server
+// every 5 minutes, so a hidden page does not need to. It only does this at night.
 const SERVER = process.env.REACT_APP_BASE_URL || "";
 export const WAKE_EVERY = 10 * 60 * 1000;
 export const HIDDEN_FOR_AT_MOST = 3 * 60 * 60 * 1000;
 
+// Is it shop hours (9:00 to 23:00 India time) at this moment?
+export const inShopHours = (now) => {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(now));
+  return hour >= 9 && hour < 23;
+};
+
 // Should the server be asked to stay awake now? (all times in milliseconds)
-export const shouldWake = ({ visible, now, lastWoken, lastSeen, needed }) => {
+export const shouldWake = ({ visible, now, lastWoken, lastSeen, needed, shopHours = false }) => {
   if (!needed || now - lastWoken < WAKE_EVERY) return false;
   if (visible) return true;
+  if (shopHours) return false;
   return now - lastSeen < HIDDEN_FOR_AT_MOST;
 };
 
@@ -28,7 +38,7 @@ export const keepServerAwake = () => {
     const visible = document.visibilityState === "visible";
     const now = Date.now();
     if (visible) seen = now;
-    if (!shouldWake({ visible, now, lastWoken: woken, lastSeen: seen, needed: needed() })) return;
+    if (!shouldWake({ visible, now, lastWoken: woken, lastSeen: seen, needed: needed(), shopHours: inShopHours(now) })) return;
     woken = now;
     fetch(`${SERVER}/health`, { mode: "no-cors" }).catch(() => {});
   };

@@ -49,6 +49,12 @@
       <version>4.6.2</version>
     </dependency>
 
+    <!-- Small Redis client. Keeps the login and request limits across restarts. -->
+    <dependency>
+      <groupId>redis.clients</groupId>
+      <artifactId>jedis</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>

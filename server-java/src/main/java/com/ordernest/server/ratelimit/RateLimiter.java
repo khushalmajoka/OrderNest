@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.ordernest.server.common.ApiException;
@@ -23,8 +24,11 @@ import com.ordernest.server.web.RequestBodies;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Fixed-window counters in memory, with the headers of the Node package
+ * Fixed-window counters, with the headers of the Node package
  * "express-rate-limit" that the Node server uses.
+ * The counters are in Redis when REDIS_URL is set (so they survive a restart), else in memory.
+ * The two busiest limits (pictures, usage) always stay in memory to save Redis commands.
+ * When Redis fails, the counters in memory are used: the app never fails because of Redis.
  */
 @Component
 public class RateLimiter {
@@ -33,15 +37,23 @@ public class RateLimiter {
 
     private final Clock clock;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
+    private static final String IN_REDIS = "redis:";
+
+    private final RedisCounter redis;
     private volatile long nextCleanUp;
 
     @Autowired
-    public RateLimiter() {
-        this(Clock.systemUTC());
+    public RateLimiter(@Value("${REDIS_URL:}") String redisUrl, @Value("${REDIS_PREFIX:live:}") String redisPrefix) {
+        this(Clock.systemUTC(), redisUrl.isBlank() ? null : new RedisCounter(redisUrl.strip(), redisPrefix));
     }
 
     RateLimiter(Clock clock) {
+        this(clock, null);
+    }
+
+    RateLimiter(Clock clock, RedisCounter redis) {
         this.clock = clock;
+        this.redis = redis;
     }
 
     private record Window(int used, long resetAt) {
@@ -57,9 +69,20 @@ public class RateLimiter {
         long now = clock.millis();
         cleanUp(now);
         String key = limit.name() + "|" + key(limit, request);
-        Window window = windows.compute(key, (k, old) -> old == null || old.resetAt() <= now
-                ? new Window(1, now + limit.window.toMillis())
-                : new Window(old.used() + 1, old.resetAt()));
+        boolean inRedis = false;
+        Window window = null;
+        if (redis != null && limit != Limit.CATALOG_IMAGE && limit != Limit.USAGE) {
+            var hit = redis.hit(key, limit.window.toMillis());
+            if (hit.isPresent()) {
+                inRedis = true;
+                window = new Window((int) Math.min(Integer.MAX_VALUE, hit.get()[0]), now + hit.get()[1]);
+            }
+        }
+        if (window == null) {
+            window = windows.compute(key, (k, old) -> old == null || old.resetAt() <= now
+                    ? new Window(1, now + limit.window.toMillis())
+                    : new Window(old.used() + 1, old.resetAt()));
+        }
 
         long seconds = limit.window.toSeconds();
         long reset = Math.max(0, (long) Math.ceil((window.resetAt() - now) / 1000.0));
@@ -77,7 +100,7 @@ public class RateLimiter {
             throw new ApiException(429, Map.of(limit.field, limit.text));
         }
         if (limit.onlyFailuresCount) {
-            counted(request).add(key);
+            counted(request).add(inRedis ? IN_REDIS + key : key);
         }
     }
 
@@ -85,6 +108,10 @@ public class RateLimiter {
     public void finished(HttpServletRequest request, HttpServletResponse response) {
         if (request.getAttribute(COUNTED) != null && response.getStatus() < 400) {
             for (String key : counted(request)) {
+                if (key.startsWith(IN_REDIS)) {
+                    redis.giveBack(key.substring(IN_REDIS.length()));
+                    continue;
+                }
                 windows.computeIfPresent(key, (k, w) -> new Window(Math.max(0, w.used() - 1), w.resetAt()));
             }
         }

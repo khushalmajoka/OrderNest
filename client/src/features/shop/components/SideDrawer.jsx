@@ -2,7 +2,7 @@ import { LogOut, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import LogoutDialog from "./LogoutDialog";
-import { navItemsFor } from "./navItems";
+import { navGroupsFor } from "./navItems";
 
 // The side menu for phones (on a computer the pages are in the top bar).
 const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, account = null, onOpening }) => {
@@ -10,6 +10,7 @@ const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, a
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const groups = navGroupsFor(isAdmin, isDeveloper, account);
 
   useEffect(() => {
     if (isOpen) {
@@ -65,34 +66,47 @@ const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, a
           </button>
         </div>
 
-        {navItemsFor(isAdmin, isDeveloper, account).map(({ path, label, icon: Icon }) => {
-          const current = pathname === path;
-          return (
-            <button
-              key={path}
-              onClick={() => {
-                if (!current) onOpening?.(path);
-                void navigate(path);
-                onClose();
-              }}
-              aria-current={current ? "page" : undefined}
-              className={`flex items-center gap-3 px-4 py-3 rounded-md transition ${
-                current ? "bg-orange-100 text-orange-900 font-medium" : "text-stone-800 hover:bg-stone-100"
-              }`}
-            >
-              <Icon className={current ? "text-orange-800" : "text-stone-500"} size={20} />
-              {label}
-            </button>
-          );
-        })}
+        <div className="overflow-y-auto -mx-2 px-2 flex-1 min-h-0">
+          {[
+            ["Work", groups.work],
+            ["Manage", groups.manage],
+            ["Me", groups.me],
+          ]
+            .filter(([, list]) => list.length > 0)
+            .map(([title, list]) => (
+              <section key={title} aria-label={title} className="mb-3">
+                <h3 className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-stone-600">{title}</h3>
+                {list.map(({ path, label, icon: Icon }) => {
+                  const current = pathname === path;
+                  return (
+                    <button
+                      key={path}
+                      onClick={() => {
+                        if (!current) onOpening?.(path);
+                        void navigate(path);
+                        onClose();
+                      }}
+                      aria-current={current ? "page" : undefined}
+                      className={`flex w-full items-center gap-3 px-4 py-3 rounded-md transition ${
+                        current ? "bg-orange-100 text-orange-900 font-medium" : "text-stone-800 hover:bg-stone-100"
+                      }`}
+                    >
+                      <Icon className={current ? "text-orange-800" : "text-stone-500"} size={20} aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </section>
+            ))}
+        </div>
 
-        <div className="mt-auto">
+        <div className="pt-3">
           <button
             onClick={() => setConfirmingLogout(true)}
             className="flex items-center gap-3 w-full px-4 py-3 rounded-md bg-orange-700 hover:bg-orange-800 text-white font-medium shadow"
           >
             <LogOut size={20} />
-            Logout
+            Log out
           </button>
         </div>
       </div>

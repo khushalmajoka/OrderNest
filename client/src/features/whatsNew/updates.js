@@ -26,7 +26,7 @@ export const WHATS_NEW_ITEMS = [
     highlight: true,
     title: "New Dashboard, and a separate Orders page",
     since: "2026-12-pages",
-    text: "The list of orders now has its own page: Orders (second icon in the top bar). The Dashboard is now a quick view: what needs action (overdue orders, orders not touched for a week, balance to collect), how today and this week compare, and charts for the last 30 days. Tap a card to jump to those orders. There are also new pages About, Contact, Privacy and Terms: in Help, \"Report a problem or suggest something\" sends us a message.",
+    text: "The list of orders now has its own page: Orders (in the top bar). The Dashboard is now a quick view: what needs action (overdue orders, orders not touched for a week, balance to collect), how today and this week compare, and charts for the last 30 days. Tap a card to jump to those orders. There are also new pages About, Contact, Privacy and Terms: in Help, \"Report a problem or suggest something\" sends us a message.",
   },
   {
     highlight: true,

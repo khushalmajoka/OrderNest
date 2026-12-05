@@ -4,7 +4,8 @@ import { Link, useLocation } from "react-router-dom";
 import SideDrawer from "./SideDrawer";
 import LogoutDialog from "./LogoutDialog";
 import DevBanner from "./DevBanner";
-import { navItemsFor } from "./navItems";
+import NavMenu from "./NavMenu";
+import { navGroupsFor, navItemsFor } from "./navItems";
 import { getShopLogo } from "../../../common/utils/utils";
 import { preloadPage, preloadWhenIdle } from "../../../common/utils/pages";
 
@@ -17,6 +18,7 @@ const Navbar = ({ shop, account, onLogout }) => {
   const { pathname } = useLocation();
   const isAdmin = account?.role === "admin";
   const items = navItemsFor(isAdmin, Boolean(account?.isDeveloper), account);
+  const groups = navGroupsFor(isAdmin, Boolean(account?.isDeveloper), account);
   // the page being opened: a page that is not downloaded yet takes a moment, so say so
   const [opening, setOpening] = useState(null);
   const paths = items.map((i) => i.path).join("|");
@@ -41,6 +43,61 @@ const Navbar = ({ shop, account, onLogout }) => {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [confirmingLogout]);
+
+
+  // a page link in the bar: icon and name
+  const barLink = ({ path, label, icon: Icon }) => {
+    const current = pathname === path;
+    return (
+      <Link
+        to={path}
+        onClick={() => !current && setOpening(path)}
+        onPointerEnter={() => preloadPage(path)}
+        onFocus={() => preloadPage(path)}
+        onTouchStart={() => preloadPage(path)}
+        aria-busy={opening === path ? "true" : undefined}
+        aria-current={current ? "page" : undefined}
+        className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition ${
+          current
+            ? "bg-orange-100 text-orange-900"
+            : opening === path
+              ? "bg-stone-100 text-stone-900 animate-pulse motion-reduce:animate-none"
+              : "text-stone-700 hover:bg-stone-100"
+        }`}
+      >
+        <Icon size={20} aria-hidden="true" className={current ? "text-orange-800" : "text-stone-500"} />
+        <span>{label}</span>
+      </Link>
+    );
+  };
+
+  // the button of a drop-down menu
+  const barButton = (active, open) =>
+    `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition ${
+      active ? "bg-orange-100 text-orange-900" : open ? "bg-stone-100 text-stone-900" : "text-stone-700 hover:bg-stone-100"
+    }`;
+
+  // a page inside a drop-down menu
+  const menuLink = ({ path, label, icon: Icon }) => {
+    const current = pathname === path;
+    return (
+      <Link
+        key={path}
+        to={path}
+        role="menuitem"
+        onClick={() => !current && setOpening(path)}
+        onPointerEnter={() => preloadPage(path)}
+        onFocus={() => preloadPage(path)}
+        aria-current={current ? "page" : undefined}
+        className={`flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-stone-100 focus:bg-stone-100 focus:outline-none ${
+          current ? "bg-orange-50 text-orange-900 font-medium" : "text-stone-800"
+        }`}
+      >
+        <Icon size={18} aria-hidden="true" className={current ? "text-orange-800" : "text-stone-500"} />
+        {label}
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -71,49 +128,56 @@ const Navbar = ({ shop, account, onLogout }) => {
           </span>
         </div>
 
-        {/* Computer: the pages and Logout, right in the bar */}
+        {/* Computer: the daily pages, a Manage menu (owner) and the person menu */}
         <div className="hidden md:flex items-center gap-1 shrink-0">
           <ul className="flex items-center gap-1" aria-label="Pages">
-            {items.map(({ path, label, icon: Icon }) => {
-              const current = pathname === path;
-              return (
-                <li key={path}>
-                  <Link
-                    to={path}
-                    onClick={() => !current && setOpening(path)}
-                    onPointerEnter={() => preloadPage(path)}
-                    onFocus={() => preloadPage(path)}
-                    onTouchStart={() => preloadPage(path)}
-                    aria-busy={opening === path ? "true" : undefined}
-                    aria-current={current ? "page" : undefined}
-                    aria-label={label}
-                    title={label}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition ${
-                      current
-                        ? "bg-orange-100 text-orange-900"
-                        : opening === path
-                          ? "bg-stone-100 text-stone-900 animate-pulse motion-reduce:animate-none"
-                          : "text-stone-700 hover:bg-stone-100"
-                    }`}
-                  >
-                    <Icon size={20} className={current ? "text-orange-800" : "text-stone-500"} />
-                    <span className="hidden xl:inline">{label}</span>
-                  </Link>
-                </li>
-              );
-            })}
+            {groups.work.map((item) => (
+              <li key={item.path}>{barLink(item)}</li>
+            ))}
           </ul>
+          {groups.manage.length > 0 && (
+            <NavMenu
+              label="Manage"
+              active={groups.manage.some((i) => i.path === pathname)}
+              buttonClass={barButton}
+              content={<span>Manage</span>}
+            >
+              {groups.manage.map((item) => menuLink(item))}
+            </NavMenu>
+          )}
           <span className="mx-1 h-6 w-px bg-stone-200" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => setConfirmingLogout(true)}
-            aria-label="Logout"
-            title="Logout"
-            className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-stone-700 hover:bg-stone-100 transition"
+          <NavMenu
+            label="Account menu"
+            hideLabel
+            active={groups.me.some((i) => i.path === pathname)}
+            buttonClass={barButton}
+            content={
+              <>
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-100 text-sm font-semibold text-orange-900"
+                >
+                  {(account?.name || "?").trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden lg:inline max-w-[8rem] truncate">{account?.name}</span>
+              </>
+            }
           >
-            <LogOut size={20} className="text-stone-500" />
-            <span className="hidden xl:inline">Logout</span>
-          </button>
+            <div className="px-4 py-2 border-b border-stone-100">
+              <p className="text-sm font-semibold text-stone-900 truncate">{account?.name}</p>
+              <p className="text-xs text-stone-600">{isAdmin ? "Owner" : "Staff"}</p>
+            </div>
+            {groups.me.map((item) => menuLink(item))}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => setConfirmingLogout(true)}
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-stone-800 hover:bg-stone-100 focus:bg-stone-100 focus:outline-none border-t border-stone-100"
+            >
+              <LogOut size={18} className="text-stone-500" aria-hidden="true" />
+              Log out
+            </button>
+          </NavMenu>
         </div>
 
         {/* Phone: the menu button */}

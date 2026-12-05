@@ -20,11 +20,17 @@ e2e-tests/run.sh
 It builds the Java server, builds the website for the test server, then runs the tests.
 To run only the tests again (everything already built): `cd e2e-tests && ./mvnw test`.
 
-## What is tested
+## What is tested (8 tests)
 1. The owner logs in and sees the Orders dashboard (and a wrong password stays on the login page).
+2. Create an order and see it in the list.
+3. Move an order to its next status.
+4. The customer tracks the order with the Order ID and phone number.
+5. Add a product with a size and price.
+6. The customer catalog link opens (no login) and shows the product.
+7. A staff member without "See amounts" sees the orders but no money. (Checked to fail if the permission is given.)
 
-More flows are added one at a time (create an order, change status, tracking page, products,
-catalog, staff permissions).
+Data that is not the point of a test is made through the server (faster and steadier); what the
+test is about is done in the browser.
 
 ## In GitHub
 `.github/workflows/e2e.yml` runs these tests on `master` and on pull requests.

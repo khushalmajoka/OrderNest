@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import Navbar from "../../shop/components/Navbar";
 import LoadingScreen from "../../../common/components/LoadingScreen";
@@ -73,6 +73,20 @@ const HelpPage = () => {
             ))}
           </div>
         )}
+        <div className="mt-6 bg-white border border-stone-200 rounded-lg p-4 text-sm">
+          <p className="font-medium text-gray-900">Found a problem, or have an idea?</p>
+          <Link
+            to="/contact"
+            state={{ from: "/shop/help", name: account?.name || "", email: account?.email || "", shopName: shop?.name || "" }}
+            className="inline-block mt-2 min-h-[44px] leading-[44px] px-4 rounded-lg bg-orange-700 text-white font-medium hover:bg-orange-800"
+          >
+            Report a problem or suggest something
+          </Link>
+          <p className="mt-2 text-gray-600">
+            <Link to="/about" className="underline">About</Link> · <Link to="/privacy" className="underline">Privacy</Link> ·{" "}
+            <Link to="/terms" className="underline">Terms</Link>
+          </p>
+        </div>
         <p className="text-sm text-gray-600 mt-6">
           {account?.role === "staff" ? "Still stuck? Ask your admin." : "The latest changes are shown in the \"What's new\" window after an update."}
         </p>

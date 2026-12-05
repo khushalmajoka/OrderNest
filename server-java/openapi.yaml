@@ -278,6 +278,13 @@ paths:
       security: []
       requestBody: { content: { application/json: { schema: { type: object, properties: { orderId: { type: string }, phone: { type: string }, shopName: { type: string }, name: { type: string } } } } } }
       responses: { "200": { description: customerName }, "400": { $ref: "#/components/responses/bad" }, "409": { description: "the order already has a name, or was not found" }, "429": { $ref: "#/components/responses/tooMany" } }
+  /api/contact:
+    post:
+      tags: [contact]
+      summary: Anyone sends a problem, bug, suggestion or question (saved and emailed to support)
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { type: { type: string, enum: [problem, bug, suggestion, question] }, name: { type: string }, email: { type: string }, message: { type: string }, page: { type: string }, shopName: { type: string } } } } } }
+      responses: { "201": { description: "saved: { ok: true }" }, "400": { $ref: "#/components/responses/bad" }, "429": { $ref: "#/components/responses/tooMany" } }
   /api/orders/create:
     post:
       tags: [orders]

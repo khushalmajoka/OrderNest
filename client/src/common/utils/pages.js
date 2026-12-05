@@ -20,6 +20,11 @@ const loaders = {
   DeveloperPage: () => import("../../features/developer/pages/DeveloperPage"),
   CatalogPage: () => import("../../features/catalog/pages/CatalogPage"),
   HelpPage: () => import("../../features/help/pages/HelpPage"),
+  AboutPage: () => import("../../features/info/pages/AboutPage"),
+  ContactPage: () => import("../../features/info/pages/ContactPage"),
+  PrivacyPage: () => import("../../features/info/pages/PrivacyPage"),
+  TermsPage: () => import("../../features/info/pages/TermsPage"),
+  NotFoundPage: () => import("../../features/info/pages/NotFoundPage"),
 };
 
 export const pages = Object.fromEntries(Object.entries(loaders).map(([name, load]) => [name, lazyWithRetry(load)]));

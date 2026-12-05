@@ -6,6 +6,7 @@ import OrderNestLogo from "../../../assets/OrderNestLogoWithoutBg.png";
 import { Bar, SkeletonRegion } from "../../../common/components/Skeleton";
 import { deliveryCountdown } from "../../../common/utils/dateUtils";
 import { formatDay } from "../../../common/utils/formatDate";
+import SiteFooter from "../../info/components/SiteFooter";
 
 // What the customer sees as steps. Several of the shop's statuses can sit
 // inside one step, so the customer is not shown the shop's inner details.
@@ -321,6 +322,7 @@ const TrackOrderPage = () => {
             ))}
         </div>
       )}
+      <SiteFooter className="mt-8 pb-4" />
     </div>
   );
 };

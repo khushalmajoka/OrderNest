@@ -3,7 +3,6 @@ import {
   BrowserRouter as Router,
   Routes,
   Route,
-  Navigate,
 } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import LoadingScreen from "./common/components/LoadingScreen";
@@ -15,6 +14,7 @@ import { pages } from "./common/utils/pages";
 const {
   TrackOrderPage, LoginPage, SignupPage, ForgotPasswordPage, VerifyEmailPage, DashboardPage,
   Onboarding, Settings, StaffPage, ActivityPage, VisitorsPage, ProductsPage, DeveloperPage, CatalogPage, HelpPage,
+  AboutPage, ContactPage, PrivacyPage, TermsPage, NotFoundPage,
 } = pages;
 
 function App() {
@@ -48,8 +48,14 @@ function App() {
             {/* Developer only: no link anywhere; the server decides who gets any data */}
             <Route path="/developer" element={<DeveloperPage />} />
 
-            {/* Unknown URL -> customer page instead of a blank screen */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Public pages */}
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+
+            {/* Unknown URL -> a proper "Page not found" page */}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </ErrorBoundary>

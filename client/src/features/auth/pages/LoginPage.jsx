@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import OrderNestLogo from "../../../assets/OrderNestLogoWithoutBg.png";
 import toast from "react-hot-toast";
 import PasswordInput from "../../../common/components/PasswordInput";
+import SiteFooter from "../../info/components/SiteFooter";
 
 const Login = () => {
   const [form, setForm] = useState({
@@ -167,6 +168,7 @@ const Login = () => {
             Sign up
           </Link>
         </p>
+        <SiteFooter className="mt-5 pt-3 border-t border-gray-100" />
       </div>
     </div>
   );

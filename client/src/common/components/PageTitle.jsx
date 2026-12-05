@@ -18,6 +18,10 @@ const TITLES = {
   "/shop/visitors": "Visitors",
   "/shop/products": "Products",
   "/shop/help": "Help",
+  "/about": "About",
+  "/contact": "Contact and support",
+  "/privacy": "Privacy Policy",
+  "/terms": "Terms of Use",
 };
 
 const PageTitle = () => {

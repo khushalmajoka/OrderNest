@@ -6,6 +6,7 @@ import { getShopLogo } from "../../../common/utils/utils";
 import { whatsappLink, whatsappNumber } from "../../../common/utils/whatsapp";
 import { sortSizes } from "../../products/utils/productOptions";
 import { categoriesOf, orderCategories } from "../../products/utils/categoryTree";
+import SiteFooter from "../../info/components/SiteFooter";
 
 // The customer catalog (no login). It only ever gets what the server sends for
 // this secret link: shop name, logo, phone and the products ticked for it.
@@ -548,6 +549,7 @@ const CatalogPage = () => {
         </div>
       </div>
 
+      <SiteFooter className="mt-8 pb-24" />
       {viewing && <Viewer token={token} product={viewing} onClose={() => setViewing(null)} />}
     </div>
   );

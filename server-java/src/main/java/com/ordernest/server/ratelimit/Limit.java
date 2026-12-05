@@ -16,6 +16,7 @@ public enum Limit {
     EXPORT(15, Duration.ofMinutes(5), false, "message", "Too many exports. Please wait a few minutes."),
     CATALOG(200, Duration.ofMinutes(15), false, "message", "Too many visits. Please try again in a few minutes."),
     CATALOG_IMAGE(3000, Duration.ofMinutes(15), false, "message", "Too many pictures. Please try again in a few minutes."),
+    CONTACT(5, Duration.ofHours(1), false, "error", "Too many messages. Please try again in an hour."),
     USAGE(120, Duration.ofMinutes(1), false, "message", "Too many requests.");
 
     final int max;

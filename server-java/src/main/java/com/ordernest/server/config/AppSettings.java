@@ -38,6 +38,12 @@ public class AppSettings {
         return list(get("DEVELOPER_EMAILS")).stream().map(e -> e.toLowerCase(Locale.ROOT)).toList();
     }
 
+    /** Where the messages from the Contact page are emailed. */
+    public String supportEmail() {
+        String email = get("SUPPORT_EMAIL").strip();
+        return email.isEmpty() ? "ordernest.support@gmail.com" : email;
+    }
+
     public String brevoApiKey() {
         return get("BREVO_API_KEY");
     }

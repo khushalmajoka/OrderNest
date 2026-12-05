@@ -1,0 +1,54 @@
+# Browser tests: a robot (Selenium) opens Chrome and clicks through OrderNest.
+# It runs only against a throwaway setup built on this machine (empty MongoDB, the Java
+# server, the website, made-up data). No secrets, no real shop, nothing live is touched.
+# Runs on master and on pull requests, not on every dev push (it takes a few minutes).
+name: Browser tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Selenium browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Build the Java server
+        run: JWT_SECRET=build-only ./mvnw -B -ntp -q package -DskipTests
+        working-directory: server-java
+      - name: Build the website (pointing at the throwaway server)
+        run: |
+          npm ci
+          REACT_APP_BASE_URL=http://127.0.0.1:5201 BUILD_PATH="$GITHUB_WORKSPACE/e2e-tests/target/web" CI=false npx react-scripts build
+        working-directory: client
+      - name: Run the browser tests
+        run: ./mvnw -B -ntp test
+        working-directory: e2e-tests
+      - name: Keep the test reports if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: e2e-tests/target/surefire-reports
+          retention-days: 7

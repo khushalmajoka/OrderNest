@@ -36,7 +36,7 @@ const readVisitor = (token) => {
   } catch {
     /* no saved visitor */
   }
-  const id = (window.crypto?.randomUUID?.() || `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`).slice(0, 64);
+  const id = (window.crypto?.randomUUID?.() || `v-${Date.now()}-${Array.from(window.crypto?.getRandomValues?.(new Uint8Array(6)) || [], (b) => b.toString(16)).join("")}`).slice(0, 64);
   return { id, name: "", phone: "", pincode: "", answered: false };
 };
 const saveVisitor = (token, visitor) => {

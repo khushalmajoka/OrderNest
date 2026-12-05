@@ -17,7 +17,7 @@ const OrderStatusesCard = ({ shop, onSaved }) => {
   const start = hiddenStatusesOf(shop);
   const [hidden, setHidden] = useState(start);
   const [saving, setSaving] = useState(false);
-  const changed = JSON.stringify([...hidden].sort()) !== JSON.stringify([...start].sort());
+  const changed = JSON.stringify([...hidden].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) !== JSON.stringify([...start].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
 
   const toggle = (status) =>
     setHidden((h) => (h.includes(status) ? h.filter((s) => s !== status) : [...h, status]));

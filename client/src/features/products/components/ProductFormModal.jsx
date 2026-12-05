@@ -285,7 +285,9 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   useEffect(() => {
     let alive = true;
     const timer = setTimeout(() => {
-      spellingHints(form.name, known).then((hints) => alive && setSpelling(hints));
+      spellingHints(form.name, known)
+        .then((hints) => alive && setSpelling(hints))
+        .catch(() => {});
     }, 500);
     return () => {
       alive = false;

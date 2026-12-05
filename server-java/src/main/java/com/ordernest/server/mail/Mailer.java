@@ -130,7 +130,7 @@ public class Mailer {
         Matcher named = NAMED.matcher(value);
         if (named.matches()) {
             sender.put("email", named.group(2));
-            String name = named.group(1).replaceAll("^\"|\"$", "").strip();
+            String name = named.group(1).replaceAll("(?:^\")|(?:\"$)", "").strip();
             if (!name.isEmpty()) {
                 sender.put("name", name);
             }

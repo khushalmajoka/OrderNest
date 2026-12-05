@@ -103,7 +103,7 @@ export const useStatusMoves = ({ shop, account, onChanged }) => {
               className: "font-semibold text-orange-700 underline",
               onClick: () => {
                 toast.dismiss(t.id);
-                undo(changed);
+                void undo(changed);
               },
             },
             "Undo"

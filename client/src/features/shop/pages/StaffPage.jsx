@@ -318,7 +318,7 @@ const StaffCard = ({ member, onChanged }) => {
               setTimeout(() => setConfirmDelete(false), 4000);
               return;
             }
-            run(() => api("delete", `/${member._id}`), "Staff member removed.");
+            void run(() => api("delete", `/${member._id}`), "Staff member removed.");
           }}
           className={`px-3 py-2 rounded-md text-sm ${
             confirmDelete

@@ -240,7 +240,7 @@ const TrackOrderPage = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            handleSearch();
+            void handleSearch();
           }}
           className="bg-white rounded-xl shadow-lg p-5 sm:p-8 w-full border-t-4 border-orange-500"
         >

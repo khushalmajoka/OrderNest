@@ -165,7 +165,7 @@ export const LanguageDialog = ({ order, shop, onClose, onSent }) => {
     // Computer: start the copy, and open WhatsApp in the same moment
     const copying = copyPicture(blob);
     const opened = openWhatsApp(url);
-    copying.then((copied) => {
+    void copying.then((copied) => {
       if (!copied) downloadPicture(blob);
       if (!opened) {
         showOpenLink(

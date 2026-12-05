@@ -129,7 +129,7 @@ const CleanNamesCard = ({ shop }) => {
           onSubmit={(e) => {
             e.preventDefault();
             if (typed.trim().length < 2) return toast.error("Type at least 2 letters of the name.");
-            check(typed.trim());
+            void check(typed.trim());
           }}
         >
           <label className="flex-1 block">
@@ -147,7 +147,7 @@ const CleanNamesCard = ({ shop }) => {
             Look for this name
           </button>
           {applied && (
-            <button type="button" onClick={() => { setTyped(""); check(""); }} className="px-3 py-2 min-h-[40px] text-sm text-orange-700 underline">
+            <button type="button" onClick={() => { setTyped(""); void check(""); }} className="px-3 py-2 min-h-[40px] text-sm text-orange-700 underline">
               Back to the usual check
             </button>
           )}

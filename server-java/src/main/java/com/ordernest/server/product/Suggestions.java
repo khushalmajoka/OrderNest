@@ -52,7 +52,7 @@ final class Suggestions {
     private static final Pattern BRACKETS = Pattern.compile("[()\\[\\]{}]");
     private static final Pattern LEADING = Pattern.compile("^([0-9]{1,5})" + S + "+(?=\\p{L})");
     private static final Pattern PUNCTUATION = Pattern.compile("[,:;/\\\\|]+");
-    private static final Pattern EDGE = Pattern.compile("^(?:[-–.]|" + S + ")+|(?:[-–.]|" + S + ")+$");
+    private static final Pattern EDGE = Pattern.compile("(?:^[-–.\\t\\n\\x0B\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+)|(?:[-–.\\t\\n\\x0B\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+$)");
     private static final Pattern TWO_LETTERS = Pattern.compile("\\p{L}{2}");
     private static final Pattern PLURAL_STAYS = Pattern.compile("(ss|us|is|ous)$");
     private static final Pattern PLURAL_ES = Pattern.compile("(xes|ches|shes|sses|zes)$");

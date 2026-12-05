@@ -12,7 +12,7 @@ const WhatsAppPromptCard = ({ shop, onSaved }) => {
   const start = promptStatusesOf(shop);
   const [chosen, setChosen] = useState(start);
   const [saving, setSaving] = useState(false);
-  const changed = JSON.stringify([...chosen].sort()) !== JSON.stringify([...start].sort());
+  const changed = JSON.stringify([...chosen].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) !== JSON.stringify([...start].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
 
   const toggle = (status) =>
     setChosen((c) => (c.includes(status) ? c.filter((s) => s !== status) : [...c, status]));

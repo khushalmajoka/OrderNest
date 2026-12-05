@@ -73,7 +73,7 @@ export const useShop = () => {
       }
     };
 
-    fetchShop();
+    void fetchShop();
     return () => {
       cancelled = true;
     };

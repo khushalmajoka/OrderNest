@@ -255,7 +255,7 @@ class CategoryController {
         if (moved > 0) {
             String name = target == null ? "Uncategorized" : target.getString("name");
             record(account, shop, "category.move", name,
-                    (add ? "Added " : "Moved ") + moved + " product" + (moved == 1 ? "" : "s") + (add ? " to " : " to ") + name,
+                    (add ? "Added " : "Moved ") + moved + " product" + (moved == 1 ? "" : "s") + " to " + name,
                     List.of());
         }
         usage.count(shop.id(), account, Feature.CATEGORY_MOVE);

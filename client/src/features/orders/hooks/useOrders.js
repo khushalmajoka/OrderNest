@@ -83,7 +83,7 @@ export const useOrders = ({
       }
     };
 
-    fetchOrders();
+    void fetchOrders();
     return () => controller.abort();
   }, [shopId, page, limit, search, sortField, sortOrder, filterKey, refreshKey]);
 

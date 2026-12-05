@@ -83,7 +83,7 @@ const ShareCatalogDialog = ({ shopName, onClose }) => {
 
   const submit = (e) => {
     e.preventDefault();
-    if (phoneChanged) save({ phone: phone.trim() }, "Number saved.");
+    if (phoneChanged) void save({ phone: phone.trim() }, "Number saved.");
   };
 
   return (

@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-pages";
+export const WHATS_NEW_VERSION = "2026-12-menus";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -19,9 +19,31 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-sku",
   "2026-12-names",
   "2026-12-pages",
+  "2026-12-menus",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "A cleaner top bar",
+    since: "2026-12-menus",
+    text: "The top bar now holds only the daily pages: Dashboard, Orders and Products. Owner: Staff, Visitors and Activity are in the new \"Manage\" menu. Everyone: My account, Settings, Help and Log out are in the menu with your name, on the right. On a phone, the menu now has headings: Work, Manage and Me.",
+  },
+  {
+    title: "My account page",
+    since: "2026-12-menus",
+    text: "In the menu with your name, open My account. It shows who you are, what you are allowed to do, your last 20 actions, and your login and password. Your email and password used to be in Settings: they are now here.",
+  },
+  {
+    title: "Customers and Reports",
+    since: "2026-12-menus",
+    text: "Two new pages. Customers groups your orders by phone number: who came back, how much they ordered, and their orders in one tap. Reports shows orders and sales for any days you choose, by day, week or month, with charts, and an Excel file. Owner: you see both. Staff see them only if you tick \"See the Customers page\" or \"See the Reports page\" on the Staff page (they are off by default), and money only with \"See amounts\".",
+  },
+  {
+    title: "(i) buttons on the Dashboard",
+    since: "2026-12-menus",
+    text: "Every card and chart on the Dashboard now has a small (i) button. Tap it to read, in simple words, what the card shows and how the number is worked out.",
+  },
   {
     highlight: true,
     title: "New Dashboard, and a separate Orders page",

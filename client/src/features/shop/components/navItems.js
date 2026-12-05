@@ -1,4 +1,4 @@
-import { CircleHelp, CircleUser, ClipboardList, Code2, Eye, History, LayoutDashboard, Package, Settings, Users } from "lucide-react";
+import { ChartColumn, CircleHelp, CircleUser, ClipboardList, Code2, Eye, History, LayoutDashboard, Package, Settings, Users, UsersRound } from "lucide-react";
 
 // The pages of the shop area, in three groups:
 //  work   = the daily work, always in the top bar
@@ -10,6 +10,9 @@ export const NAV_ITEMS = [
   { path: "/shop/orders", label: "Orders", icon: ClipboardList, group: "work" },
   // the admin, and staff who were given "Manage products"
   { path: "/shop/products", label: "Products", icon: Package, permission: "manageProducts", group: "work" },
+  // the admin, and staff who were given "See the Customers page" / "See the Reports page"
+  { path: "/shop/customers", label: "Customers", icon: UsersRound, permission: "viewCustomers", group: "work" },
+  { path: "/shop/reports", label: "Reports", icon: ChartColumn, permission: "viewReports", group: "work" },
   { path: "/shop/staff", label: "Staff", icon: Users, adminOnly: true, group: "manage" },
   { path: "/shop/visitors", label: "Visitors", icon: Eye, adminOnly: true, group: "manage" },
   { path: "/shop/activity", label: "Activity", icon: History, adminOnly: true, group: "manage" },

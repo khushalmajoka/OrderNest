@@ -13,6 +13,8 @@ const TITLES = {
   "/shop/dashboard": "Dashboard",
   "/shop/orders": "Orders",
   "/shop/account": "My account",
+  "/shop/customers": "Customers",
+  "/shop/reports": "Reports",
   "/shop/onboarding": "Set up your shop",
   "/shop/settings": "Settings",
   "/shop/staff": "Staff",

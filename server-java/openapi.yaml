@@ -290,6 +290,25 @@ paths:
       tags: [activity]
       summary: What the logged-in person did lately (last 20, no amounts; for the My account page)
       responses: { "200": { description: "items: [{ text, createdAt }]" } }
+  /api/customers:
+    get:
+      tags: [customers]
+      summary: Customers (orders grouped by phone number). Owner, or staff with viewCustomers; money only with viewAmounts
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [recent, orders, spent, name] } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100 } }
+      responses: { "200": { description: "items, matching, customers, repeatCustomers, page, hasMore" }, "403": { $ref: "#/components/responses/forbidden" } }
+  /api/reports:
+    get:
+      tags: [reports]
+      summary: Orders and sales for a range of days, by day, week or month (owner, or staff with viewReports; money only with viewAmounts)
+      parameters:
+        - { name: from, in: query, schema: { type: string, example: "2026-12-01" } }
+        - { name: to, in: query, schema: { type: string, example: "2026-12-31" } }
+        - { name: by, in: query, schema: { type: string, enum: [day, week, month] } }
+      responses: { "200": { description: "summary, series, byStatus, topProducts, byExecutive" }, "400": { $ref: "#/components/responses/bad" }, "403": { $ref: "#/components/responses/forbidden" } }
   /api/orders/create:
     post:
       tags: [orders]

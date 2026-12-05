@@ -7,7 +7,9 @@ public enum Permission {
     DELETE_ORDERS("deleteOrders"),
     SHARE_SLIP("shareSlip"),
     VIEW_AMOUNTS("viewAmounts"),
-    MANAGE_PRODUCTS("manageProducts");
+    MANAGE_PRODUCTS("manageProducts"),
+    VIEW_CUSTOMERS("viewCustomers"),
+    VIEW_REPORTS("viewReports");
 
     private final String key;
 

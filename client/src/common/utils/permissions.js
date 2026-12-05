@@ -13,6 +13,8 @@ export const POWERS = [
   ["shareSlip", "Delivery slip and Share"],
   ["viewAmounts", "See amounts (Total, Advance, Balance)"],
   ["manageProducts", "Manage products (add, edit, archive)"],
+  ["viewCustomers", "See the Customers page"],
+  ["viewReports", "See the Reports page"],
 ];
 
 export const isAdmin = (account) => account?.role === "admin";

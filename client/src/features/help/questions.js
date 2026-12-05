@@ -26,6 +26,14 @@ export const HELP_TOPICS = [
     ],
   },
   {
+    title: "Customers and reports",
+    questions: [
+      { who: "viewCustomers", q: "Where do I see my customers?", a: "Open Customers in the top bar. Orders with the same phone number are one customer. Search by name or phone, and tap a customer to see their orders." },
+      { who: "viewReports", q: "How do I see my sales for a month?", a: "Open Reports in the top bar. Choose This month (or any days), and look at the numbers and charts. Use By week or By month to group them. Excel saves the report." },
+      { who: "admin", q: "How do I let staff see Customers or Reports?", a: "Open Manage, then Staff. Tick \"See the Customers page\" or \"See the Reports page\" for that person. Staff also need \"See amounts\" to see money there. By default they see none of these." },
+    ],
+  },
+  {
     title: "Products and catalog",
     questions: [
       { who: "manageProducts", q: "How do I add a product or a size?", a: "On the Products page press Add product. Give the product one name and add each size with its own price. To add a size later, press Edit on the product." },

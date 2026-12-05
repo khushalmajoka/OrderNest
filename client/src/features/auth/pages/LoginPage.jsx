@@ -110,10 +110,11 @@ const Login = () => {
 
         <form className="space-y-5" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="login-identifier" className="block text-sm font-medium text-gray-700 mb-1">
               Email or username
             </label>
             <input
+              id="login-identifier"
               type="text"
               name="identifier"
               autoComplete="username"
@@ -126,10 +127,11 @@ const Login = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="login-password" className="block text-sm font-medium text-gray-700 mb-1">
               Password
             </label>
             <PasswordInput
+              id="login-password"
               name="password"
               value={form.password}
               onChange={handleChange}

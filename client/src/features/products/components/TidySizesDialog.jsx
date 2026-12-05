@@ -49,6 +49,7 @@ const TidySizesDialog = ({ plan, canSeePrices, onClose, onDone }) => {
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !saving) onClose();

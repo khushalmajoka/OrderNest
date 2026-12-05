@@ -93,6 +93,7 @@ const RowActionsMenu = ({ items, label = "More actions" }) => {
           <div
             ref={menuRef}
             role="menu"
+            tabIndex={-1}
             onKeyDown={onMenuKeyDown}
             onClick={(e) => e.stopPropagation()}
             style={{ position: "fixed", left: position.left, top: position.top, width: MENU_WIDTH }}

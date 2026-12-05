@@ -31,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 public class Mailer {
 
     private static final Logger log = LoggerFactory.getLogger(Mailer.class);
-    private static final Pattern NAMED = Pattern.compile("^(.*?)\\s*<([^<>\\s]+)>$");
+    private static final Pattern NAMED = Pattern.compile("^(.*?)\\s*+<([^<>\\s]+)>$");
 
     private final AppSettings settings;
     private final ObjectMapper mapper;

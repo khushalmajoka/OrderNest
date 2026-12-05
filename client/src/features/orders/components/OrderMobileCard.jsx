@@ -51,6 +51,7 @@ const OrderMobileCard = ({
     const left = Math.max(0, (Number(edit.form.total) || 0) - (Number(edit.form.advance) || 0));
     return (
       <div
+        role="presentation"
         className="animate-fade-up motion-reduce:animate-none"
         onKeyDown={(e) => {
           if (e.key === "Escape") edit.cancel();

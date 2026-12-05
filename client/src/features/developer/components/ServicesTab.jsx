@@ -5,6 +5,9 @@ const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}
 const base = process.env.REACT_APP_BASE_URL;
 
 const REPO = "khushalmajoka/OrderNest";
+const SONAR_KEY = "khushalmajoka_OrderNest";
+const SONAR_URL = `https://sonarcloud.io/summary/overall?id=${SONAR_KEY}`;
+const RATING = { 1: "A", 2: "B", 3: "C", 4: "D", 5: "E" };
 const commitUrl = (sha) => `https://github.com/${REPO}/commit/${sha}`;
 
 const MB = 1024 * 1024;
@@ -23,7 +26,7 @@ const duration = (seconds) => {
 
 // What each free plan gives. Written by hand: plans change, so each row has a link to the
 // service's own page and the date this was last checked.
-const CHECKED = "2026-12-04";
+const CHECKED = "2026-12-05";
 const SERVICES = [
   {
     name: "Render (the servers)",
@@ -32,7 +35,7 @@ const SERVICES = [
     pay: "When the waiting after a sleep bothers your users. A paid plan keeps the server awake.",
     link: "https://dashboard.render.com",
     pricing: "https://render.com/pricing",
-    note: "The live server is kept awake from 9 am to 11 pm India time by a timer on GitHub (the test server is left to sleep). Render does not give usage numbers safely to other programs, so look at Billing and Metrics on its page.",
+    note: "The live server is kept awake from 9 am to 11 pm India time by a free timer on cron-job.org (the test server is left to sleep). Render does not give usage numbers safely to other programs, so look at Billing and Metrics on its page.",
   },
   {
     name: "Vercel (the website)",
@@ -60,6 +63,24 @@ const SERVICES = [
     link: "https://app.brevo.com",
     pricing: "https://www.brevo.com/pricing/",
     note: "The plan and credits above come from Brevo.",
+  },
+  {
+    name: "cron-job.org (the wake-up timer)",
+    use: "Visits the live server every 5 minutes from 9 am to 11 pm India time, so Render does not put it to sleep.",
+    limit: "Free plan: jobs as often as every minute, no card needed.",
+    pay: "Not expected. It only makes one small request every 5 minutes.",
+    link: "https://console.cron-job.org",
+    pricing: "https://cron-job.org/en/",
+    note: "Open its page to see each run and whether it worked. A tab that stays open at night also keeps the server awake for up to 3 hours.",
+  },
+  {
+    name: "SonarQube Cloud (code quality)",
+    use: "Reads the code after each change and lists bugs, security weak spots and repeated code.",
+    limit: "Free plan: public projects have no size limit; private projects up to 50,000 lines of code. Results are kept for the main branch (master) only.",
+    pay: "Only if the code becomes private and grows past 50,000 lines.",
+    link: SONAR_URL,
+    pricing: "https://www.sonarsource.com/products/sonarqube/cloud/new-pricing-plans/",
+    note: "The numbers in the Code quality card above are read from Sonar's public page, so no key is needed.",
   },
   {
     name: "GitHub (the code and checks)",
@@ -187,6 +208,27 @@ const ServicesTab = () => {
     loadChecks();
   }, [loadChecks]);
 
+  // The code quality numbers come from Sonar's public page, asked by this browser (no key)
+  const [quality, setQuality] = useState(null);
+  const loadQuality = useCallback(async () => {
+    try {
+      const keys = "ncloc,bugs,vulnerabilities,code_smells,security_hotspots,coverage,duplicated_lines_density,reliability_rating,security_rating,sqale_rating";
+      const res = await fetch(`https://sonarcloud.io/api/measures/component?component=${SONAR_KEY}&metricKeys=${keys}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const body = await res.json();
+      const m = {};
+      (body.component?.measures || []).forEach((x) => {
+        m[x.metric] = x.value;
+      });
+      setQuality({ m });
+    } catch {
+      setQuality({ error: "Could not read the code quality numbers right now. Try Refresh in a few minutes, or open the link below." });
+    }
+  }, []);
+  useEffect(() => {
+    loadQuality();
+  }, [loadQuality]);
+
   const server = data?.server;
   const requests = data?.requests;
   const db = data?.database;
@@ -198,7 +240,7 @@ const ServicesTab = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-gray-600">Live numbers, read when you open this tab or press Refresh.</p>
-        <button type="button" onClick={() => { load(); loadChecks(); }} disabled={loading} className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60">
+        <button type="button" onClick={() => { load(); loadChecks(); loadQuality(); }} disabled={loading} className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60">
           {loading ? "Reading..." : "Refresh"}
         </button>
       </div>
@@ -344,6 +386,36 @@ const ServicesTab = () => {
             </ul>
           ) : (
             <p className="text-sm text-gray-700">No runs yet.</p>
+          )}
+        </Card>
+      )}
+
+      {quality && (
+        <Card
+          title="Code quality (SonarQube)"
+          info="Sonar reads all the code after each change and counts problems. Bugs are mistakes that can break something. Vulnerabilities are weak spots an attacker could use. Code smells are untidy code that is harder to change. Coverage is how much of the code the automatic tests run. A is the best grade, E the worst."
+          note="The latest scan of the live code (master). Read by your browser from Sonar's public page, no key used."
+        >
+          {quality.error ? (
+            <p className="text-sm text-gray-700">
+              {quality.error}{" "}
+              <a href={SONAR_URL} target="_blank" rel="noopener noreferrer" className="text-orange-800 underline">Open the report on Sonar</a>
+            </p>
+          ) : (
+            <>
+              <dl aria-label="Code quality">
+                <Row label="Bugs" value={`${quality.m.bugs ?? "-"} (grade ${RATING[Math.round(quality.m.reliability_rating)] || "-"})`} />
+                <Row label="Vulnerabilities" value={`${quality.m.vulnerabilities ?? "-"} (grade ${RATING[Math.round(quality.m.security_rating)] || "-"})`} />
+                <Row label="Security hotspots to review" value={quality.m.security_hotspots ?? "-"} />
+                <Row label="Code smells" value={`${quality.m.code_smells ?? "-"} (grade ${RATING[Math.round(quality.m.sqale_rating)] || "-"})`} />
+                <Row label="Tests cover" value={quality.m.coverage ? `${Number(quality.m.coverage).toLocaleString("en-IN", { maximumFractionDigits: 1 })}% of the code` : "-"} info="Only code that the automatic tests run is counted." />
+                <Row label="Repeated code" value={quality.m.duplicated_lines_density ? `${quality.m.duplicated_lines_density}%` : "-"} />
+                <Row label="Lines of code" value={Number(quality.m.ncloc || 0).toLocaleString("en-IN")} />
+              </dl>
+              <p className="text-xs mt-2">
+                <a href={SONAR_URL} target="_blank" rel="noopener noreferrer" className="text-orange-800 underline">Open the full report on Sonar</a>
+              </p>
+            </>
           )}
         </Card>
       )}

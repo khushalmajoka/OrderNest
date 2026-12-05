@@ -26,7 +26,7 @@ const SettingsSections = ({ sections }) => {
 
   return (
     <>
-      <div role="tablist" aria-label="Settings sections" className="mb-6 flex flex-wrap gap-2" onKeyDown={onKeyDown}>
+      <div role="tablist" tabIndex={-1} aria-label="Settings sections" className="mb-6 flex flex-wrap gap-2" onKeyDown={onKeyDown}>
         {sections.map((s) => (
           <button
             key={s.id}

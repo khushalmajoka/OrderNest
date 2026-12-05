@@ -252,7 +252,8 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
   const nameBox = useRef(null);
   useEffect(() => {
     if (copyOf) nameBox.current?.select();
-  }, [copyOf]);
+    else if (isNew) nameBox.current?.focus();
+  }, [copyOf, isNew]);
 
   const dirty =
     form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || form.onlyHere !== initial.onlyHere || form.hidePrice !== initial.hidePrice || pending.length > 0 ||
@@ -392,7 +393,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
         </p>
       )}
       <Field label="Product name" hint="(one name for all its sizes, like Frame)">
-        <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Frame" required maxLength={100} className={inputClass} autoFocus={isNew} ref={nameBox} />
+        <input type="text" value={form.name} onChange={set("name")} placeholder="e.g. Frame" required maxLength={100} className={inputClass} ref={nameBox} />
       </Field>
       {form.name.trim() && written !== form.name.trim().replace(/\s+/g, " ") && (
         <p className="text-xs text-gray-600" role="note">

@@ -32,6 +32,17 @@ jobs:
       - name: Build and test the Java server (with coverage)
         run: ./mvnw -B -ntp verify
         working-directory: server-java
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Test the website code (with coverage)
+        run: |
+          npm ci
+          CI=true npx react-scripts test --watchAll=false --coverage --coverageReporters=lcov \
+            --collectCoverageFrom='src/**/*.{js,jsx}' --collectCoverageFrom='!src/index.js'
+        working-directory: client
       - uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

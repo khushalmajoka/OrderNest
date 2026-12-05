@@ -192,6 +192,7 @@ export const LanguageDialog = ({ order, shop, onClose, onSent }) => {
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();

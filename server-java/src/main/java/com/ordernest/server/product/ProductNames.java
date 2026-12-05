@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class ProductNames {
 
+    private static final java.util.regex.Pattern DIGIT = java.util.regex.Pattern.compile("\\d");
     private static final Set<String> SMALL = Set.of("a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "of",
             "on", "or", "per", "the", "to", "with", "without", "x");
     private static final Set<String> UNITS = Set.of("cm", "mm", "m", "kg", "g", "gm", "ml", "l", "ltr", "inch", "inches",
@@ -65,11 +66,11 @@ public final class ProductNames {
         }
         String lower = word.toLowerCase(Locale.ROOT);
         // a unit after a number stays small: 8 x 10 inch
-        if (UNITS.contains(lower) && previous.matches(".*\\d.*")) {
+        if (UNITS.contains(lower) && DIGIT.matcher(previous).find()) {
             return lower;
         }
         // short codes and mixed words keep what was typed: LED, MDF, 3D, A4, iPhone
-        boolean hasDigit = word.matches(".*\\d.*");
+        boolean hasDigit = DIGIT.matcher(word).find();
         boolean upper = letters.equals(letters.toUpperCase(Locale.ROOT)) && !letters.equals(letters.toLowerCase(Locale.ROOT));
         boolean inner = !letters.equals(letters.toLowerCase(Locale.ROOT)) && !letters.equals(capital(letters.toLowerCase(Locale.ROOT)));
         if (hasDigit && !word.equals(lower)) {

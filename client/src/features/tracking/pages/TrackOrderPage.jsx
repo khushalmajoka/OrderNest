@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Check, Phone, XCircle } from "lucide-react";
@@ -196,6 +196,12 @@ const TrackOrderPage = () => {
     () => (new URLSearchParams(window.location.search).get("id") || "").slice(0, 60)
   );
   const [phone, setPhone] = useState("");
+  const phoneBox = useRef(null);
+  // a link with an order ID goes straight to the phone box
+  useEffect(() => {
+    if (orderId) phoneBox.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens
+  }, []);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -273,7 +279,7 @@ const TrackOrderPage = () => {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ""))}
                 placeholder="Phone number"
-                autoFocus={Boolean(orderId)}
+                ref={phoneBox}
                 className="w-full px-4 py-2.5 border rounded-md focus:ring-2 focus:ring-orange-400 focus:outline-none"
               />
             </label>

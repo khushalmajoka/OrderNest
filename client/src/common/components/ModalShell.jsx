@@ -73,6 +73,7 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false })
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 animate-fade-in motion-reduce:animate-none"
       onMouseDown={(e) => {
         // Only a tap on the dark area itself (not inside the card, not on the

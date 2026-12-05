@@ -141,6 +141,7 @@ const CategoriesDialog = ({ categories, counts, onClose, onChanged }) => {
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50 p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >

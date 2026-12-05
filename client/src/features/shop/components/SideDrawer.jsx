@@ -38,6 +38,7 @@ const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, a
     <div className="fixed inset-0 z-20 flex">
       {/* Overlay */}
       <div
+        role="presentation"
         className={`flex-1 bg-black/40 transition-opacity duration-300 ${
           isOpen ? "opacity-100" : "opacity-0"
         }`}

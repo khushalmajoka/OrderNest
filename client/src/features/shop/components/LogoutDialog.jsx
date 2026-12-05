@@ -1,6 +1,7 @@
 // "Log out?" question, shown before logging out (a tap by mistake does nothing).
 const LogoutDialog = ({ onStay, onLogout }) => (
   <div
+    role="presentation"
     className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4"
     onMouseDown={(e) => {
       if (e.target === e.currentTarget) onStay();

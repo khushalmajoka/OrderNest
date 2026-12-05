@@ -186,7 +186,7 @@ const Viewer = ({ token, product, onClose }) => {
         <img src={imageUrl(token, product.images[at], "full")} alt={`${product.name} (${at + 1} of ${count})`} className="max-w-full max-h-full object-contain" onClick={(e) => e.stopPropagation()} />
       </div>
       {count > 1 && (
-        <div className="flex items-center justify-center gap-6 text-white" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="flex items-center justify-center gap-6 text-white" onClick={(e) => e.stopPropagation()}>
           <button type="button" onClick={() => go(-1)} aria-label="Previous picture" className={round}>
             <ChevronLeft size={24} />
           </button>

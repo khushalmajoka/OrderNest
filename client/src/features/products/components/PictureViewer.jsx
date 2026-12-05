@@ -23,6 +23,7 @@ const PictureViewer = ({ product, start = 0, onClose }) => {
   if (!ids.length) return null;
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80 p-3"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >

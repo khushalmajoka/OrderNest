@@ -285,6 +285,11 @@ paths:
       security: []
       requestBody: { content: { application/json: { schema: { type: object, properties: { type: { type: string, enum: [problem, bug, suggestion, question] }, name: { type: string }, email: { type: string }, message: { type: string }, page: { type: string }, shopName: { type: string } } } } } }
       responses: { "201": { description: "saved: { ok: true }" }, "400": { $ref: "#/components/responses/bad" }, "429": { $ref: "#/components/responses/tooMany" } }
+  /api/activity/mine:
+    get:
+      tags: [activity]
+      summary: What the logged-in person did lately (last 20, no amounts; for the My account page)
+      responses: { "200": { description: "items: [{ text, createdAt }]" } }
   /api/orders/create:
     post:
       tags: [orders]

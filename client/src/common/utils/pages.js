@@ -11,6 +11,7 @@ const loaders = {
   ForgotPasswordPage: () => import("../../features/auth/pages/ForgotPasswordPage"),
   VerifyEmailPage: () => import("../../features/auth/pages/VerifyEmailPage"),
   DashboardPage: () => import("../../features/dashboard/pages/DashboardPage"),
+  AccountPage: () => import("../../features/account/pages/AccountPage"),
   OrdersPage: () => import("../../features/orders/pages/OrdersPage"),
   Onboarding: () => import("../../features/shop/pages/Onboarding"),
   Settings: () => import("../../features/shop/pages/Settings"),
@@ -34,6 +35,7 @@ export const pages = Object.fromEntries(Object.entries(loaders).map(([name, load
 const byPath = {
   "/shop/dashboard": loaders.DashboardPage,
   "/shop/orders": loaders.OrdersPage,
+  "/shop/account": loaders.AccountPage,
   "/shop/products": loaders.ProductsPage,
   "/shop/staff": loaders.StaffPage,
   "/shop/activity": loaders.ActivityPage,

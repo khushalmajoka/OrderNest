@@ -10,15 +10,7 @@ import { getErrorMessage } from "../../../common/utils/api";
 import { clearSession } from "../../whatsNew/whatsNewStorage";
 import PasswordInput from "../../../common/components/PasswordInput";
 
-// Viewing orders is always allowed; these are the extras the admin can give.
-const POWERS = [
-  ["createOrders", "Create orders"],
-  ["editOrders", "Edit orders"],
-  ["deleteOrders", "Delete orders"],
-  ["shareSlip", "Delivery slip and Share"],
-  ["viewAmounts", "See amounts (Total, Advance, Balance)"],
-  ["manageProducts", "Manage products (add, edit, archive)"],
-];
+import { POWERS } from "../../../common/utils/permissions";
 
 const inputClass =
   "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400";

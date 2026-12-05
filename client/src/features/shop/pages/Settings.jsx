@@ -1,13 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import AppearanceCard from "../components/AppearanceCard";
 import SettingsSections from "../components/SettingsSections";
 import StatusColorsCard from "../components/StatusColorsCard";
-import MyPasswordCard from "../components/MyPasswordCard";
-import ChangeEmailCard from "../components/ChangeEmailCard";
 import ShopProfileCard from "../components/ShopProfileCard";
 import TableColumnsCard from "../components/TableColumnsCard";
-import ChangePasswordCard from "../components/ChangePasswordCard";
 import SlipSettingsCard from "../components/SlipSettingsCard";
 import WhatsAppMessagesCard from "../components/WhatsAppMessagesCard";
 import AmountsPrivacyCard from "../components/AmountsPrivacyCard";
@@ -24,6 +21,14 @@ import { can, isAdmin } from "../../../common/utils/permissions";
 import { clearSession } from "../../whatsNew/whatsNewStorage";
 import { useShop } from "../hooks/useShop";
 import LoadingScreen from "../../../common/components/LoadingScreen";
+
+// Name, email and password now live on the My account page
+const LoginMoved = () => (
+  <div className="bg-white rounded-lg shadow-sm border border-stone-200 p-4 text-sm text-gray-700">
+    Your login details and your password are now on the{" "}
+    <Link to="/shop/account" className="underline text-orange-800 font-medium">My account</Link> page.
+  </div>
+);
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -124,9 +129,8 @@ const Settings = () => {
                       id: "account",
                       label: "My login",
                       content: (
-                        <div className="max-w-xl space-y-6">
-                          <ChangeEmailCard email={account.email} onChanged={reload} />
-                          <ChangePasswordCard />
+                        <div className="max-w-xl">
+                          <LoginMoved />
                         </div>
                       ),
                     },
@@ -154,11 +158,7 @@ const Settings = () => {
           />
         ) : (
           <div className="max-w-md space-y-6">
-            <MyPasswordCard
-              account={account}
-              onRefresh={reload}
-              onPasswordChanged={handleLogout}
-            />
+            <LoginMoved />
 
             {/* Only staff who may see amounts have anything to hide */}
             {can(account, "viewAmounts") && <AmountsPrivacyCard />}

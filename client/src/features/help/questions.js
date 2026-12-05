@@ -61,8 +61,10 @@ export const HELP_TOPICS = [
   {
     title: "My account and this device",
     questions: [
-      { who: "admin", q: "How do I change my email or password?", a: "Settings, then My login. If you forgot the password, use \"Forgot password?\" on the login page." },
-      { who: "staff", q: "How do I change my password?", a: "Open Settings and, under My password, ask your admin to approve. After they approve you can change it. If you forgot it, ask your admin to set a new one." },
+      { who: "admin", q: "How do I change my email or password?", a: "Open My account (in the top bar). Your email and password are there. If you forgot the password, use \"Forgot password?\" on the login page." },
+      { who: "staff", q: "How do I change my password?", a: "Open My account (in the top bar) and, under My password, ask your admin to approve. After they approve you can change it. If you forgot it, ask your admin to set a new one." },
+      { who: "staff", q: "What am I allowed to do?", a: "Open My account. \"What I can do\" lists what your admin has allowed. If you need more, ask your admin: they can change it on the Staff page." },
+      { q: "Where can I see what I did lately?", a: "On My account, under \"What did I do lately\", you see your last 20 actions." },
       { who: "viewAmounts", q: "How do I hide amounts when someone is looking at my screen?", a: "Tap the eye on the Balance box on the Orders page. To hide the amounts in the order list, use \"Amounts in the order list\" in Settings. This choice is kept on this device only." },
       { q: "Can I use a dark screen?", a: "Yes. Open Settings, then Appearance (staff: scroll down in Settings) and choose Calm, Classic orange or Dark. It changes only this device." },
       { q: "The app is slow to open. Why?", a: "After a quiet time the first request can take up to a minute while the server wakes up. After that it is quick. If something looks stuck, check the internet and refresh the page." },

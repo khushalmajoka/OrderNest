@@ -87,6 +87,37 @@ class ActivityController {
         return body;
     }
 
+    private static final Map<String, String> SAFE_WORDS = Map.of(
+            "order.create", "Created order",
+            "order.update", "Edited order",
+            "order.delete", "Deleted order",
+            "order.bulk_status", "Changed the status of",
+            "order.bulk_upload", "Uploaded");
+
+    /**
+     * The last things the logged-in person did in this shop (for the My account page). Open to staff too, so the
+     * line is built from the action and the target only: no amounts, which a person without "See amounts" must not read.
+     */
+    @NeedsShop
+    @GetMapping("/api/activity/mine")
+    Map<String, Object> mine(Account account, CurrentShop shop) {
+        Query query = Query.query(Criteria.where("shop").is(shop.id()).and("actor.id").is(account.id())
+                .and("byDeveloper").ne(true))
+                .with(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("_id")))
+                .limit(20);
+        List<Map<String, Object>> items = new java.util.ArrayList<>();
+        for (Document row : mongo.find(query, Document.class, COLLECTION)) {
+            String action = JsText.trim(com.ordernest.server.common.JsValue.string(row.get("action")));
+            String target = JsText.trim(com.ordernest.server.common.JsValue.string(row.get("targetLabel")));
+            String words = SAFE_WORDS.getOrDefault(action, action.replace('.', ' ').replace('_', ' '));
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("text", (words + " " + target).strip());
+            item.put("createdAt", row.get("createdAt"));
+            items.add(item);
+        }
+        return Map.of("items", items);
+    }
+
     private static String search(String typed) {
         String text = typed == null ? "" : JsText.trim(typed);
         return text.substring(0, Math.min(100, text.length()));

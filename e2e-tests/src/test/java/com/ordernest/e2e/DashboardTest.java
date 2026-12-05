@@ -23,6 +23,10 @@ class DashboardTest extends BrowserTest {
         waitForText("Top products");
         assertThat(browser.findElement(By.tagName("body")).getText()).contains("Open orders");
 
+        // the (i) button explains a card in simple words
+        browser.findElement(By.cssSelector("button[aria-label='What does \"Orders today\" mean?']")).click();
+        waitForText("How many orders were created today");
+
         // the "Balance to collect" card opens the Orders page with only those orders
         wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//a[contains(., 'Balance to collect')]"))).click();
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[normalize-space()='Orders']")));

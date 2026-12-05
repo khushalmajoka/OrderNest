@@ -11,6 +11,7 @@ import { useBalanceHidden } from "../../orders/hooks/useAmountsHidden";
 import { MASK } from "../../orders/utils/orderColumns";
 import { can } from "../../../common/utils/permissions";
 import { DayBars, NameBars } from "../components/Charts";
+import InfoTip from "../components/InfoTip";
 import { useDashboardData } from "../hooks/useDashboardData";
 
 const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
@@ -27,28 +28,37 @@ const compareMoney = (now, before) => {
   return diff === 0 ? "same as yesterday" : `${rupees(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than yesterday`;
 };
 
-const Tile = ({ label, value, note }) => (
+const Tile = ({ label, value, note, tip }) => (
   <div className="bg-white rounded-lg border border-stone-200 shadow-sm p-3 sm:p-4">
-    <p className="text-xs sm:text-sm text-gray-600">{label}</p>
+    <div className="flex items-start justify-between gap-1">
+      <p className="text-xs sm:text-sm text-gray-600">{label}</p>
+      <InfoTip label={label}>{tip}</InfoTip>
+    </div>
     <p className="mt-1 text-xl sm:text-2xl font-bold text-gray-800">{value}</p>
     <p className="text-xs text-gray-600">{note}</p>
   </div>
 );
 
-const ActionCard = ({ to, icon: Icon, tone, title, count, note }) => (
-  <Link to={to} className="block bg-white rounded-lg border border-stone-200 shadow-sm p-3 sm:p-4 hover:shadow-md min-h-[44px]">
-    <div className="flex items-center gap-2 text-sm text-gray-700">
-      <span className={`inline-flex p-1.5 rounded-md ${tone}`}><Icon size={16} aria-hidden="true" /></span>
-      <span>{title}</span>
-    </div>
-    <p className="mt-2 text-2xl font-bold text-gray-800">{count}</p>
-    <p className="text-xs text-gray-600">{note}</p>
-  </Link>
+const ActionCard = ({ to, icon: Icon, tone, title, count, note, tip }) => (
+  <div className="relative">
+    <Link to={to} className="block h-full bg-white rounded-lg border border-stone-200 shadow-sm p-3 sm:p-4 hover:shadow-md min-h-[44px]">
+      <div className="flex items-center gap-2 text-sm text-gray-700 pr-7">
+        <span className={`inline-flex p-1.5 rounded-md ${tone}`}><Icon size={16} aria-hidden="true" /></span>
+        <span>{title}</span>
+      </div>
+      <p className="mt-2 text-2xl font-bold text-gray-800">{count}</p>
+      <p className="text-xs text-gray-600">{note}</p>
+    </Link>
+    <InfoTip label={title} className="absolute top-3 right-3">{tip}</InfoTip>
+  </div>
 );
 
-const Section = ({ title, children, className = "" }) => (
+const Section = ({ title, tip, children, className = "" }) => (
   <section aria-label={title} className={`bg-white rounded-lg border border-stone-200 shadow-sm p-4 ${className}`}>
-    <h2 className="font-semibold text-gray-800 mb-3">{title}</h2>
+    <div className="flex items-start justify-between gap-2 mb-3">
+      <h2 className="font-semibold text-gray-800">{title}</h2>
+      <InfoTip label={title}>{tip}</InfoTip>
+    </div>
     {children}
   </section>
 );
@@ -97,19 +107,23 @@ const DashboardPage = () => {
   if (actions) {
     if (actions.overdue > 0) {
       cards.push(<ActionCard key="overdue" to="/shop/orders?view=overdue" icon={AlertTriangle} tone="text-red-600 bg-red-100"
-        title="Overdue" count={actions.overdue} note="delivery date passed" />);
+        title="Overdue" count={actions.overdue} note="delivery date passed"
+        tip="Open orders whose delivery date has already passed. Delivered, cancelled and closed orders are not counted. Tap the card to see them." />);
     }
     if (actions.untouched > 0) {
       cards.push(<ActionCard key="untouched" to="/shop/orders?view=open" icon={Clock} tone="text-amber-700 bg-amber-100"
-        title="Not touched for a week" count={actions.untouched} note={`open, not changed for ${actions.untouchedDays}+ days`} />);
+        title="Not touched for a week" count={actions.untouched} note={`open, not changed for ${actions.untouchedDays}+ days`}
+        tip={`Open orders that nobody has changed for ${actions.untouchedDays} days or more. They may have been forgotten. Tap the card to see all open orders, and look at the Updated column.`} />);
     }
     if (review > 0 && can(account, "editOrders")) {
       cards.push(<ActionCard key="review" to="/shop/orders?review=1" icon={ClipboardCheck} tone="text-purple-600 bg-purple-100"
-        title="Need your review" count={review} note={`${actions.probablyDelivered} probably delivered, ${actions.late} late`} />);
+        title="Need your review" count={review} note={`${actions.probablyDelivered} probably delivered, ${actions.late} late`}
+        tip="Orders that look stuck. Probably delivered: marked Ready or Dispatched but still open. Late: open orders far past their delivery date. You can change the number of days in Settings. Tap the card to check them one by one." />);
     }
     if (seesMoney && actions.balanceOrders > 0) {
       cards.push(<ActionCard key="balance" to="/shop/orders?view=balance" icon={IndianRupee} tone="text-blue-600 bg-blue-100"
-        title="Balance to collect" count={money(actions.balance)} note={`from ${actions.balanceOrders} ${actions.balanceOrders === 1 ? "order" : "orders"}`} />);
+        title="Balance to collect" count={money(actions.balance)} note={`from ${actions.balanceOrders} ${actions.balanceOrders === 1 ? "order" : "orders"}`}
+        tip="Money still to collect from customers: total minus advance, from all orders that are not cancelled or closed. Tap the card to see those orders." />);
     }
   }
 
@@ -148,7 +162,10 @@ const DashboardPage = () => {
         {data && (
           <div className="space-y-5">
             <section aria-label="Needs action">
-              <h2 className="font-semibold text-gray-800 mb-2">Needs action</h2>
+              <div className="flex items-center gap-2 mb-2">
+                <h2 className="font-semibold text-gray-800">Needs action</h2>
+                <InfoTip label="Needs action">These are the orders that need you today. A card shows only when there is something to do. Tap a card to open those orders.</InfoTip>
+              </div>
               {cards.length ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">{cards}</div>
               ) : (
@@ -159,23 +176,28 @@ const DashboardPage = () => {
             </section>
 
             <section aria-label="Numbers" className={`grid grid-cols-2 gap-3 ${seesMoney ? "lg:grid-cols-5" : "lg:grid-cols-3"}`}>
-              <Tile label="Orders today" value={data.today.orders} note={compare(data.today.orders, data.yesterday.orders, "yesterday")} />
-              <Tile label="Orders, last 7 days" value={data.last7.orders} note={compare(data.last7.orders, data.previous7.orders, "the 7 days before")} />
-              <Tile label="Open orders" value={actions.open} note="not delivered or closed yet" />
+              <Tile label="Orders today" value={data.today.orders} note={compare(data.today.orders, data.yesterday.orders, "yesterday")}
+                tip="How many orders were created today. The line below compares it with yesterday (the whole day)." />
+              <Tile label="Orders, last 7 days" value={data.last7.orders} note={compare(data.last7.orders, data.previous7.orders, "the 7 days before")}
+                tip="Orders created in the last 7 days, today included. The line below compares it with the 7 days before that." />
+              <Tile label="Open orders" value={actions.open} note="not delivered or closed yet"
+                tip="All orders that are not Delivered, Cancelled or Closed yet. This is the work still in progress, whatever day the orders were made." />
               {seesMoney && (
                 <>
-                  <Tile label="Sales today" value={money(data.today.sales)} note={hidden ? "amounts hidden" : compareMoney(data.today.sales, data.yesterday.sales)} />
-                  <Tile label="Sales, last 7 days" value={money(data.last7.sales)} note="cancelled orders left out" />
+                  <Tile label="Sales today" value={money(data.today.sales)} note={hidden ? "amounts hidden" : compareMoney(data.today.sales, data.yesterday.sales)}
+                    tip="The total amount of the orders created today. Cancelled orders are left out. This is the value of the orders, not the money already received." />
+                  <Tile label="Sales, last 7 days" value={money(data.last7.sales)} note="cancelled orders left out"
+                    tip="The total amount of the orders created in the last 7 days, today included. Cancelled orders are left out. This is the value of the orders, not the money already received." />
                 </>
               )}
             </section>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Section title={`Orders per day (last ${data.days} days)`}>
+              <Section title={`Orders per day (last ${data.days} days)`} tip="One bar for each day: how many orders were created that day. A taller bar is a busier day. Point at a bar to see the day and the number. The line below the chart gives the total and the busiest day.">
                 <DayBars points={data.perDay} field="orders" label="Orders per day" formatValue={(v) => `${v}`} />
               </Section>
               {seesMoney && (
-                <Section title={`Sales per day (last ${data.days} days)`}>
+                <Section title={`Sales per day (last ${data.days} days)`} tip="One bar for each day: the total amount of the orders created that day, cancelled orders left out. Point at a bar to see the day and the amount.">
                   {hidden ? (
                     <p className="text-sm text-gray-600">Amounts are hidden. Use the eye at the top to show them.</p>
                   ) : (
@@ -183,14 +205,14 @@ const DashboardPage = () => {
                   )}
                 </Section>
               )}
-              <Section title="Orders by status">
+              <Section title="Orders by status" tip="Of the orders created in the last 30 days, how many are in each status right now. It shows where your orders are waiting.">
                 <NameBars
                   rows={data.byStatus.map((s) => ({ name: s.status, count: s.count }))}
                   valueOf={(r) => r.count}
                   empty="No orders in the last 30 days."
                 />
               </Section>
-              <Section title="Top products (by quantity)">
+              <Section title="Top products (by quantity)" tip="The 5 products ordered the most in the last 30 days, counted by quantity. Cancelled orders are left out. Only orders made with products from your Products list are counted. Old orders typed as free text are not.">
                 <NameBars rows={data.topProducts} valueOf={(r) => r.quantity} empty="No products on orders in the last 30 days." />
               </Section>
             </div>

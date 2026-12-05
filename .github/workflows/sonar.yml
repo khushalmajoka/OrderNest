@@ -1,0 +1,37 @@
+# Scans the Java server and the React client with SonarQube Cloud and sends the result
+# to https://sonarcloud.io. It only reports: it never blocks or changes a deploy.
+# Needs the GitHub secret SONAR_TOKEN (not available to pull requests from forks).
+name: Code quality scan
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonar:
+    name: SonarQube Cloud scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Sonar needs the full history to find who changed what
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build and test the Java server (with coverage)
+        run: ./mvnw -B -ntp verify
+        working-directory: server-java
+      - uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

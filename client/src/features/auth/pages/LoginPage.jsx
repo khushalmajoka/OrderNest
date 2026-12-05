@@ -15,7 +15,7 @@ const Login = () => {
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token) {
-      navigate("/shop/dashboard");
+      void navigate("/shop/dashboard");
     }
   }, [navigate]);
 
@@ -54,11 +54,11 @@ const Login = () => {
         else localStorage.removeItem("isDeveloper");
 
         if (!user.shopId && data.isDeveloper) {
-          navigate("/developer"); // the developer may have no shop of their own
+          void navigate("/developer"); // the developer may have no shop of their own
         } else if (!user.shopId) {
-          navigate("/shop/onboarding");
+          void navigate("/shop/onboarding");
         } else {
-          navigate("/shop/dashboard");
+          void navigate("/shop/dashboard");
         }
       } else if (data.code === "EMAIL_NOT_VERIFIED") {
         // Signed up but never typed the emailed code: send a code now
@@ -79,7 +79,7 @@ const Login = () => {
           toast.error("Could not send the code. Try \"Send the code again\".");
         }
         toast("Please confirm your email first.");
-        navigate("/shop/verify-email", { state: { email, unconfirmed: true, fresh: sent } });
+        void navigate("/shop/verify-email", { state: { email, unconfirmed: true, fresh: sent } });
       } else {
         toast.error(data.error || data.message || "Login failed");
       }

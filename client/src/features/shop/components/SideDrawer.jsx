@@ -72,7 +72,7 @@ const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, a
               key={path}
               onClick={() => {
                 if (!current) onOpening?.(path);
-                navigate(path);
+                void navigate(path);
                 onClose();
               }}
               aria-current={current ? "page" : undefined}

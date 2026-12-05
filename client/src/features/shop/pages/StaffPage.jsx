@@ -377,13 +377,13 @@ const StaffPage = () => {
 
   const isAdminAccount = account?.role === "admin";
   useEffect(() => {
-    if (account && !isAdminAccount) navigate("/shop/dashboard"); // staff: not allowed here
-    if (isAdminAccount) load();
+    if (account && !isAdminAccount) void navigate("/shop/dashboard"); // staff: not allowed here
+    if (isAdminAccount) void load();
   }, [account, isAdminAccount, navigate, load]);
 
   const handleLogout = () => {
     clearSession();
-    navigate("/shop");
+    void navigate("/shop");
   };
 
   if (!shop && error) {

@@ -33,7 +33,7 @@ const ShareCatalogDialog = ({ shopName, onClose }) => {
     }
   }, []);
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
   useEffect(() => {
     axios.get(`${URL_BASE}/ask`, { headers: headers() }).then((res) => setAsk(res.data.ask)).catch(() => {});

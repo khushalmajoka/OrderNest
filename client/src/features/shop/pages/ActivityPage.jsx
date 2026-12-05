@@ -91,7 +91,7 @@ const ActivityPage = () => {
   const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
-    if (account && !isAdminAccount) navigate("/shop/dashboard"); // staff: not allowed here
+    if (account && !isAdminAccount) void navigate("/shop/dashboard"); // staff: not allowed here
   }, [account, isAdminAccount, navigate]);
 
   // Wait for a pause in typing before searching
@@ -125,12 +125,12 @@ const ActivityPage = () => {
 
   // A new tab or search starts again from the newest line
   useEffect(() => {
-    if (isAdminAccount) load(1);
+    if (isAdminAccount) void load(1);
   }, [isAdminAccount, load]);
 
   const handleLogout = () => {
     clearSession();
-    navigate("/shop");
+    void navigate("/shop");
   };
 
   if (!shop && error) {

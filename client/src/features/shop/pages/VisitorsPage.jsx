@@ -88,7 +88,7 @@ const VisitorsPage = () => {
   const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
-    if (account && !isAdminAccount) navigate("/shop/dashboard");
+    if (account && !isAdminAccount) void navigate("/shop/dashboard");
   }, [account, isAdminAccount, navigate]);
 
   const load = useCallback(async () => {
@@ -101,14 +101,14 @@ const VisitorsPage = () => {
     }
   }, []);
   useEffect(() => {
-    if (isAdminAccount) load();
+    if (isAdminAccount) void load();
   }, [isAdminAccount, load]);
 
   const remove = async (v) => {
     try {
       await axios.delete(`${URL_BASE}/${v._id}`, { headers: headers() });
       toast.success("Visitor deleted.");
-      load();
+      void load();
     } catch (err) {
       toast.error(getErrorMessage(err, "Could not delete."));
     }
@@ -126,7 +126,7 @@ const VisitorsPage = () => {
 
   return (
     <div className="min-h-screen bg-stone-50 font-poppins">
-      <Navbar shop={shop} account={account} onLogout={() => { clearSession(); navigate("/shop"); }} />
+      <Navbar shop={shop} account={account} onLogout={() => { clearSession(); void navigate("/shop"); }} />
       <main id="main" tabIndex={-1} className="scroll-mt-24 outline-none p-4 md:p-8 space-y-4 max-w-2xl mx-auto">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Visitors</h1>

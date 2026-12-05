@@ -34,7 +34,7 @@ const Onboarding = () => {
 
   const logOut = () => {
     clearSession();
-    navigate("/shop");
+    void navigate("/shop");
   };
 
   const handleChange = (e) => {
@@ -78,7 +78,7 @@ const Onboarding = () => {
         const shopId = res.data.shop._id;
         localStorage.setItem("shopId", shopId);
         toast.success("Shop setup successful! 🚀");
-        navigate("/shop/dashboard");
+        void navigate("/shop/dashboard");
       }
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to setup shop"));

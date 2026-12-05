@@ -177,7 +177,7 @@ const ServicesTab = () => {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   // The latest code checks come from GitHub's public page, asked by this browser (no key, and GitHub's
@@ -205,7 +205,7 @@ const ServicesTab = () => {
     }
   }, []);
   useEffect(() => {
-    loadChecks();
+    void loadChecks();
   }, [loadChecks]);
 
   // The code quality numbers come from Sonar's public page, asked by this browser (no key)
@@ -226,7 +226,7 @@ const ServicesTab = () => {
     }
   }, []);
   useEffect(() => {
-    loadQuality();
+    void loadQuality();
   }, [loadQuality]);
 
   const server = data?.server;
@@ -240,7 +240,7 @@ const ServicesTab = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-gray-600">Live numbers, read when you open this tab or press Refresh.</p>
-        <button type="button" onClick={() => { load(); loadChecks(); loadQuality(); }} disabled={loading} className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60">
+        <button type="button" onClick={() => { void load(); void loadChecks(); void loadQuality(); }} disabled={loading} className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 text-sm font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-60">
           {loading ? "Reading..." : "Refresh"}
         </button>
       </div>

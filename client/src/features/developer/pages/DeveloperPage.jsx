@@ -66,7 +66,7 @@ const DeveloperPage = () => {
   }, [days, shop]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   // The shops the developer can open

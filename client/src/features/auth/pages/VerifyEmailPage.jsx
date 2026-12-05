@@ -37,7 +37,7 @@ const VerifyEmailPage = () => {
     try {
       await axios.post(`${base}/verify-email`, { email, code: code.trim() });
       toast.success("Email confirmed. Please login.");
-      navigate("/shop");
+      void navigate("/shop");
     } catch (err) {
       toast.error(getErrorMessage(err, "Could not confirm the email."));
     } finally {

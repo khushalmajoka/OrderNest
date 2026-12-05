@@ -65,13 +65,13 @@ export const useAutoRefresh = ({ shopId, token, paused, onChanged }) => {
     if (!shopId) return undefined;
 
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") check.current();
+      if (document.visibilityState === "visible") void check.current();
     }, CHECK_EVERY_MS);
 
     const onComeBack = () => {
       if (document.visibilityState !== "visible") return;
       if (Date.now() - lastAsk.current < MIN_GAP_MS) return;
-      check.current();
+      void check.current();
     };
     document.addEventListener("visibilitychange", onComeBack);
     window.addEventListener("focus", onComeBack);

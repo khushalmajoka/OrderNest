@@ -73,7 +73,7 @@ const ProductsPage = () => {
   };
 
   useEffect(() => {
-    if (account && !allowed) navigate("/shop/dashboard"); // not for this person
+    if (account && !allowed) void navigate("/shop/dashboard"); // not for this person
   }, [account, allowed, navigate]);
 
   useEffect(() => {
@@ -106,7 +106,7 @@ const ProductsPage = () => {
   }, [search, showArchived]);
 
   useEffect(() => {
-    if (allowed) load();
+    if (allowed) void load();
   }, [allowed, load]);
 
   // Products with a size written the other way round (10 x 8): offered to be fixed
@@ -119,7 +119,7 @@ const ProductsPage = () => {
     }
   }, []);
   useEffect(() => {
-    if (allowed) loadTidy();
+    if (allowed) void loadTidy();
   }, [allowed, loadTidy]);
 
   const setActive = async (product, active) => {
@@ -275,7 +275,7 @@ const ProductsPage = () => {
 
   const handleLogout = () => {
     clearSession();
-    navigate("/shop");
+    void navigate("/shop");
   };
 
   if (!shop && error) {
@@ -582,15 +582,15 @@ const ProductsPage = () => {
           }}
         />
       )}
-      {showBuild && <BuildFromOrdersDialog onClose={() => setShowBuild(false)} onAdded={() => { load(); loadTidy(); }} />}
+      {showBuild && <BuildFromOrdersDialog onClose={() => setShowBuild(false)} onAdded={() => { void load(); void loadTidy(); }} />}
       {showTidy && (
         <TidySizesDialog
           plan={tidyPlan}
           canSeePrices={canSetPrice}
           onClose={() => setShowTidy(false)}
           onDone={() => {
-            load();
-            loadTidy();
+            void load();
+            void loadTidy();
           }}
         />
       )}
@@ -606,7 +606,7 @@ const ProductsPage = () => {
           onClose={() => setCopying(null)}
           onSaved={() => {
             setCopying(null);
-            load();
+            void load();
           }}
         />
       )}
@@ -623,7 +623,7 @@ const ProductsPage = () => {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            load();
+            void load();
           }}
         />
       )}

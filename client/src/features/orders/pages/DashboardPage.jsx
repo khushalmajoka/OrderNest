@@ -208,7 +208,7 @@ const Dashboard = () => {
 
   const handleLogout = () => {
     clearSession();
-    navigate("/shop");
+    void navigate("/shop");
   };
 
   const handleBulkUpload = (e) => {

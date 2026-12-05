@@ -22,7 +22,7 @@ const HelpPage = () => {
 
   const handleLogout = () => {
     clearSession();
-    navigate("/shop");
+    void navigate("/shop");
   };
 
   if (!shop && error) {

@@ -51,12 +51,12 @@ const SignupPage = () => {
       if (res.ok) {
         if (data.needsVerification) {
           toast.success("Almost done! We sent a code to your email.");
-          navigate("/shop/verify-email", {
+          void navigate("/shop/verify-email", {
             state: { email: form.email.trim(), fresh: true },
           });
         } else {
           toast.success("Registration successful!");
-          navigate("/shop");
+          void navigate("/shop");
         }
       } else {
         toast.error(data.error || data.message || "Registration failed!");

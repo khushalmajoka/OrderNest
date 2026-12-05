@@ -36,7 +36,7 @@ export const useShop = () => {
       const userId = localStorage.getItem("userId");
 
       if (!token || !userId) {
-        navigate("/shop");
+        void navigate("/shop");
         return;
       }
 
@@ -58,7 +58,7 @@ export const useShop = () => {
           if (status === 401) return; // the app is already logging out
           if (status === 404) {
             // the developer may have no shop of their own: they pick one on the developer page
-            if (!cancelled) navigate(isDeveloperLogin() ? "/developer" : "/shop/onboarding");
+            if (!cancelled) void navigate(isDeveloperLogin() ? "/developer" : "/shop/onboarding");
             return;
           }
           if (tryNo < RETRIES) {

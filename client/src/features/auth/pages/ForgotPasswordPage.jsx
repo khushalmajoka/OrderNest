@@ -62,7 +62,7 @@ const ForgotPasswordPage = () => {
         newPassword: password,
       });
       toast.success("Password changed. Please login.");
-      navigate("/shop");
+      void navigate("/shop");
     } catch (err) {
       toast.error(getErrorMessage(err, "Could not change the password."));
     } finally {

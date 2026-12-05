@@ -37,7 +37,7 @@ export const WHATS_NEW_ITEMS = [
   {
     title: "Customers and Reports",
     since: "2026-12-menus",
-    text: "Two new pages. Customers groups your orders by phone number: who came back, how much they ordered, and their orders in one tap. Reports shows orders and sales for any days you choose, by day, week or month, with charts, and an Excel file. Owner: you see both. Staff see them only if you tick \"See the Customers page\" or \"See the Reports page\" on the Staff page (they are off by default), and money only with \"See amounts\".",
+    text: "Two new pages. Customers groups your orders by phone number: who came back, who has not ordered for a long time (Away), and their orders in one tap. If a customer has no name, \"Add name\" saves it on all their orders that have none. Reports (press \"Full report\" on the Dashboard) shows orders and sales for any days you choose, by day, week or month, with charts, and an Excel file. Owner: you see both. Staff see them only if you tick \"See the Customers page\" or \"See the Reports page\" on the Staff page (they are off by default), and money only with \"See amounts\".",
   },
   {
     title: "(i) buttons on the Dashboard",

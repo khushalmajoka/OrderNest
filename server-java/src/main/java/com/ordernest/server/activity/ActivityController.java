@@ -92,7 +92,8 @@ class ActivityController {
             "order.update", "Edited order",
             "order.delete", "Deleted order",
             "order.bulk_status", "Changed the status of",
-            "order.bulk_upload", "Uploaded");
+            "order.bulk_upload", "Uploaded",
+            "order.name", "Added a customer name to");
 
     /**
      * The last things the logged-in person did in this shop (for the My account page). Open to staff too, so the

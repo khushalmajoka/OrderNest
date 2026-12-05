@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import toast from "react-hot-toast";
 import Navbar from "../../shop/components/Navbar";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { Bar, SkeletonRegion } from "../../../common/components/Skeleton";
@@ -10,6 +11,7 @@ import { clearSession } from "../../whatsNew/whatsNewStorage";
 import { getErrorMessage } from "../../../common/utils/api";
 import { formatDay } from "../../../common/utils/formatDate";
 import { can } from "../../../common/utils/permissions";
+import { confirmOwnName, isOwnNameAnswer, nameProblem } from "../../../common/utils/customerName";
 
 const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
 const SORTS = [
@@ -27,16 +29,93 @@ const ordersLink = (c) => {
   return `/shop/orders?search=${encodeURIComponent(term || "")}`;
 };
 
-const Tile = ({ label, value, note, tip }) => (
-  <div className="bg-white rounded-lg border border-stone-200 shadow-sm p-3 sm:p-4">
-    <div className="flex items-start justify-between gap-1">
-      <p className="text-xs sm:text-sm text-gray-600">{label}</p>
-      <InfoTip label={label}>{tip}</InfoTip>
-    </div>
-    <p className="mt-1 text-xl sm:text-2xl font-bold text-gray-800">{value}</p>
-    <p className="text-xs text-gray-600">{note}</p>
-  </div>
+const TAGS = {
+  regular: { label: "Regular", tone: "bg-green-100 text-green-900", tip: "3 or more orders" },
+  new: { label: "New", tone: "bg-blue-100 text-blue-900", tip: "first order in the last 30 days" },
+  away: { label: "Away", tone: "bg-amber-100 text-amber-900", tip: "no order for 60 days or more" },
+  big: { label: "Big spender", tone: "bg-purple-100 text-purple-900", tip: "among the top tenth by total" },
+};
+
+const Tags = ({ tags = [] }) => (
+  <>
+    {tags.map((t) => (
+      <span key={t} title={TAGS[t]?.tip} className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TAGS[t]?.tone || ""}`}>
+        {TAGS[t]?.label || t}
+      </span>
+    ))}
+  </>
 );
+
+// The name of a customer; without one, the phone number is the main line
+const Who = ({ c }) => (
+  <>
+    <span className="font-medium break-words">{c.name || c.phone || "No phone, no name"}</span>
+    {!c.name && c.phone && <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs text-gray-600">no name</span>}
+  </>
+);
+
+// "Add name": saves one name on all the orders of this phone that have none (never replaces a name)
+const AddName = ({ customer, onDone }) => {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    const problem = nameProblem(name);
+    if (problem || !name.trim()) {
+      toast.error(problem || "Please type the name.");
+      return;
+    }
+    setBusy(true);
+    const send = (confirmed) =>
+      axios.post(
+        `${process.env.REACT_APP_BASE_URL}/api/customers/name`,
+        { phone: customer.phone, name, ...(confirmed ? { confirmOwnName: true } : {}) },
+        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+      );
+    try {
+      let res;
+      try {
+        res = await send(false);
+      } catch (err) {
+        if (!isOwnNameAnswer(err) || !confirmOwnName(err)) throw err;
+        res = await send(true);
+      }
+      toast.success(`Name added to ${res.data.changed} ${res.data.changed === 1 ? "order" : "orders"}.`);
+      setOpen(false);
+      onDone();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not add the name."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="min-h-[44px] px-2 text-sm text-orange-800 underline">
+        Add name
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={save} className="flex flex-wrap items-center gap-2 mt-1">
+      <label className="sr-only" htmlFor={`name-${customer.key}`}>Customer name</label>
+      <input id={`name-${customer.key}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus
+        placeholder="Customer name" className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-orange-400" />
+      <button type="submit" disabled={busy} className="min-h-[44px] px-3 rounded-lg bg-orange-700 text-white text-sm font-medium hover:bg-orange-800 disabled:opacity-50">
+        {busy ? "Saving..." : "Save"}
+      </button>
+      <button type="button" onClick={() => setOpen(false)} className="min-h-[44px] px-2 text-sm text-gray-700 underline">Cancel</button>
+    </form>
+  );
+};
+
+const CHIPS = [
+  { id: "", label: "All", count: "all" },
+  { id: "came_back", label: "Came back", count: "cameBack" },
+  { id: "away", label: "Away", count: "away" },
+  { id: "no_name", label: "No name", count: "noName" },
+];
 
 // Customers: the shop's orders grouped by phone number. Nothing to type in: it is worked out from the orders.
 const CustomersPage = () => {
@@ -45,6 +124,7 @@ const CustomersPage = () => {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
+  const [filter, setFilter] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -71,7 +151,7 @@ const CustomersPage = () => {
     setLoading(true);
     axios
       .get(`${process.env.REACT_APP_BASE_URL}/api/customers`, {
-        params: { search, sort, page, limit: LIMIT },
+        params: { search, sort, filter, page, limit: LIMIT },
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         signal: controller.signal,
       })
@@ -86,7 +166,7 @@ const CustomersPage = () => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [shop, search, sort, page, tries]);
+  }, [shop, search, sort, filter, page, tries]);
 
   const handleLogout = () => {
     clearSession();
@@ -113,12 +193,21 @@ const CustomersPage = () => {
         <h1 className="text-xl md:text-2xl font-bold text-gray-800">Customers</h1>
 
         {data && (
-          <section aria-label="Numbers" className="grid grid-cols-2 gap-3 max-w-md">
-            <Tile label="Customers" value={data.customers} note="different phone numbers"
-              tip="How many different customers have ordered. Orders with the same phone number are one customer, even if the name is written differently." />
-            <Tile label="Came back" value={data.repeatCustomers} note="2 or more orders"
-              tip="Customers who have made 2 or more orders. These are your returning customers." />
-          </section>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+              {CHIPS.map((c) => (
+                <button key={c.id} type="button" aria-pressed={filter === c.id} onClick={() => { setFilter(c.id); setPage(1); }}
+                  className={`min-h-[44px] px-3 rounded-lg border text-sm ${filter === c.id ? "border-orange-500 bg-orange-50 text-orange-900 font-medium" : "border-stone-300 bg-white text-gray-800"}`}>
+                  {c.label} <span className="text-gray-600">({data.counts?.[c.count] ?? 0})</span>
+                </button>
+              ))}
+            </div>
+            <InfoTip label="Customers">
+              A customer is one phone number, even if the name is written differently. Came back: 2 or more orders.
+              Away: nothing open and no order for 60 days or more. No name: the orders have no customer name.
+              Labels: Regular (3+ orders), New (first order in the last 30 days), Big spender (top tenth by total).
+            </InfoTip>
+          </div>
         )}
 
         <div className="flex flex-col sm:flex-row gap-3">
@@ -153,7 +242,7 @@ const CustomersPage = () => {
           <>
             {items.length === 0 ? (
               <p role="status" className="text-center text-gray-600 py-8">
-                {search ? "No customer matches this search." : "No customers yet. They appear when the first order is made."}
+                {search || filter ? "No customer matches this." : "No customers yet. They appear when the first order is made."}
               </p>
             ) : (
               <div className={loading ? "opacity-60" : ""}>
@@ -162,8 +251,9 @@ const CustomersPage = () => {
                   {items.map((c) => (
                     <li key={c.key}>
                       <Link to={ordersLink(c)} className="block bg-white rounded-lg border border-stone-200 shadow-sm p-3 hover:shadow-md">
-                        <p className="font-medium text-gray-900 break-words">{c.name || "No name"}</p>
-                        <p className="text-sm text-gray-600">{c.phone || "No phone"}</p>
+                        <p className="text-gray-900"><Who c={c} /></p>
+                        {c.name && <p className="text-sm text-gray-600">{c.phone || "No phone"}</p>}
+                        {c.tags?.length > 0 && <p className="mt-1 flex flex-wrap gap-1"><Tags tags={c.tags} /></p>}
                         <p className="text-xs text-gray-600 mt-1">
                           {c.orders} {c.orders === 1 ? "order" : "orders"}
                           {c.open > 0 ? `, ${c.open} open` : ""}
@@ -173,6 +263,7 @@ const CustomersPage = () => {
                           <p className="text-xs text-gray-700 mt-1">Total {rupees(c.total)} · Balance {rupees(c.balance)}</p>
                         )}
                       </Link>
+                      {c.canAddName && can(account, "editOrders") && <div className="px-3"><AddName customer={c} onDone={() => setTries((t) => t + 1)} /></div>}
                     </li>
                   ))}
                 </ul>
@@ -194,9 +285,11 @@ const CustomersPage = () => {
                       {items.map((c) => (
                         <tr key={c.key} className="border-t border-stone-100 hover:bg-stone-50">
                           <td className="px-4 py-3">
-                            <Link to={ordersLink(c)} className="font-medium text-orange-800 underline">{c.name || "No name"}</Link>
+                            <Link to={ordersLink(c)} className="text-orange-800 underline"><Who c={c} /></Link>
+                            {c.tags?.length > 0 && <span className="ml-2 inline-flex flex-wrap gap-1"><Tags tags={c.tags} /></span>}
+                            {c.canAddName && can(account, "editOrders") && <div><AddName customer={c} onDone={() => setTries((t) => t + 1)} /></div>}
                           </td>
-                          <td className="px-4 py-3 text-gray-700">{c.phone || "No phone"}</td>
+                          <td className="px-4 py-3 text-gray-700">{c.name ? c.phone || "No phone" : ""}</td>
                           <td className="px-4 py-3 text-right">{c.orders}{c.open > 0 && <span className="text-xs text-gray-600"> ({c.open} open)</span>}</td>
                           <td className="px-4 py-3 text-gray-700">{c.lastOrderAt ? formatDay(c.lastOrderAt) : ""}</td>
                           {seesMoney && <td className="px-4 py-3 text-right">{c.total !== undefined ? rupees(c.total) : ""}</td>}

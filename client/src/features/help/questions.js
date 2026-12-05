@@ -28,8 +28,8 @@ export const HELP_TOPICS = [
   {
     title: "Customers and reports",
     questions: [
-      { who: "viewCustomers", q: "Where do I see my customers?", a: "Open Customers in the top bar. Orders with the same phone number are one customer. Search by name or phone, and tap a customer to see their orders." },
-      { who: "viewReports", q: "How do I see my sales for a month?", a: "Open Reports in the top bar. Choose This month (or any days), and look at the numbers and charts. Use By week or By month to group them. Excel saves the report." },
+      { who: "viewCustomers", q: "Where do I see my customers?", a: "Open Customers in the top bar. Orders with the same phone number are one customer. Search by name or phone, or use the buttons: Came back, Away (no order for 60 days) and No name. Tap a customer to see their orders. If a customer has no name, \"Add name\" saves one name on all their orders that have none." },
+      { who: "viewReports", q: "How do I see my sales for a month?", a: "On the Dashboard press Full report. Choose This month (or any days), and look at the numbers and charts. Use By week or By month to group them. Excel saves the report." },
       { who: "admin", q: "How do I let staff see Customers or Reports?", a: "Open Manage, then Staff. Tick \"See the Customers page\" or \"See the Reports page\" for that person. Staff also need \"See amounts\" to see money there. By default they see none of these." },
     ],
   },

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, ClipboardCheck, Clock, Eye, EyeOff, IndianRupee, RefreshCw } from "lucide-react";
+import { AlertTriangle, ChartColumn, ClipboardCheck, Clock, Eye, EyeOff, IndianRupee, RefreshCw } from "lucide-react";
 import Navbar from "../../shop/components/Navbar";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { Bar, SkeletonRegion } from "../../../common/components/Skeleton";
@@ -137,6 +137,11 @@ const DashboardPage = () => {
             <p className="text-sm text-gray-600">{shop.name}</p>
           </div>
           <div className="flex items-center gap-1">
+            {can(account, "viewReports") && (
+              <Link to="/shop/reports" className="flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-stone-300 bg-white text-sm font-medium text-gray-800 hover:bg-stone-50">
+                <ChartColumn size={18} aria-hidden="true" /> Full report
+              </Link>
+            )}
             {data && seesMoney && (
               <button type="button" onClick={toggleHidden} aria-pressed={!hidden}
                 aria-label={hidden ? "Show amounts" : "Hide amounts"} title={hidden ? "Show amounts" : "Hide amounts"}

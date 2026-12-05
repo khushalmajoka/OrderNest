@@ -298,8 +298,15 @@ paths:
         - { name: search, in: query, schema: { type: string } }
         - { name: sort, in: query, schema: { type: string, enum: [recent, orders, spent, name] } }
         - { name: page, in: query, schema: { type: integer } }
+        - { name: filter, in: query, schema: { type: string, enum: [came_back, away, no_name] } }
         - { name: limit, in: query, schema: { type: integer, maximum: 100 } }
-      responses: { "200": { description: "items, matching, customers, repeatCustomers, page, hasMore" }, "403": { $ref: "#/components/responses/forbidden" } }
+      responses: { "200": { description: "items (with tags, canAddName), matching, customers, repeatCustomers, counts, page, hasMore" }, "403": { $ref: "#/components/responses/forbidden" } }
+  /api/customers/name:
+    post:
+      tags: [customers]
+      summary: Give a name to the orders of a phone number that have no name (never replaces a name). Needs editOrders and viewCustomers
+      requestBody: { content: { application/json: { schema: { type: object, properties: { phone: { type: string }, name: { type: string }, confirmOwnName: { type: boolean } } } } } }
+      responses: { "200": { description: "changed: number of orders" }, "400": { $ref: "#/components/responses/bad" }, "403": { $ref: "#/components/responses/forbidden" } }
   /api/reports:
     get:
       tags: [reports]

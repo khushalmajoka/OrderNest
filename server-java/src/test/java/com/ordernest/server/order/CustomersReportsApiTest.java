@@ -122,6 +122,52 @@ class CustomersReportsApiTest {
         assertEquals(1, get(OWNER, "/api/customers?search=meena").get("matching").asInt());
     }
 
+    private HttpResponse<String> post(ObjectId who, String path, String json) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Authorization", "Bearer " + tokens.create(who)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json)).build();
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(request, HttpResponse.BodyHandlers.ofString());
+        }
+    }
+
+    @Test
+    void chipsCountTagsAndAddNameWork() throws Exception {
+        // an old customer (away), and a phone whose orders have no name
+        Date long_ago = new Date(System.currentTimeMillis() - 90 * DAY);
+        mongo.getCollection("orders").insertMany(List.of(
+                order("B1", "Old Timer", "9000000001", "Delivered", 200, 200, long_ago, "Mug", 1, ""),
+                order("B2", "", "9333344444", "Order Received", 250, 0, new Date(), "Mug", 1, ""),
+                order("B3", "", "+91 93333 44444", "Order Received", 250, 0, new Date(), "Mug", 1, "")));
+        JsonNode d = get(OWNER, "/api/customers");
+        assertEquals(1, d.get("counts").get("away").asInt());
+        assertEquals(1, get(OWNER, "/api/customers?filter=away").get("matching").asInt());
+        JsonNode noName = get(OWNER, "/api/customers?filter=no_name");
+        // the order with no phone and no name, and the 93333 44444 phone
+        assertEquals(2, noName.get("matching").asInt());
+        JsonNode nameless = null;
+        for (JsonNode c : noName.get("items")) {
+            if (c.get("canAddName").asBoolean()) {
+                nameless = c;
+            }
+        }
+        String digits = nameless.get("phone").asString().replaceAll("[^0-9]", "");
+        assertEquals("9333344444", digits.substring(digits.length() - 10));
+        // staff who may not edit orders cannot add a name
+        assertEquals(403, post(PEEKER, "/api/customers/name", "{\"phone\":\"9333344444\",\"name\":\"Kiran Shah\"}").statusCode());
+        // refused: no phone, a bad name
+        assertEquals(400, post(OWNER, "/api/customers/name", "{\"phone\":\"\",\"name\":\"Kiran Shah\"}").statusCode());
+        assertEquals(400, post(OWNER, "/api/customers/name", "{\"phone\":\"9333344444\",\"name\":\"1234\"}").statusCode());
+        // saved on both orders, written two ways
+        HttpResponse<String> ok = post(OWNER, "/api/customers/name", "{\"phone\":\"9333344444\",\"name\":\"Kiran Shah\"}");
+        assertEquals(200, ok.statusCode(), ok.body());
+        assertEquals(2, JSON.readTree(ok.body()).get("changed").asInt());
+        assertEquals(1, get(OWNER, "/api/customers?filter=no_name").get("matching").asInt());
+        // a second time changes nothing and never replaces a name
+        assertEquals(0, JSON.readTree(post(OWNER, "/api/customers/name", "{\"phone\":\"9333344444\",\"name\":\"Someone Else\"}").body()).get("changed").asInt());
+        assertEquals(2L, mongo.getCollection("orders").countDocuments(new Document("customerName", "Kiran Shah")));
+    }
+
     @Test
     void aPersonWithoutTheAmountsPowerGetsNoMoney() throws Exception {
         JsonNode customers = get(PEEKER, "/api/customers");

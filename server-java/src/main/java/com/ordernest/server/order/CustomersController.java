@@ -14,9 +14,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ordernest.server.activity.ActivityLog;
+import com.ordernest.server.common.ApiException;
+import com.ordernest.server.common.CustomerName;
 import com.ordernest.server.common.JsText;
 import com.ordernest.server.common.JsValue;
 import com.ordernest.server.common.QueryText;
@@ -38,10 +42,21 @@ class CustomersController {
     private static final int MAX_PAGE_SIZE = 100;
     private static final List<String> SORTS = List.of("recent", "orders", "spent", "name");
 
-    private final MongoTemplate mongo;
+    private static final long DAY_MS = 86_400_000L;
+    private static final int AWAY_DAYS = 60;
+    private static final int NEW_DAYS = 30;
+    private static final int REGULAR_ORDERS = 3;
+    private static final int MAX_NAMED_ORDERS = 5000;
+    private static final List<String> FILTERS = List.of("came_back", "away", "no_name");
 
-    CustomersController(MongoTemplate mongo) {
+    private final MongoTemplate mongo;
+    private final ActivityLog activity;
+    private final OwnNames ownNames;
+
+    CustomersController(MongoTemplate mongo, ActivityLog activity, OwnNames ownNames) {
         this.mongo = mongo;
+        this.activity = activity;
+        this.ownNames = ownNames;
     }
 
     private static final class Customer {
@@ -60,6 +75,10 @@ class CustomersController {
     private static String lastTenDigits(String text) {
         String digits = text.replaceAll("[^0-9]", "");
         return digits.length() < 10 ? "" : digits.substring(digits.length() - 10);
+    }
+
+    private static boolean away(Customer c, long now) {
+        return c.open == 0 && c.last != null && now - c.last.getTime() >= AWAY_DAYS * DAY_MS;
     }
 
     static double number(Object value) {
@@ -118,12 +137,33 @@ class CustomersController {
         search = search.substring(0, Math.min(100, search.length())).toLowerCase(Locale.ROOT);
         String digits = search.replaceAll("[^0-9]", "");
         List<Customer> all = new ArrayList<>(byKey.values());
+        long now = System.currentTimeMillis();
         long repeat = all.stream().filter(c -> c.orders >= 2).count();
         long total = all.size();
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("all", total);
+        counts.put("cameBack", repeat);
+        counts.put("away", all.stream().filter(c -> away(c, now)).count());
+        counts.put("noName", all.stream().filter(c -> c.name.isEmpty()).count());
+        // a customer is "big" when the total is in the top tenth (needs at least 10 customers, and money)
+        double bigFrom = Double.MAX_VALUE;
+        if (money && all.size() >= 10) {
+            double[] totals = all.stream().mapToDouble(c -> c.total).sorted().toArray();
+            bigFrom = Math.max(1, totals[(int) Math.floor(totals.length * 0.9)]);
+        }
+        final double big = bigFrom;
         if (!search.isEmpty()) {
             final String text = search;
             all = all.stream().filter(c -> c.name.toLowerCase(Locale.ROOT).contains(text)
                     || (!digits.isEmpty() && c.phone.replaceAll("[^0-9]", "").contains(digits))).toList();
+        }
+        String filter = QueryText.of(request, "filter");
+        if (filter != null && FILTERS.contains(filter)) {
+            all = all.stream().filter(c -> switch (filter) {
+                case "came_back" -> c.orders >= 2;
+                case "away" -> away(c, now);
+                default -> c.name.isEmpty();
+            }).toList();
         }
 
         String sort = QueryText.of(request, "sort");
@@ -151,6 +191,21 @@ class CustomersController {
             shown.put("open", c.open);
             shown.put("firstOrderAt", c.first);
             shown.put("lastOrderAt", c.last);
+            List<String> tags = new ArrayList<>();
+            if (c.orders >= REGULAR_ORDERS) {
+                tags.add("regular");
+            }
+            if (c.first != null && now - c.first.getTime() < NEW_DAYS * DAY_MS) {
+                tags.add("new");
+            }
+            if (away(c, now)) {
+                tags.add("away");
+            }
+            if (money && c.total >= big) {
+                tags.add("big");
+            }
+            shown.put("tags", tags);
+            shown.put("canAddName", c.name.isEmpty() && c.key.startsWith("p"));
             if (money) {
                 shown.put("total", c.total);
                 shown.put("balance", c.balance);
@@ -162,8 +217,60 @@ class CustomersController {
         answer.put("matching", sorted.size());
         answer.put("customers", total);
         answer.put("repeatCustomers", repeat);
+        answer.put("counts", counts);
         answer.put("page", page);
         answer.put("hasMore", from + items.size() < sorted.size());
+        return answer;
+    }
+
+    /**
+     * Gives one name to the orders of a phone number that have no name yet. Never changes a name that is there.
+     * Like editing an order: for the owner and staff who may edit orders (and may see this page).
+     */
+    @NeedsShop
+    @Needs(Permission.EDIT_ORDERS)
+    @PostMapping("/name")
+    Map<String, Object> addName(Account account, CurrentShop shop, HttpServletRequest request) {
+        if (!account.can(Permission.VIEW_CUSTOMERS)) {
+            throw ApiException.error(403, "You do not have permission for this.");
+        }
+        var body = com.ordernest.server.web.RequestBodies.of(request);
+        String ten = lastTenDigits(JsValue.string(body.get("phone")));
+        String name = JsText.collapse(JsValue.string(body.get("name")));
+        if (ten.isEmpty()) {
+            throw ApiException.error(400, "This customer has no phone number, so the name cannot be added here.");
+        }
+        if (name.isEmpty() || name.length() > 100) {
+            throw ApiException.error(400, "Please type the name (100 letters at most).");
+        }
+        String problem = CustomerName.problem(name);
+        if (problem != null) {
+            throw ApiException.error(400, problem);
+        }
+        boolean confirmed = body.has("confirmOwnName") && body.get("confirmOwnName").asBoolean(false);
+        if (!confirmed && ownNames.of(shop).contains(OwnNames.key(name))) {
+            throw new ApiException(400, Map.of("message", OwnNames.MESSAGE, "code", OwnNames.CODE));
+        }
+        var empty = new Document("shop", shop.id()).append("$or", List.of(
+                new Document("customerName", new Document("$exists", false)),
+                new Document("customerName", ""),
+                new Document("customerName", null)));
+        List<Object> ids = new ArrayList<>();
+        for (Document order : mongo.getCollection("orders").find(empty).projection(new Document("phone", 1)).limit(MAX_NAMED_ORDERS)) {
+            if (lastTenDigits(JsValue.string(order.get("phone"))).equals(ten)) {
+                ids.add(order.get("_id"));
+            }
+        }
+        long changed = ids.isEmpty() ? 0 : mongo.getCollection("orders").updateMany(
+                new Document("_id", new Document("$in", ids)).append("$or", empty.get("$or")),
+                new Document("$set", new Document("customerName", name).append("updatedAt", new Date()))).getModifiedCount();
+        if (changed > 0) {
+            activity.add(account, shop.id(), "order", "order.name", changed + " orders",
+                    "Added the name " + name + " to " + changed + (changed == 1 ? " order" : " orders") + " of the phone ending " + ten.substring(6),
+                    List.of(new ActivityLog.Change("Customer name", "", name)));
+        }
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("changed", changed);
         return answer;
     }
 }

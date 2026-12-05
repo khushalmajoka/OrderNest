@@ -42,15 +42,17 @@ abstract class BrowserTest {
         }
     }
 
-    /** Types an email or username and a password on the login page and waits for the dashboard. */
+    /** Logs in, then opens the Orders page (where the orders list is), ready for the test. */
     protected void logIn(String identifier, String password) {
         open("/shop");
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("login-identifier"))).sendKeys(identifier);
         browser.findElement(By.id("login-password")).sendKeys(password);
         browser.findElement(By.cssSelector("button[type=submit]")).click();
         wait.until(ExpectedConditions.urlContains("/shop/dashboard"));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[normalize-space()='Orders Dashboard']")));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[normalize-space()='Dashboard']")));
         dismissWhatsNew();
+        open("/shop/orders");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[normalize-space()='Orders']")));
     }
 
     /** A new account sees the "What's new" window first: tick "read" and continue, like a person would. */

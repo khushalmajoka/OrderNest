@@ -11,6 +11,7 @@ const TITLES = {
   "/shop/forgot-password": "Forgot password",
   "/shop/verify-email": "Verify your email",
   "/shop/dashboard": "Dashboard",
+  "/shop/orders": "Orders",
   "/shop/onboarding": "Set up your shop",
   "/shop/settings": "Settings",
   "/shop/staff": "Staff",

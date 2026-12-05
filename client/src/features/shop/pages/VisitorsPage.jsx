@@ -65,7 +65,7 @@ const Visitor = ({ v, onDelete }) => {
             {v.orders.map((o) => (
               <li key={o._id}>
                 <Link
-                  to={`/shop/dashboard?search=${encodeURIComponent(o.orderId)}`}
+                  to={`/shop/orders?search=${encodeURIComponent(o.orderId)}`}
                   className="inline-block px-2.5 py-1 rounded-full border border-orange-300 bg-orange-50 text-xs text-orange-900 hover:bg-orange-100"
                 >
                   {o.orderId} · {o.status}

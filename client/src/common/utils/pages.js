@@ -10,7 +10,8 @@ const loaders = {
   SignupPage: () => import("../../features/auth/pages/SignupPage"),
   ForgotPasswordPage: () => import("../../features/auth/pages/ForgotPasswordPage"),
   VerifyEmailPage: () => import("../../features/auth/pages/VerifyEmailPage"),
-  DashboardPage: () => import("../../features/orders/pages/DashboardPage"),
+  DashboardPage: () => import("../../features/dashboard/pages/DashboardPage"),
+  OrdersPage: () => import("../../features/orders/pages/OrdersPage"),
   Onboarding: () => import("../../features/shop/pages/Onboarding"),
   Settings: () => import("../../features/shop/pages/Settings"),
   StaffPage: () => import("../../features/shop/pages/StaffPage"),
@@ -32,6 +33,7 @@ export const pages = Object.fromEntries(Object.entries(loaders).map(([name, load
 // the page of each menu item
 const byPath = {
   "/shop/dashboard": loaders.DashboardPage,
+  "/shop/orders": loaders.OrdersPage,
   "/shop/products": loaders.ProductsPage,
   "/shop/staff": loaders.StaffPage,
   "/shop/activity": loaders.ActivityPage,

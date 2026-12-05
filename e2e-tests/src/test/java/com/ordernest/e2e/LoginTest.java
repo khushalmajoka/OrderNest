@@ -19,7 +19,7 @@ class LoginTest extends BrowserTest {
         browser.findElement(By.cssSelector("button[type=submit]")).click();
 
         wait.until(ExpectedConditions.urlContains("/shop/dashboard"));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[normalize-space()='Orders Dashboard']")));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[normalize-space()='Dashboard']")));
         assertThat(browser.getPageSource()).contains(owner.shopName());
     }
 

@@ -5,7 +5,7 @@ export const HELP_TOPICS = [
   {
     title: "Orders",
     questions: [
-      { who: "createOrders", q: "How do I make a new order?", a: "On the Dashboard press Create Order. Choose the products from your list (and their sizes), fill in the customer details and press Create. If you do not know the customer's name, leave it empty." },
+      { who: "createOrders", q: "How do I make a new order?", a: "On the Orders page press Create Order. Choose the products from your list (and their sizes), fill in the customer details and press Create. If you do not know the customer's name, leave it empty." },
       { who: "createOrders", q: "The product I need is not in the list. What do I do?", a: "It has to be added to Products first. If you may manage products, use \"Add as a new product\" in Create Order or the Products page. If not, ask your admin." },
       { who: "editOrders", q: "How do I change an order?", a: "On a computer, double-click the order's row. On a phone, double-tap the card or press Edit. Make your change and press the tick (or Enter). Press the cross (or Esc) to leave it as it was." },
       { who: "editOrders", q: "How do I change the products of an order?", a: "Open the menu of the order and choose Change products." },
@@ -54,7 +54,7 @@ export const HELP_TOPICS = [
       { who: "admin", q: "Where do I change the WhatsApp messages?", a: "Settings, then WhatsApp." },
       { who: "admin", q: "Can I switch off statuses I do not use?", a: "Yes, in Settings, then Orders. Old orders keep their status." },
       { who: "admin", q: "How do I see who changed something?", a: "Open Activity. It keeps the last 6 months." },
-      { who: "admin", q: "How do I save my orders to Excel, or add orders from Excel?", a: "On the Dashboard, Export saves the orders you are looking at to an Excel file. Upload adds orders from an Excel file and asks which column is which." },
+      { who: "admin", q: "How do I save my orders to Excel, or add orders from Excel?", a: "On the Orders page, Export saves the orders you are looking at to an Excel file. Upload adds orders from an Excel file and asks which column is which." },
       { who: "admin", q: "Many old orders still show as open. What do I do?", a: "Settings, then Clean up, then Close old orders. It shows what will change before anything is done." },
     ],
   },
@@ -63,7 +63,7 @@ export const HELP_TOPICS = [
     questions: [
       { who: "admin", q: "How do I change my email or password?", a: "Settings, then My login. If you forgot the password, use \"Forgot password?\" on the login page." },
       { who: "staff", q: "How do I change my password?", a: "Open Settings and, under My password, ask your admin to approve. After they approve you can change it. If you forgot it, ask your admin to set a new one." },
-      { who: "viewAmounts", q: "How do I hide amounts when someone is looking at my screen?", a: "Tap the eye on the Balance box on the Dashboard. To hide the amounts in the order list, use \"Amounts in the order list\" in Settings. This choice is kept on this device only." },
+      { who: "viewAmounts", q: "How do I hide amounts when someone is looking at my screen?", a: "Tap the eye on the Balance box on the Orders page. To hide the amounts in the order list, use \"Amounts in the order list\" in Settings. This choice is kept on this device only." },
       { q: "Can I use a dark screen?", a: "Yes. Open Settings, then Appearance (staff: scroll down in Settings) and choose Calm, Classic orange or Dark. It changes only this device." },
       { q: "The app is slow to open. Why?", a: "After a quiet time the first request can take up to a minute while the server wakes up. After that it is quick. If something looks stuck, check the internet and refresh the page." },
     ],

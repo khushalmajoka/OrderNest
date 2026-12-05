@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-names";
+export const WHATS_NEW_VERSION = "2026-12-pages";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -18,9 +18,16 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-order-list",
   "2026-12-sku",
   "2026-12-names",
+  "2026-12-pages",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "New Dashboard, and a separate Orders page",
+    since: "2026-12-pages",
+    text: "The list of orders now has its own page: Orders (second icon in the top bar). The Dashboard is now a quick view: what needs action (overdue orders, orders not touched for a week, balance to collect), how today and this week compare, and charts for the last 30 days. Tap a card to jump to those orders. There are also new pages About, Contact, Privacy and Terms: in Help, \"Report a problem or suggest something\" sends us a message.",
+  },
   {
     highlight: true,
     title: "Orders now use your Products",

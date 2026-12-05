@@ -15,7 +15,7 @@ import NeedsReviewBanner from "../components/NeedsReviewBanner";
 import NeedsReviewDialog from "../components/NeedsReviewDialog";
 import { trackUse } from "../../../common/utils/usage";
 import { useBalanceHidden, useListAmountsHidden } from "../hooks/useAmountsHidden";
-import SummaryStrip from "../components/SummaryStrip";
+import SummaryStrip, { presetFilters } from "../components/SummaryStrip";
 
 import Navbar from "../../shop/components/Navbar";
 import SearchBar from "../../../common/components/SearchBar";
@@ -49,15 +49,16 @@ import { SlidersHorizontal } from "lucide-react";
 import { can, isAdmin } from "../../../common/utils/permissions";
 import WorkingNote from "../../../common/components/WorkingNote";
 
-const Dashboard = () => {
+const OrdersPage = () => {
   const { shop, account, error: shopError, reload: reloadShop } = useShop();
   const navigate = useNavigate();
 
-  // a link such as /shop/dashboard?search=ORD-123 (from the Visitors page) opens with that search
+  // a link such as /shop/orders?search=ORD-123 (from the Visitors page) opens with that search,
+  // and /shop/orders?view=overdue (from the Dashboard page) with that list of orders
   const [firstSearch] = useState(() => (new URLSearchParams(window.location.search).get("search") || "").slice(0, 100));
   const [searchInput, setSearchInput] = useState(firstSearch); // what is typed
   const [search, setSearch] = useState(firstSearch); // what is sent to the server
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useState(() => presetFilters(new URLSearchParams(window.location.search).get("view")) || EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -126,7 +127,7 @@ const Dashboard = () => {
   });
   const [refreshing, setRefreshing] = useState(false);
   const [showStatusGuide, setShowStatusGuide] = useState(false);
-  const [showReview, setShowReview] = useState(false);
+  const [showReview, setShowReview] = useState(() => new URLSearchParams(window.location.search).get("review") === "1");
   const handleRefreshClick = async () => {
     trackUse("orders.refresh");
     setRefreshing(true);
@@ -291,7 +292,7 @@ const Dashboard = () => {
   }
 
   if (!shop) {
-    return <LoadingScreen message="Opening your dashboard" />;
+    return <LoadingScreen message="Opening your orders" />;
   }
 
   return (
@@ -300,7 +301,7 @@ const Dashboard = () => {
       <Navbar shop={shop} account={account} onLogout={handleLogout} />
       <main id="main" tabIndex={-1} className="scroll-mt-24 outline-none p-4 md:p-8">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
-          <h1 className="text-xl md:text-2xl font-bold text-gray-800">Orders Dashboard</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-800">Orders</h1>
 
           <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
             <div className="flex items-center gap-2 w-full md:w-auto">
@@ -481,4 +482,4 @@ const Dashboard = () => {
   );
 };
 
-export default Dashboard;
+export default OrdersPage;

@@ -8,9 +8,19 @@ const OPEN_STATUSES = STATUSES.filter((s) => !FINISHED_STATUSES.includes(s));
 // Cancelled and Closed (old) orders are left out of "Balance to collect"
 const NOT_CANCELLED = STATUSES.filter((s) => s !== "Cancelled" && s !== CLOSED_OLD);
 
+// The filter behind each tile (also used by the links on the Dashboard page)
+export const presetFilters = (id) => {
+  const today = format(new Date(), "yyyy-MM-dd");
+  return {
+    open: { ...EMPTY_FILTERS, status: OPEN_STATUSES },
+    overdue: { ...EMPTY_FILTERS, overdue: true },
+    balance: { ...EMPTY_FILTERS, hasBalance: true, status: NOT_CANCELLED },
+    today: { ...EMPTY_FILTERS, createdFrom: today, createdTo: today },
+  }[id];
+};
+
 // Each tile, and the filter that shows the orders it counts
 const tiles = (summary, hidden) => {
-  const today = format(new Date(), "yyyy-MM-dd");
   const all = [
     {
       id: "open",
@@ -19,7 +29,7 @@ const tiles = (summary, hidden) => {
       note: `of ${summary.total} in all`,
       icon: PackageOpen,
       tone: "text-orange-700 bg-stone-100",
-      filters: { ...EMPTY_FILTERS, status: OPEN_STATUSES },
+      filters: presetFilters("open"),
     },
     {
       id: "overdue",
@@ -29,7 +39,7 @@ const tiles = (summary, hidden) => {
       icon: AlertTriangle,
       tone: summary.overdue ? "text-red-600 bg-red-100" : "text-green-600 bg-green-100",
       valueTone: summary.overdue ? "text-red-600" : "",
-      filters: { ...EMPTY_FILTERS, overdue: true },
+      filters: presetFilters("overdue"),
     },
     {
       id: "balance",
@@ -38,7 +48,7 @@ const tiles = (summary, hidden) => {
       note: `from ${summary.balanceOrders} ${summary.balanceOrders === 1 ? "order" : "orders"}`,
       icon: IndianRupee,
       tone: "text-blue-600 bg-blue-100",
-      filters: { ...EMPTY_FILTERS, hasBalance: true, status: NOT_CANCELLED },
+      filters: presetFilters("balance"),
     },
     {
       id: "today",
@@ -47,7 +57,7 @@ const tiles = (summary, hidden) => {
       note: "created today",
       icon: CalendarDays,
       tone: "text-purple-600 bg-purple-100",
-      filters: { ...EMPTY_FILTERS, createdFrom: today, createdTo: today },
+      filters: presetFilters("today"),
     },
   ];
   // People who may not see money do not get the money box at all

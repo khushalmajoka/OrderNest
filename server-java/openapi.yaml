@@ -303,6 +303,11 @@ paths:
       summary: Change the status of up to 200 orders (editOrders)
       requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string } }, status: { $ref: "#/components/schemas/Status" } } } } } }
       responses: { "200": { description: "changed, orders (with previousStatus)" }, "400": { $ref: "#/components/responses/bad" }, "403": { $ref: "#/components/responses/forbidden" } }
+  /api/orders/shop/{shopId}/dashboard:
+    get:
+      tags: [orders]
+      summary: Numbers for the Dashboard page (needs action, today and week, last 30 days; no money without "See amounts")
+      responses: { "200": { description: "actions, today, yesterday, last7, previous7, perDay, byStatus, topProducts" }, "403": { $ref: "#/components/responses/forbidden" } }
   /api/orders/shop/{shopId}:
     get:
       tags: [orders]

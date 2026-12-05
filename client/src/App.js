@@ -12,7 +12,7 @@ import DevStrip from "./common/components/DevStrip";
 import { pages } from "./common/utils/pages";
 
 const {
-  TrackOrderPage, LoginPage, SignupPage, ForgotPasswordPage, VerifyEmailPage, DashboardPage,
+  TrackOrderPage, LoginPage, SignupPage, ForgotPasswordPage, VerifyEmailPage, DashboardPage, OrdersPage,
   Onboarding, Settings, StaffPage, ActivityPage, VisitorsPage, ProductsPage, DeveloperPage, CatalogPage, HelpPage,
   AboutPage, ContactPage, PrivacyPage, TermsPage, NotFoundPage,
 } = pages;
@@ -37,6 +37,7 @@ function App() {
             <Route path="/shop/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/shop/verify-email" element={<VerifyEmailPage />} />
             <Route path="/shop/dashboard" element={<DashboardPage />} />
+            <Route path="/shop/orders" element={<OrdersPage />} />
             <Route path="/shop/onboarding" element={<Onboarding />} />
             <Route path="/shop/settings" element={<Settings />} />
             <Route path="/shop/staff" element={<StaffPage />} />

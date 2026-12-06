@@ -706,6 +706,11 @@ paths:
       tags: [developer]
       summary: How the server, the database and the email service are doing (developer; others get 404; read-only numbers)
       responses: { "200": { description: "server, requests, database, email" }, "404": { $ref: "#/components/responses/notFound" } }
+  /api/developer/backup-done:
+    post:
+      tags: [developer]
+      summary: Note that a database backup was made now (developer; others get 404). Only saves the date.
+      responses: { "200": { description: "the backup note: lastAt, daysAgo, due" }, "404": { $ref: "#/components/responses/notFound" } }
   /api/developer/shops:
     get:
       tags: [developer]

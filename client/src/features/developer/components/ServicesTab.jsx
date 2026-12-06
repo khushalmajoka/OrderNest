@@ -229,6 +229,20 @@ const ServicesTab = () => {
     void loadQuality();
   }, [loadQuality]);
 
+  // "I made a backup": the server only saves today's date, nothing else
+  const [noting, setNoting] = useState(false);
+  const noteBackup = async () => {
+    setNoting(true);
+    try {
+      const res = await axios.post(`${base}/api/developer/backup-done`, {}, { headers: headers() });
+      setData((old) => (old ? { ...old, backup: res.data } : old));
+    } catch {
+      setError("Could not save the backup date. Try again in a moment.");
+    } finally {
+      setNoting(false);
+    }
+  };
+
   const server = data?.server;
   const requests = data?.requests;
   const db = data?.database;
@@ -333,6 +347,28 @@ const ServicesTab = () => {
               )}
             </>
           )}
+        </Card>
+      )}
+
+      {data?.backup && (
+        <Card
+          title="Backup"
+          info="The free database does not keep backups for you. A backup is a copy of all your data saved on your own computer, so nothing is lost if something goes wrong. Make one about once a month."
+          note="Run .local-tests/backup-db.sh on your Mac (live database: ordernest). It asks for the database address and saves a copy in the OrderNest-backups folder. Then press the button here."
+        >
+          <p className={`text-sm ${data.backup.due ? "text-red-700 font-medium" : "text-gray-700"}`} role={data.backup.due ? "alert" : undefined}>
+            {data.backup.lastAt
+              ? `Last backup: ${data.backup.daysAgo === 0 ? "today" : `${data.backup.daysAgo} days ago`} (${dateTime(data.backup.lastAt)}).${data.backup.due ? " Time to make a new one." : ""}`
+              : "No backup has been noted yet. Make one now."}
+          </p>
+          <button
+            type="button"
+            onClick={noteBackup}
+            disabled={noting}
+            className="mt-2 min-h-[44px] px-4 rounded-lg bg-orange-600 text-white text-sm font-medium disabled:opacity-60"
+          >
+            {noting ? "Saving..." : "I made a backup"}
+          </button>
         </Card>
       )}
 

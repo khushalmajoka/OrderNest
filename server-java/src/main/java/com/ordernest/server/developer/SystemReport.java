@@ -47,12 +47,14 @@ class SystemReport {
     private final ObjectMapper mapper;
     private final RequestStats requests;
     private final ServerStarts starts;
+    private final BackupNote backup;
 
     private volatile Map<String, Object> emailAnswer;
     private volatile Instant emailAsked = Instant.EPOCH;
 
     SystemReport(MongoTemplate mongo, Environment env, AppSettings settings, ObjectMapper mapper, RequestStats requests,
-            ServerStarts starts) {
+            ServerStarts starts, BackupNote backup) {
+        this.backup = backup;
         this.mongo = mongo;
         this.env = env;
         this.settings = settings;
@@ -67,7 +69,16 @@ class SystemReport {
         body.put("requests", requests.snapshot());
         body.put("database", database());
         body.put("email", email());
+        body.put("backup", backupState());
         return body;
+    }
+
+    private Map<String, Object> backupState() {
+        try {
+            return backup.state();
+        } catch (RuntimeException e) {
+            return Map.of("due", true);
+        }
     }
 
     private Map<String, Object> server() {

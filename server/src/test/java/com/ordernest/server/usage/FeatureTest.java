@@ -18,7 +18,7 @@ class FeatureTest {
     // While both servers run, they must count exactly the same features
     @Test
     void sameListAsTheNodeServer() throws IOException {
-        String node = Files.readString(Path.of("../server/utils/usageFeatures.js"));
+        String node = Files.readString(Path.of("../server-node/utils/usageFeatures.js"));
         Matcher entry = Pattern
                 .compile("\\{ key: \"([^\"]+)\", label: \"([^\"]+)\", group: \"([^\"]+)\", where: \"([^\"]+)\" \\}")
                 .matcher(node);

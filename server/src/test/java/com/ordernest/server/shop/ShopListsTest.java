@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /** The settings are checked against the same lists as in the Node server. */
 class ShopListsTest {
 
-    private static final Path MODELS = Path.of("../server/models");
+    private static final Path MODELS = Path.of("../server-node/models");
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]*)\"");
 
     @Test

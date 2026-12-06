@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 
 echo "1/3 Building the Java server..."
-(cd "$ROOT/server-java" && JWT_SECRET=build-only ./mvnw -B -ntp -q package -DskipTests)
+(cd "$ROOT/server" && JWT_SECRET=build-only ./mvnw -B -ntp -q package -DskipTests)
 
 echo "2/3 Building the website for the test server..."
 (cd "$ROOT/client" && [ -d node_modules ] || npm ci)

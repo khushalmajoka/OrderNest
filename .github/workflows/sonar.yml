@@ -31,7 +31,7 @@ jobs:
           cache: maven
       - name: Build and test the Java server (with coverage)
         run: ./mvnw -B -ntp verify
-        working-directory: server-java
+        working-directory: server
       - uses: actions/setup-node@v7
         with:
           node-version: "24"

@@ -36,7 +36,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - name: Build the Java server
         run: JWT_SECRET=build-only ./mvnw -B -ntp -q package -DskipTests
-        working-directory: server-java
+        working-directory: server
       - name: Build the website (pointing at the throwaway server)
         run: |
           npm ci

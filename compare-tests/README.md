@@ -8,8 +8,8 @@ and no real email service is ever used.
 
 ## Run
 
-Needs Docker running, and `npm install` done once in `server/`. For Java, build it first:
-`cd server-java && ./mvnw package`.
+Needs Docker running, and `npm install` done once in `server-node/`. For Java, build it first:
+`cd server && ./mvnw package`.
 
 ```bash
 node compare-tests/run.js                 # Node against Node (must show 0)

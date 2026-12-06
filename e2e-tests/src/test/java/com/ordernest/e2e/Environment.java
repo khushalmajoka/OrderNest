@@ -53,7 +53,7 @@ final class Environment {
     private void start() {
         refuseUnlessLocal(API, WEB);
         Path root = Path.of("").toAbsolutePath().getParent();
-        Path jar = root.resolve("server-java/target/app.jar");
+        Path jar = root.resolve("server/target/app.jar");
         Path site = Path.of("target/web").toAbsolutePath();
         if (!Files.exists(jar)) {
             throw new IllegalStateException("The Java server is not built: " + jar + " (run e2e-tests/run.sh)");

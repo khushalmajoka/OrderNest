@@ -9,7 +9,7 @@ const os = require("os");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..", "..");
-const SERVER = path.join(ROOT, "server");
+const SERVER = path.join(ROOT, "server-node");
 const need = createRequire(path.join(SERVER, "package.json"));
 
 const MONGO_PORT = 27099;
@@ -80,7 +80,7 @@ const startMail = () => {
 
 const LAUNCHERS = {
   node: () => ({ cmd: process.execPath, args: [path.join(SERVER, "index.js")] }),
-  java: () => ({ cmd: "java", args: ["-jar", path.join(ROOT, "server-java", "target", "app.jar")] }),
+  java: () => ({ cmd: "java", args: ["-jar", path.join(ROOT, "server", "target", "app.jar")] }),
 };
 
 // `port` lets two servers share one database and its mail box (see cross.js)

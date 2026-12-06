@@ -3,7 +3,7 @@
 // letters only (any language), at least 2 letters, and not a placeholder such
 // as "N", "NA", "n/a", "xx", "none", "test", "pata nahi".
 //
-// (The same rules are in server/utils/customerName.js: keep them the same.
+// (The same rules are in server-node/utils/customerName.js: keep them the same.
 // The server decides; this only warns earlier, before saving.)
 
 // Placeholders, written without spaces or punctuation, lower case

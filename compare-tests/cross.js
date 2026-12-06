@@ -2,7 +2,7 @@
 // server makes (accounts, logins, password fingerprints, emailed codes, shops, staff, products, orders) must
 // work on the other. Everything is on this computer with a throwaway database.
 //
-//   node compare-tests/cross.js     (build Java first: cd server-java && ./mvnw package)
+//   node compare-tests/cross.js     (build Java first: cd server && ./mvnw package)
 const env = require("./lib/env");
 
 const jwt = env.need("jsonwebtoken");

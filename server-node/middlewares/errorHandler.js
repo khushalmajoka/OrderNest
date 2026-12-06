@@ -1,4 +1,4 @@
-// filepath: server/middlewares/errorHandler.js
+// filepath: server-node/middlewares/errorHandler.js
 function errorHandler(err, req, res, next) {
   // Full error stays in server logs only
   console.error(`${req.method} ${req.originalUrl} ->`, err.stack || err);

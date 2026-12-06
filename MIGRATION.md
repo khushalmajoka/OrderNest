@@ -60,5 +60,5 @@ would not exist in Node.
 
 ## Still to do
 
-After a month without trouble: remove `server/` and `compare-tests/`, rename `server-java/`,
-and suspend the Node server.
+After a month without trouble: remove `server-node/` and `compare-tests/`,
+and suspend the Node server. (The Java server's folder is `server/` since 2026-12.)

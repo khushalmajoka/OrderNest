@@ -6,8 +6,8 @@ manage orders; customers track an order with the Order ID and their phone number
 | Folder | What it is |
 |---|---|
 | `client/` | The web app: React, Tailwind. Deployed on Vercel |
-| `server-java/` | **The API in use:** Java 21, Spring Boot 4, MongoDB. Docker image, deployed on Render |
-| `server/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
+| `server/` | **The API in use:** Java 21, Spring Boot 4, MongoDB. Docker image, deployed on Render |
+| `server-node/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
 | `compare-tests/` | Sends the same requests to both servers and compares answers and database changes |
 
 ## What it does
@@ -52,7 +52,7 @@ The server uses `mongodb://localhost:27017/ordernest-test` unless `MONGO_URI` sa
 The website needs one setting: `REACT_APP_BASE_URL`, the server's address.
 `REACT_APP_ENV_NAME=dev` shows a "DEV - test copy" strip.
 
-The server never creates or changes database indexes.
+At start the server adds any missing database indexes (it never removes or changes one).
 
 ## Live and dev
 
@@ -67,14 +67,14 @@ then `dev`, then tried by hand, then `master`.
 ## Tests
 
 ```bash
-cd server-java && ./mvnw verify          # Java tests (needs Docker)
+cd server && ./mvnw verify          # Java tests (needs Docker)
 node compare-tests/run.js --b java       # Java against Node, every endpoint (needs Docker)
 node compare-tests/cross.js              # both servers on one database
 ```
 
 GitHub runs these on every push that touches a server.
 
-The API is described in [server-java/openapi.yaml](server-java/openapi.yaml).
+The API is described in [server/openapi.yaml](server/openapi.yaml).
 
 ## Good to know
 

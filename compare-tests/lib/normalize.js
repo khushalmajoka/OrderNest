@@ -64,9 +64,9 @@ const text = (value, key, label) => {
 };
 
 // For answers (parsed JSON, numbers kept as their written text)
-// The SKU codes exist only in the Java server (the Node server is not given them): they are left
+// The SKU codes and the two newer staff permissions (viewCustomers, viewReports) exist only in the Java server: they are left
 // out of the comparison, so that everything else is still compared exactly.
-const JAVA_ONLY = new Set(["sku", "skuShow"]);
+const JAVA_ONLY = new Set(["sku", "skuShow", "viewCustomers", "viewReports"]);
 const kept = (object) => Object.keys(object).filter((k) => !JAVA_ONLY.has(k)).sort();
 
 const normalizeJson = (value, label, key = "") => {

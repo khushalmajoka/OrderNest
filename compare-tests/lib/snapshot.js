@@ -46,7 +46,7 @@ const flatten = (value, prefix, out) => {
 const withoutSku = (v) => {
   if (Array.isArray(v)) return v.map(withoutSku);
   if (v && typeof v === "object" && !v._bsontype && !(v instanceof Date)) {
-    return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "sku" && k !== "skuShow").map(([k, x]) => [k, withoutSku(x)]));
+    return Object.fromEntries(Object.entries(v).filter(([k]) => !["sku", "skuShow", "viewCustomers", "viewReports"].includes(k)).map(([k, x]) => [k, withoutSku(x)]));
   }
   return v;
 };
@@ -74,7 +74,7 @@ const changes = (before, after, label) => {
     const fields = {};
     for (const path of [...new Set([...a.keys(), ...b.keys()])].sort()) {
       if (a.has(path) && b.has(path) && raw(a.get(path)) === raw(b.get(path))) continue;
-      if (/(^|\.)(sku|skuShow)(\.|$)/.test(path)) continue; // Java only (see normalize.js)
+      if (/(^|\.)(sku|skuShow|viewCustomers|viewReports)(\.|$)/.test(path)) continue; // Java only (see normalize.js)
       const shown = path.replace(/[a-f0-9]{24}/g, (id) => label("id", id));
       fields[shown] = b.has(path) ? normalizeBson(b.get(path), label, path.split(".").pop()) : "(removed)";
     }

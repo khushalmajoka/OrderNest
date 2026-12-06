@@ -18,6 +18,9 @@ public class AppSettings {
         this.env = env;
         if (jwtSecret().isEmpty()) {
             LoggerFactory.getLogger(AppSettings.class).warn("JWT_SECRET is not set: nobody can be logged in");
+        } else if (jwtSecret().length() < 32) {
+            LoggerFactory.getLogger(AppSettings.class).warn(
+                    "JWT_SECRET is short ({} characters). Use 48 or more random characters.", jwtSecret().length());
         }
     }
 

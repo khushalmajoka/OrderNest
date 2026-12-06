@@ -93,4 +93,11 @@ class ContactApiTest {
         }
         assertEquals(429, post("10.1.0.9", body("question", "Ravi", "ravi@example.com", "How do I add a product?", "")).statusCode());
     }
+
+    @Test
+    void aBigBodyFromSomeoneNotLoggedInIsRefusedBeforeItIsRead() throws Exception {
+        String big = body("bug", "A", "a@example.com", "x".repeat(70 * 1024), "");
+        assertEquals(413, post("10.1.0.20", big).statusCode());
+        assertEquals(0, mongo.getCollection("contactmessages").countDocuments());
+    }
 }

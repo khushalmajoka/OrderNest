@@ -19,12 +19,14 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Reads a JSON body once, before anything else looks at the request, with the
- * Node server's rules: only objects and lists, at most 10 MB, and a body that
+ * Node server's rules: only objects and lists, at most 10 MB (64 KB when not logged in), and a body that
  * is not JSON is refused even before the login is checked.
  */
 class JsonBodyFilter extends OncePerRequestFilter {
 
     static final int LIMIT = 10 * 1024 * 1024;
+    /** Someone not logged in (login, contact, tracking...) never needs a big body. */
+    static final int LIMIT_NOT_LOGGED_IN = 64 * 1024;
 
     private final ObjectMapper mapper;
 
@@ -36,12 +38,13 @@ class JsonBodyFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         if (isJson(request.getContentType())) {
-            if (request.getContentLengthLong() > LIMIT) {
+            int limit = request.getHeader("Authorization") == null ? LIMIT_NOT_LOGGED_IN : LIMIT;
+            if (request.getContentLengthLong() > limit) {
                 refuse(response, 413, "request entity too large");
                 return;
             }
-            byte[] bytes = request.getInputStream().readNBytes(LIMIT + 1);
-            if (bytes.length > LIMIT) {
+            byte[] bytes = request.getInputStream().readNBytes(limit + 1);
+            if (bytes.length > limit) {
                 refuse(response, 413, "request entity too large");
                 return;
             }

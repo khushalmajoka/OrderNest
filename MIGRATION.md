@@ -48,17 +48,7 @@ while a real shop kept working.
 | Order numbers made by two servers at once | One atomic step in the database |
 | Sorting Hindi names differs | Matched to the old order |
 
-## Going back to Node (kept possible for at least a month)
+## After the move
 
-The Node server stays deployed and untouched, and reads everything Java writes.
-
-1. In the live website's settings, set `REACT_APP_BASE_URL` to the Node server's address.
-2. Redeploy the website.
-
-Nothing in the database has to change. A server feature added only to Java after the move
-would not exist in Node.
-
-## Still to do
-
-After a month without trouble: remove `server-node/` and `compare-tests/`,
-and suspend the Node server. (The Java server's folder is `server/` since 2026-12.)
+The Node server and the comparison tests were removed in December 2026. The last version that
+has them is tagged `node-final` in Git.

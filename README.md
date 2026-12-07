@@ -38,12 +38,13 @@ Browser  ->  Website (React, Tailwind; on Vercel)
 | `client/` | The website |
 | `client/src/features/` | One folder per part of the app: orders, products, customers, reports, ... |
 | `client/src/common/` | Pieces shared by those parts |
-| `server/` | **The API in use** |
+| `server/` | The API |
 | `server/src/main/java/com/ordernest/server/` | One package per part: `order`, `product`, `shop`, `auth`, `security`, ... |
-| `server-node/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
 | `e2e-tests/` | Browser tests (Selenium): a robot clicks through the app ([how](e2e-tests/README.md)) |
-| `compare-tests/` | Sends the same requests to both APIs and compares answers and database changes |
 | `compose.yaml` | Runs the whole app on your computer |
+
+The API was first written in Node and moved to Java while the shop kept working: see
+[MIGRATION.md](MIGRATION.md).
 
 ## Run it on your computer
 
@@ -117,8 +118,6 @@ then `dev`, then tried by hand, then `master`.
 cd server && ./mvnw verify               # Java tests (needs Docker)
 CI=true npm --prefix client test         # website tests
 e2e-tests/run.sh                         # browser tests (needs Docker and Chrome)
-node compare-tests/run.js --b java       # Java against Node, every endpoint (needs Docker)
-node compare-tests/cross.js              # both servers on one database
 ```
 
 GitHub runs the server and browser tests when the code changes, and scans it with SonarQube Cloud.

@@ -1,7 +1,6 @@
 # Node modules
 node_modules/
 client/node_modules/
-server-node/node_modules/
 
 # Logs
 *.log

@@ -3,8 +3,7 @@ info:
   title: OrderNest API
   version: "1"
   description: |
-    The contract both backends (Node and Java) must keep. The exact behaviour
-    is checked by the comparison tests in compare-tests/.
+    The contract between the website and the server.
 
     Errors are JSON with either `error` or `message` (kept as the app expects):
     login and permission checks use `error`; most other checks use `message`;

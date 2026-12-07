@@ -5,15 +5,11 @@ name: Backend checks
 on:
   push:
     paths:
-      - "server-node/**"
       - "server/**"
-      - "compare-tests/**"
       - ".github/workflows/backend-checks.yml"
   pull_request:
     paths:
-      - "server-node/**"
       - "server/**"
-      - "compare-tests/**"
       - ".github/workflows/backend-checks.yml"
 
 permissions:
@@ -37,30 +33,3 @@ jobs:
           cache: maven
       - run: ./mvnw -B -ntp verify
         working-directory: server
-
-  compare:
-    name: Compare the servers
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: server-node/package-lock.json
-      - run: npm ci
-        working-directory: server-node
-      # Node against Node: all endpoints, proves the tool and the tests are sound
-      - run: node compare-tests/run.js
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-      - run: ./mvnw -B -ntp -q package -DskipTests
-        working-directory: server
-      # Node against Java: every endpoint
-      - run: node compare-tests/run.js --b java
-      # both servers on ONE database, as during the move: logins and codes work across
-      - run: node compare-tests/cross.js

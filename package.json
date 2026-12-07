@@ -1,8 +1,7 @@
 {
   "scripts": {
     "start": "concurrently -n server,client -c cyan,green \"cd server && ./mvnw -q spring-boot:run\" \"npm --prefix client start\"",
-    "start:node": "concurrently -n server,client -c cyan,green \"npm --prefix server-node run dev\" \"npm --prefix client start\"",
-    "install:all": "npm install && npm --prefix server-node install && npm --prefix client install"
+    "install:all": "npm install && npm --prefix client install"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

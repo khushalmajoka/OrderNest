@@ -1,15 +1,11 @@
 # OrderNest
 
-Order management and tracking for small shops. The shop owner (admin) and staff
-manage orders; customers track an order with the Order ID and their phone number.
+Order management and tracking for small shops.
 
-| Folder | What it is |
-|---|---|
-| `client/` | The web app: React, Tailwind. Deployed on Vercel |
-| `server/` | **The API in use:** Java 21, Spring Boot 4, MongoDB. Docker image, deployed on Render |
-| `server-node/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
-| `compare-tests/` | Sends the same requests to both servers and compares answers and database changes |
-| `e2e-tests/` | Browser tests (Selenium): a robot clicks through the app ([how](e2e-tests/README.md)) |
+**Why:** a small shop that takes custom orders has to remember who ordered what, what is paid,
+what is due today and what to tell the customer. OrderNest keeps all of that in one place, on a
+phone or a computer. The shop owner (admin) and staff manage orders; customers track an order
+with the Order ID and their phone number.
 
 ## What it does
 
@@ -25,21 +21,66 @@ manage orders; customers track an order with the Order ID and their phone number
 - Public order tracking for customers
 - About, Contact, Privacy and Terms pages; the contact form emails the support address
 
+## How it is built
+
+```
+Browser  ->  Website (React, Tailwind; on Vercel)
+                |
+                v
+             API (Java 21, Spring Boot 4; Docker on Render)  ->  MongoDB (Atlas)
+                |
+                v
+             Redis (optional, request limits) and Brevo (emails)
+```
+
+| Folder | What it is |
+|---|---|
+| `client/` | The website |
+| `client/src/features/` | One folder per part of the app: orders, products, customers, reports, ... |
+| `client/src/common/` | Pieces shared by those parts |
+| `server/` | **The API in use** |
+| `server/src/main/java/com/ordernest/server/` | One package per part: `order`, `product`, `shop`, `auth`, `security`, ... |
+| `server-node/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
+| `e2e-tests/` | Browser tests (Selenium): a robot clicks through the app ([how](e2e-tests/README.md)) |
+| `compare-tests/` | Sends the same requests to both APIs and compares answers and database changes |
+| `compose.yaml` | Runs the whole app on your computer |
+
 ## Run it on your computer
 
-You need Java 21, Node 22 or newer, and a MongoDB on your computer (for example
-`docker run -d -p 27017:27017 mongo:8.0`). Never point it at a live database.
+You need only [Docker Desktop](https://www.docker.com/products/docker-desktop/) (and Git).
+
+```bash
+git clone https://github.com/khushalmajoka/OrderNest.git && cd OrderNest && docker compose up --build
+```
+
+Already have the code? In its folder:
+
+```bash
+docker compose up --build
+```
+
+The first run takes a few minutes. When it says `webpack compiled`, open
+<http://localhost:3000/shop> and press **Sign up**: no email code is needed on your computer.
+
+- You get an empty database of your own. It never connects to the live app, and sends no emails.
+- Website changes show by themselves. After a server change, press Ctrl+C and run the command again.
+- Stop: Ctrl+C. Start over with an empty database: `docker compose down -v`.
+- Ports 3000 and 8080 must be free.
+
+### Without Docker for the app (faster server restarts)
+
+You need Java 21, Node 22 or newer, and a MongoDB on your computer
+(`docker run -d -p 27017:27017 mongo:8.0`). Never point it at a live database.
 
 1. Install: `npm run install:all`
 2. Create `client/.env` with `REACT_APP_BASE_URL=http://localhost:8080`
 3. Start both:
 
 ```bash
-JWT_SECRET=any-long-local-secret REQUIRE_EMAIL_VERIFICATION=false npm start
+JWT_SECRET=any-long-local-secret-of-32-characters REQUIRE_EMAIL_VERIFICATION=false npm start
 ```
 
 The server uses `mongodb://localhost:27017/ordernest-test` unless `MONGO_URI` says otherwise.
-`REQUIRE_EMAIL_VERIFICATION=false` lets new accounts work without an emailed code.
 
 ## Server settings (environment variables)
 

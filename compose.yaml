@@ -1,0 +1,49 @@
+# The whole app on your own computer with one command:  docker compose up --build
+# Everything here is for local use only: its own empty database, no emails, and a key that is not a secret.
+name: ordernest-local
+
+services:
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build: ./server
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017/ordernest-local
+      JWT_SECRET: local-computer-only-this-is-not-a-secret-0000
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      CORS_ORIGINS: http://localhost:3000
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  web:
+    image: node:24
+    working_dir: /app
+    depends_on:
+      - server
+    environment:
+      REACT_APP_BASE_URL: http://localhost:8080
+      BROWSER: none
+      # so that saved changes are noticed from inside Docker
+      CHOKIDAR_USEPOLLING: "true"
+    command: sh -c "npm ci --no-audit --no-fund && npm start"
+    volumes:
+      - ./client:/app
+      - web-modules:/app/node_modules
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  mongo-data:
+  web-modules:

@@ -1,0 +1,33 @@
+# Security updates only (no routine version updates), and one combined pull request per folder
+# instead of one for every small library.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      website-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: maven
+    directory: /server
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      server-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: maven
+    directory: /e2e-tests
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      browser-test-security:
+        applies-to: security-updates
+        patterns: ["*"]

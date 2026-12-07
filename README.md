@@ -100,3 +100,9 @@ developer page. The database user the server uses only needs `readWrite` on its 
 - Requests from people who are not logged in are limited in size and number.
 - The free server plan sleeps after 15 quiet minutes. The app wakes it when the
   login page opens.
+
+## License and contributing
+
+The code is public to read and to contribute to, but it is **not open source**: you may not use it
+for real work, copy it or sell it without permission. See [LICENSE](LICENSE). Contributions are
+welcome as pull requests to the `dev` branch.

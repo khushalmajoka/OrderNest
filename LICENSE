@@ -1,0 +1,31 @@
+OrderNest License (all rights reserved)
+
+Copyright (c) 2025-2026 Khushal Majoka. All rights reserved.
+
+This code is public so that people can read it and help improve it.
+It is NOT open source.
+
+You may:
+  1. Read the code.
+  2. Fork it on GitHub, and download and run it on your own computer,
+     only to prepare a contribution to this project.
+  3. Send your changes back as a pull request.
+
+Without written permission from Khushal Majoka, you may NOT:
+  1. Use OrderNest, or any part of it, for a shop, business or any other
+     real work, whether changed or not and whether paid or free.
+  2. Sell, rent, license or otherwise charge for it.
+  3. Copy, publish, share or host it, or a version made from it.
+  4. Use the name "OrderNest" or its logo for another product.
+
+Contributions: by sending a contribution (for example a pull request), you
+confirm that you wrote it or may give it, and you give Khushal Majoka a
+permanent, worldwide, free right to use, change, license and sell it as
+part of OrderNest or otherwise.
+
+Libraries and other third-party files used by this project (for example the
+spelling dictionary in client/public/spelling) keep their own licenses.
+
+The software is provided "as is", without warranty of any kind.
+
+To ask for permission: ordernest.support@gmail.com

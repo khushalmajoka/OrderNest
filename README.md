@@ -9,17 +9,21 @@ manage orders; customers track an order with the Order ID and their phone number
 | `server/` | **The API in use:** Java 21, Spring Boot 4, MongoDB. Docker image, deployed on Render |
 | `server-node/` | The earlier Node/Express API, kept for a while as the way back (see [MIGRATION.md](MIGRATION.md)) |
 | `compare-tests/` | Sends the same requests to both servers and compares answers and database changes |
+| `e2e-tests/` | Browser tests (Selenium): a robot clicks through the app ([how](e2e-tests/README.md)) |
 
 ## What it does
 
+- Dashboard: today's numbers, what needs action, charts; a fuller Reports page with Excel download
 - Orders: create (pick products or just type), edit in place, bulk status change, delete,
   Excel upload and export, search, filters, sorting, paging
 - Products with sizes, prices, categories and pictures; a public catalog behind a secret link
-- Roles: admin and staff (the admin decides what each staff member may do)
+- Customers: who ordered, how often, with filters and labels
+- Roles: admin and staff (the admin decides what each staff member may do); a My account page
 - Delivery slip, share picture, ready-made WhatsApp messages
 - Activity history, needs-review list, tools to close old orders and clean up names
 - Sign-up with an emailed code, forgot password, change password and email
 - Public order tracking for customers
+- About, Contact, Privacy and Terms pages; the contact form emails the support address
 
 ## Run it on your computer
 
@@ -48,6 +52,8 @@ The server uses `mongodb://localhost:27017/ordernest-test` unless `MONGO_URI` sa
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | another way to send mail, where mail ports are open |
 | `DEVELOPER_EMAILS` | accounts that may open the developer page and work inside a shop |
 | `APP_TIMEZONE` | the shop's time zone for "today" and order numbers (default `Asia/Kolkata`) |
+| `SUPPORT_EMAIL` | where contact-form messages are sent |
+| `REDIS_URL`, `REDIS_PREFIX` | optional: keeps the request limits in Redis; without it they are kept in memory |
 
 The website needs one setting: `REACT_APP_BASE_URL`, the server's address.
 `REACT_APP_ENV_NAME=dev` shows a "DEV - test copy" strip.
@@ -67,14 +73,22 @@ then `dev`, then tried by hand, then `master`.
 ## Tests
 
 ```bash
-cd server && ./mvnw verify          # Java tests (needs Docker)
+cd server && ./mvnw verify               # Java tests (needs Docker)
+CI=true npm --prefix client test         # website tests
+e2e-tests/run.sh                         # browser tests (needs Docker and Chrome)
 node compare-tests/run.js --b java       # Java against Node, every endpoint (needs Docker)
 node compare-tests/cross.js              # both servers on one database
 ```
 
-GitHub runs these on every push that touches a server.
+GitHub runs the server and browser tests when the code changes, and scans it with SonarQube Cloud.
 
 The API is described in [server/openapi.yaml](server/openapi.yaml).
+
+## Backups
+
+A free MongoDB Atlas cluster makes no backups. Make one with `mongodump` about once a month and
+keep it somewhere private (it holds real customer details), then press "I made a backup" on the
+developer page. The database user the server uses only needs `readWrite` on its own database.
 
 ## Good to know
 
@@ -82,6 +96,7 @@ The API is described in [server/openapi.yaml](server/openapi.yaml).
   and are unique per shop, also when many are made at the same moment.
 - Every request is checked on the server for the person's role and powers, so
   hiding a button on screen is never the only protection.
-- Activity lines are kept for 6 months and then removed automatically.
+- Activity lines are kept for 6 months and contact messages for 12 months, then removed automatically.
+- Requests from people who are not logged in are limited in size and number.
 - The free server plan sleeps after 15 quiet minutes. The app wakes it when the
   login page opens.

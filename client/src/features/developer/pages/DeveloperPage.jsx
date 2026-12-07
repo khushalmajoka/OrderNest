@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import axios from "axios";
 import ServicesTab from "../components/ServicesTab";
+import LogoutDialog from "../../shop/components/LogoutDialog";
+import { clearSession } from "../../whatsNew/whatsNewStorage";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { clearDevShop, getDevShop, setDevShop } from "../../../common/utils/devShop";
 
@@ -41,6 +43,8 @@ const DeveloperPage = () => {
   const [shopList, setShopList] = useState(null);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState(null);
+  const [picked, setPicked] = useState(""); // the shop chosen in the top box
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   // Only the newest request may show its answer (an older, slower one is dropped)
   const latest = useRef(0);
@@ -88,6 +92,11 @@ const DeveloperPage = () => {
     window.location.assign("/developer");
   };
 
+  const logOut = () => {
+    clearSession();
+    window.location.assign("/shop");
+  };
+
   // Nobody logged in, or not the developer: sent to the first page like any
   // unknown address. Nothing of this page is shown until the server has said yes.
   if (!localStorage.getItem("token") || denied) return <Navigate to="/" replace />;
@@ -126,8 +135,44 @@ const DeveloperPage = () => {
                 </button>
               </>
             ) : null}
+            <button
+              type="button"
+              onClick={() => setConfirmingLogout(true)}
+              className="px-4 py-2 min-h-[40px] rounded-lg border border-stone-300 bg-white text-stone-800 font-medium hover:bg-stone-100"
+            >
+              Log out
+            </button>
           </div>
         </div>
+
+        {/* on every tab: go into a shop without going back to the list */}
+        {shopList?.length > 0 && (
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-sm text-gray-700 min-w-0">
+              <span className="block text-xs text-gray-500 mb-1">Open a shop</span>
+              <select
+                className="border border-gray-300 rounded-lg px-3 py-2 min-h-[40px] text-sm bg-white max-w-full"
+                value={picked}
+                onChange={(e) => setPicked(e.target.value)}
+              >
+                <option value="">Choose a shop...</option>
+                {shopList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              disabled={!picked}
+              onClick={() => openShop(shopList.find((s) => s.id === picked))}
+              className="px-4 py-2 min-h-[40px] rounded-lg bg-indigo-600 text-white text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Open
+            </button>
+          </div>
+        )}
 
         <div role="tablist" aria-label="Developer pages" className="flex gap-2">
           {[["use", "Use of the app"], ["services", "Services and limits"]].map(([id, label]) => (
@@ -342,6 +387,7 @@ const DeveloperPage = () => {
         )}
         </div>
       </div>
+      {confirmingLogout && <LogoutDialog onStay={() => setConfirmingLogout(false)} onLogout={logOut} />}
     </div>
   );
 };

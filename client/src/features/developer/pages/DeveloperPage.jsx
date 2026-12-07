@@ -43,7 +43,6 @@ const DeveloperPage = () => {
   const [shopList, setShopList] = useState(null);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState(null);
-  const [picked, setPicked] = useState(""); // the shop chosen in the top box
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   // Only the newest request may show its answer (an older, slower one is dropped)
@@ -145,59 +144,7 @@ const DeveloperPage = () => {
           </div>
         </div>
 
-        {/* on every tab: go into a shop without going back to the list */}
-        {shopList?.length > 0 && (
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-sm text-gray-700 min-w-0">
-              <span className="block text-xs text-gray-500 mb-1">Open a shop</span>
-              <select
-                className="border border-gray-300 rounded-lg px-3 py-2 min-h-[40px] text-sm bg-white max-w-full"
-                value={picked}
-                onChange={(e) => setPicked(e.target.value)}
-              >
-                <option value="">Choose a shop...</option>
-                {shopList.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              disabled={!picked}
-              onClick={() => openShop(shopList.find((s) => s.id === picked))}
-              className="px-4 py-2 min-h-[40px] rounded-lg bg-indigo-600 text-white text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Open
-            </button>
-          </div>
-        )}
-
-        <div role="tablist" aria-label="Developer pages" className="flex gap-2">
-          {[["use", "Use of the app"], ["services", "Services and limits"]].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`dev-tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`dev-panel-${id}`}
-              onClick={() => setTab(id)}
-              className={`px-4 py-2 min-h-[40px] rounded-lg text-sm font-medium border ${tab === id ? "bg-orange-700 text-white border-orange-700" : "bg-white text-stone-800 border-stone-300 hover:bg-stone-100"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {tab === "services" && (
-          <div role="tabpanel" id="dev-panel-services" aria-labelledby="dev-tab-services">
-            <ServicesTab />
-          </div>
-        )}
-
-        <div role="tabpanel" id="dev-panel-use" aria-labelledby="dev-tab-use" hidden={tab !== "use"} className="space-y-6">
+        {/* above the tabs, so a shop can be opened from any of them */}
         <section className="bg-white rounded-xl shadow-sm border border-stone-200 p-4">
           <h2 className="text-sm font-semibold text-gray-800 mb-1">Shops</h2>
           <p className="text-xs text-gray-500 mb-3">
@@ -208,7 +155,7 @@ const DeveloperPage = () => {
           ) : shopList.length === 0 ? (
             <p className="text-sm text-gray-600">There are no shops yet.</p>
           ) : (
-            <ul className="divide-y" aria-label="Shops">
+            <ul className="divide-y max-h-72 overflow-y-auto" aria-label="Shops">
               {shopList.map((s) => (
                 <li key={s.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -236,6 +183,30 @@ const DeveloperPage = () => {
           )}
         </section>
 
+        <div role="tablist" aria-label="Developer pages" className="flex gap-2">
+          {[["use", "Use of the app"], ["services", "Services and limits"]].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`dev-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls={`dev-panel-${id}`}
+              onClick={() => setTab(id)}
+              className={`px-4 py-2 min-h-[40px] rounded-lg text-sm font-medium border ${tab === id ? "bg-orange-700 text-white border-orange-700" : "bg-white text-stone-800 border-stone-300 hover:bg-stone-100"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "services" && (
+          <div role="tabpanel" id="dev-panel-services" aria-labelledby="dev-tab-services">
+            <ServicesTab />
+          </div>
+        )}
+
+        <div role="tabpanel" id="dev-panel-use" aria-labelledby="dev-tab-use" hidden={tab !== "use"} className="space-y-6">
         <div className="flex flex-wrap gap-3">
           <label className="text-sm text-gray-700">
             <span className="block text-xs text-gray-500 mb-1">Shop</span>

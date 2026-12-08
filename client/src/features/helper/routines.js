@@ -18,7 +18,7 @@ const SAYS = 4500;
 
 const ACTIVE = ["peek", "think", "peek", "potter"];
 const IDLE = ["tour", "cross", "flit", "middle", "house", "hang", "peek", "turnBack"];
-const GAMES = ["word", "kick", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang"];
+const GAMES = ["word", "kick", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek"];
 
 export const makeRoutines = (self, ui) => {
   const move = (walk, face, place, wait, then) => {

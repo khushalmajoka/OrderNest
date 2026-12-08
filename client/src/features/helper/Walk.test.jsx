@@ -189,6 +189,12 @@ test("a thought goes away by itself", async () => {
   await until(() => !query(".helper-chatter"), 6000);
 });
 
+test("a minute with nobody about, and it starts to play", async () => {
+  await pass(55000);
+  expect(["peek", undefined]).toContain(doing());
+  await until(() => doing() && doing() !== "peek", 20000);
+});
+
 test("Calm: it never wanders", async () => {
   localStorage.setItem("helperCalm:", "1");
   for (let t = 0; t < 400; t += 1) await pass(1000);

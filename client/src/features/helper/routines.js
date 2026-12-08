@@ -3,8 +3,8 @@
 // coming back) raises self.walk, which drops the rest of the chain.
 //
 // While someone is working it only does small things: looks in from an edge,
-// thinks, stretches. Left alone it walks and flies about, and a little later it
-// plays with the shop's name, logo and menu.
+// thinks, stretches. Left alone for a minute it walks and flies about, and plays
+// with the shop's name, logo and menu.
 import { LINES, THOUGHTS, dip, homeTop, menuItems, perches, seatOn, spot } from "./play";
 import { makeGames } from "./games";
 import { edgePeeks, sidePeeks, sizes, somethingAt } from "./places";
@@ -20,8 +20,7 @@ const PEEK_STAYS = 5000;
 const SAYS = 4500;
 
 const ACTIVE = ["peek", "think", "peek", "potter"];
-const IDLE = ["tour", "cross", "flit", "middle", "house", "hang", "peek", "turnBack"];
-const GAMES = ["word", "pull", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek", "domino", "numbers", "stash"];
+const IDLE = ["word", "pull", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek", "domino", "numbers", "stash"];
 
 // 0 to 1, so that no two stays are the same length
 const chance = () => (window.crypto?.getRandomValues ? window.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 : (Date.now() % 997) / 997);
@@ -369,7 +368,7 @@ export const makeRoutines = (self, ui) => {
     return left.splice(Math.floor(Date.now() / 700) % left.length, 1)[0];
   };
 
-  // What to do now. level 0: someone is around, 1: left alone a while, 2: longer
+  // What to do now. level 0: someone is around, 1: left alone for a minute
   self.antic = (level = 0) => {
     const turn = self.turn++;
     if (level === 0) {
@@ -379,7 +378,7 @@ export const makeRoutines = (self, ui) => {
     self.playing = true;
     // the rest after this one
     self.pause = between(8000, 22000);
-    const name = next(level === 2 ? GAMES : IDLE);
+    const name = next(IDLE);
     // not on this screen: something else that is
     return routines[name](turn) || routines.tour(turn) || routines.flit(turn);
   };

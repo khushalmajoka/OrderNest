@@ -22,8 +22,7 @@ import { homeArea, isNarrow, peekArea, sizes } from "./places";
 import { fieldProblem, findPerch, isEmptyArea } from "./spot";
 
 // how long nobody has done anything, and what the bird makes of it
-const PLAY_AFTER = 120000; // goes wandering
-const MORE_AFTER = 180000; // plays with the shop's name, logo and menu
+const PLAY_AFTER = 60000; // wanders and plays
 const SLIDE_BACK = 350; // borrowed things, when someone is back
 // the rest between two things it does
 const ACTIVE_EVERY = 20000;
@@ -386,8 +385,7 @@ const Helper = ({ kind }) => {
       const quiet = Date.now() - self.lastActive;
       // "Calm", or a device set to less motion: no wandering at all
       if (calm() || getCalm() || document.hidden || document.querySelector('[aria-modal="true"], .helper-menu')) return;
-      let level = 0;
-      if (quiet > PLAY_AFTER) level = quiet > MORE_AFTER ? 2 : 1;
+      const level = quiet > PLAY_AFTER ? 1 : 0;
       const every = level ? self.pause || IDLE_EVERY : ACTIVE_EVERY;
       // not in the middle of typing a word
       if (Date.now() - self.lastStroll < every || (!level && (typingNow() || quiet < 1500))) return;

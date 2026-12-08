@@ -41,6 +41,8 @@ const shortest = { getRandomValues: (list) => list.fill(0) };
 beforeEach(async () => {
   Object.defineProperty(window, "crypto", { value: shortest, configurable: true });
   jest.useFakeTimers();
+  // the same clock each run: what it picks next goes by the time
+  jest.setSystemTime(1800000000000);
   jest.spyOn(axios, "get").mockResolvedValue({ data: { account: { role: "admin" } } });
   await render(
     <MemoryRouter initialEntries={["/shop/orders"]}>
@@ -235,14 +237,16 @@ test.each(["word", "letter"])("a borrowed %s changes its writing on the way, the
   nav.remove();
 });
 
+const chanceOfLast = () => Object.defineProperty(window, "crypto", { value: { getRandomValues: (list) => list.fill(0xffffffff) }, configurable: true });
+
 test("the logo can take the place of the person's picture", async () => {
   const nav = layOut();
   const face = nav.appendChild(document.createElement("span"));
   face.setAttribute("data-helper-avatar", "");
   face.getBoundingClientRect = () => ({ left: 900, top: 18, width: 28, height: 28, right: 928, bottom: 46 });
-  // the last of the places each time
-  Object.defineProperty(window, "crypto", { value: { getRandomValues: (list) => list.fill(0xffffffff) }, configurable: true });
   await untilDoing("logo");
+  // the last of the places
+  chanceOfLast();
   await until(() => face.hasAttribute("data-helper-away"), 30000);
   expect(copy().style.transform).toContain("scale(0.7)");
   await until(() => !copy(), 60000);
@@ -452,6 +456,8 @@ test("takes a name out of the menu to its nest, goes about, and puts it back", a
   nav.querySelector("a").innerHTML = "<span>Orders</span>";
   const name = nav.querySelector("a span");
   name.getBoundingClientRect = () => ({ left: 520, top: 20, width: 60, height: 22, right: 580, bottom: 42 });
+  // nothing else here to take
+  nav.querySelector("img").remove();
   await untilDoing("stash");
   await until(() => copy(), 12000);
   expect(name.hasAttribute("data-helper-away")).toBe(true);

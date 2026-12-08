@@ -137,6 +137,12 @@ export const nameLetter = (turn) =>
 
 const LOOK = ["font", "color", "letterSpacing", "backgroundColor", "borderRadius", "padding", "display", "alignItems", "gap"];
 
+// how words are written: what changes on the way when they join other words
+export const writtenLike = (el) => {
+  const look = window.getComputedStyle(el);
+  return { fontFamily: look.fontFamily, fontSize: look.fontSize, fontWeight: look.fontWeight, color: look.color, letterSpacing: look.letterSpacing };
+};
+
 // the copy that gets moved about
 const prop = (stage, node, box) => {
   node.setAttribute("class", `${node.getAttribute("class") || ""} helper-prop`);
@@ -147,8 +153,10 @@ const prop = (stage, node, box) => {
     home: { left: box.left, top: box.top },
     width: box.width,
     height: box.height,
-    moveTo(left, top, ms, { turn = 0, ease = "ease-in-out", scale = 1 } = {}) {
-      node.style.transition = `transform ${ms}ms ${ease}, font-size ${ms}ms ease`;
+    // look: how it should be written by the time it gets there
+    moveTo(left, top, ms, { turn = 0, ease = "ease-in-out", scale = 1, look } = {}) {
+      node.style.transition = ["transform", "font-size", "font-weight", "color", "letter-spacing"].map((what) => `${what} ${ms}ms ${ease}`).join(", ");
+      Object.assign(node.style, look);
       node.style.transform = `translate(${Math.round(left - box.left)}px, ${Math.round(top - box.top)}px) rotate(${turn}deg) scale(${scale})`;
     },
   };
@@ -158,10 +166,10 @@ export const takeText = (stage, part) => {
   const copy = document.createElement("span");
   copy.style.display = "inline-block";
   copy.textContent = part.range.toString();
-  const look = window.getComputedStyle(part.holder);
-  Object.assign(copy.style, { font: look.font, color: look.color, letterSpacing: look.letterSpacing, lineHeight: `${part.box.height}px` });
+  const own = writtenLike(part.holder);
+  Object.assign(copy.style, own, { lineHeight: `${part.box.height}px` });
   window.CSS.highlights.set(HIDE, new window.Highlight(part.range));
-  return prop(stage, copy, part.box);
+  return { ...prop(stage, copy, part.box), own };
 };
 
 export const takeThing = (stage, el) => {

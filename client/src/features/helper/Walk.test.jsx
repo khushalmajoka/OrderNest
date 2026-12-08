@@ -213,6 +213,25 @@ const layOut = () => {
 };
 const copy = () => query(".helper-prop");
 
+test.each(["word", "letter"])("a borrowed %s changes its writing on the way, there and back", async (name) => {
+  const nav = layOut();
+  query("[data-helper-letters]").style.cssText = "font-size: 20px; font-weight: 600";
+  query("main h1").style.cssText = "font-size: 32px; font-weight: 700";
+  await untilDoing(name);
+  await until(() => copy(), 12000);
+  expect(copy().style.fontSize).toBe("20px");
+  await until(() => copy().style.fontSize === "32px", 8000);
+  expect(copy().style.transition).toContain("font-size 1900ms");
+  // on the way back it is told at the start, not when it has arrived
+  await until(() => copy().style.fontSize !== "32px", 30000);
+  expect(copy().style.fontSize).toBe("20px");
+  expect(copy().style.fontWeight).toBe("600");
+  expect(copy().style.transition).toContain("font-size 1900ms");
+  expect(window.CSS.highlights.has("helper-letter")).toBe(true);
+  await until(() => !copy(), 8000);
+  nav.remove();
+});
+
 test("the logo can take the place of the person's picture", async () => {
   const nav = layOut();
   const face = nav.appendChild(document.createElement("span"));

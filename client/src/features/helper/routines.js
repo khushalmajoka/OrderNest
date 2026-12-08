@@ -5,7 +5,7 @@
 // While someone is working it only does small things: looks in from an edge,
 // thinks, stretches. Left alone it walks and flies about, and a little later it
 // plays with the shop's name, logo and menu.
-import { LINES, THOUGHTS, barCharts, dip, heading, headingWithRoom, homeTop, logo, logoPlaces, menuItems, nameLetter, nameWord, perches, seatOn, spot, takeBars, takeText, takeThing, textBox } from "./play";
+import { LINES, THOUGHTS, barCharts, dip, heading, headingWithRoom, homeTop, logo, logoPlaces, menuItems, nameLetter, nameWord, perches, seatOn, spot, takeBars, takeText, takeThing, textBox, writtenLike } from "./play";
 import { edgePeeks, sidePeeks, sizes, somethingAt } from "./places";
 import { isEmptyArea } from "./spot";
 
@@ -460,7 +460,7 @@ export const makeRoutines = (self, ui) => {
 
   const carry = (walk, thing, to, ms, then) => {
     const at = under(thing, to);
-    thing.moveTo(to.left, to.top, ms, { scale: to.scale });
+    thing.moveTo(to.left, to.top, ms, { scale: to.scale, look: to.look });
     move(walk, "fly", { x: at.x, y: at.y, ms, ease: "ease-in-out" }, ms, then);
   };
 
@@ -469,11 +469,10 @@ export const makeRoutines = (self, ui) => {
     if (!destination) return null;
     return (thing) => {
       const words = textBox(destination);
-      const look = window.getComputedStyle(destination);
       return {
         left: Math.min(words.right + gap, window.innerWidth - thing.width * 1.4 - 8),
         top: words.top + (words.height - thing.height) / 2,
-        look: { fontSize: look.fontSize, fontWeight: look.fontWeight, color: look.color },
+        look: writtenLike(destination),
       };
     };
   }
@@ -488,7 +487,6 @@ export const makeRoutines = (self, ui) => {
       const thing = take(self.stage, taken);
       move(walk, "peck", { x: pickUp.x, y: pickUp.y, ms: 0 }, 900, () => {
         const to = placeFor(thing);
-        if (to.look) Object.assign(thing.node.style, to.look);
         carry(walk, thing, to, 1900, () => {
           // what was there makes way
           to.instead?.setAttribute("data-helper-away", "");
@@ -498,8 +496,8 @@ export const makeRoutines = (self, ui) => {
             const again = under(thing, to);
             move(walk, "peck", { x: again.x, y: again.y, ms: 500 }, 800, () => {
               to.instead?.removeAttribute("data-helper-away");
-              if (to.look) Object.assign(thing.node.style, { fontSize: "", fontWeight: "", color: "" });
-              carry(walk, thing, thing.home, 1900, () => {
+              // written its own way again by the time it is home
+              carry(walk, thing, { ...thing.home, look: thing.own }, 1900, () => {
                 self.putBack();
                 move(walk, "happy", { x: self.at, y: self.y, ms: 0 }, 700, () => flyHome(walk));
               });

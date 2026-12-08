@@ -1,4 +1,4 @@
-import { LogOut, Menu } from "lucide-react";
+import { Bird, LogOut, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SideDrawer from "./SideDrawer";
@@ -8,6 +8,8 @@ import NavMenu from "./NavMenu";
 import { navGroupsFor, navItemsFor } from "./navItems";
 import { getShopLogo } from "../../../common/utils/utils";
 import { preloadPage, preloadWhenIdle } from "../../../common/utils/pages";
+import { HELPERS, getHelper } from "../../helper/choice";
+import { helperAsk } from "../../helper/signals";
 
 // The top bar. On a computer (768 px and wider) the pages and Logout are right
 // here as icons, one click away (names are written next to the icons on wider
@@ -33,6 +35,7 @@ const Navbar = ({ shop, account, onLogout }) => {
     return () => clearTimeout(timer);
   }, [opening]);
   const openingItem = items.find((i) => i.path === opening);
+  const bird = HELPERS.find((h) => h.id === getHelper() && h.id !== "off");
 
   // Escape closes the logout question
   useEffect(() => {
@@ -123,7 +126,8 @@ const Navbar = ({ shop, account, onLogout }) => {
             alt="Shop Logo"
             className="w-10 h-10 shrink-0 rounded-full border border-stone-300 object-cover"
           />
-          <span className="text-lg md:text-xl font-semibold text-stone-900 truncate">
+          {/* data-helper-letters: the helper bird may play with these when nobody is about */}
+          <span data-helper-letters className="text-lg md:text-xl font-semibold text-stone-900 truncate">
             {shop.name || "Your Shop"}
           </span>
         </div>
@@ -168,6 +172,17 @@ const Navbar = ({ shop, account, onLogout }) => {
               <p className="text-xs text-stone-600">{isAdmin ? "Owner" : "Staff"}</p>
             </div>
             {groups.me.map((item) => menuLink(item))}
+            {bird && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={helperAsk}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-stone-800 hover:bg-stone-100 focus:bg-stone-100 focus:outline-none"
+              >
+                <Bird size={18} className="text-stone-500" aria-hidden="true" />
+                Ask {bird.label}
+              </button>
+            )}
             <button
               type="button"
               role="menuitem"
@@ -202,6 +217,7 @@ const Navbar = ({ shop, account, onLogout }) => {
           isDeveloper={Boolean(account?.isDeveloper)}
           account={account}
           onOpening={setOpening}
+          bird={bird?.label}
         />
       </div>
 

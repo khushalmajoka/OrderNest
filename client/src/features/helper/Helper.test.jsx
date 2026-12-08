@@ -74,8 +74,14 @@ test("Settings changes the bird at once, for this person only", async () => {
   expect(localStorage.getItem("helper:u1")).toBe("momo");
   expect(bird().getAttribute("aria-label")).toBe("Momo, your helper");
 
+  await click(query('input[type="checkbox"]'));
+  expect(localStorage.getItem("helperCalm:u1")).toBe("1");
+  await click(query('input[type="checkbox"]'));
+  expect(localStorage.getItem("helperCalm:u1")).toBe("0");
+
   await click(query('input[value="off"]'));
   expect(bird()).toBeUndefined();
+  expect(query('input[type="checkbox"]')).toBeNull();
 
   localStorage.setItem("userId", "u2");
   await run(() => setHelper("momo"));

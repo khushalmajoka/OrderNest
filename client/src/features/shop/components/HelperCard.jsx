@@ -1,10 +1,11 @@
 import { useState } from "react";
 import BirdArt from "../../helper/BirdArt";
-import { HELPERS, getHelper, setHelper } from "../../helper/choice";
+import { HELPERS, getCalm, getHelper, setCalm, setHelper } from "../../helper/choice";
 
 // Choose the helper bird, or none. Changes at once, for this person on this device.
 const HelperCard = () => {
   const [chosen, setChosen] = useState(getHelper);
+  const [quiet, setQuiet] = useState(getCalm);
 
   return (
     <div className="bg-white p-4 sm:p-5 rounded-xl shadow border border-stone-200">
@@ -44,6 +45,23 @@ const HelperCard = () => {
           </label>
         ))}
       </div>
+      {chosen !== "off" && (
+        <label className="mt-3 flex items-start gap-3 min-h-[44px] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={quiet}
+            onChange={(e) => {
+              setQuiet(e.target.checked);
+              setCalm(e.target.checked);
+            }}
+            className="mt-1 accent-orange-600"
+          />
+          <span>
+            <span className="block text-sm font-medium text-gray-900">Calm</span>
+            <span className="block text-xs text-gray-600">It never walks or plays about. It only helps when you tap it or something looks wrong.</span>
+          </span>
+        </label>
+      )}
     </div>
   );
 };

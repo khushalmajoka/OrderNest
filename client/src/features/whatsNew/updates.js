@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-menus";
+export const WHATS_NEW_VERSION = "2026-12-helper";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -20,9 +20,16 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-names",
   "2026-12-pages",
   "2026-12-menus",
+  "2026-12-helper",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "Meet your helper bird",
+    since: "2026-12-helper",
+    text: "A little bird now lives in the bottom left corner. It points at a box that is filled wrongly. Tap it, or choose \"Ask Chiku\" in the menu, to ask how something is done. In Settings, under Helper bird, you can choose Chiku or Momo, tick Calm so it stays in its corner, or choose No helper to switch it off. This choice is only yours, on this device.",
+  },
   {
     highlight: true,
     title: "A cleaner top bar",

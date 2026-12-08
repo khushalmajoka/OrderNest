@@ -1,11 +1,12 @@
-import { LogOut, X } from "lucide-react";
+import { Bird, LogOut, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import LogoutDialog from "./LogoutDialog";
 import { navGroupsFor } from "./navItems";
+import { helperAsk } from "../../helper/signals";
 
 // The side menu for phones (on a computer the pages are in the top bar).
-const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, account = null, onOpening }) => {
+const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, account = null, onOpening, bird = "" }) => {
   const [showDrawer, setShowDrawer] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const navigate = useNavigate();
@@ -101,6 +102,19 @@ const SideDrawer = ({ isOpen, onClose, onLogout, isAdmin, isDeveloper = false, a
         </div>
 
         <div className="pt-3">
+          {bird && (
+            <button
+              onClick={() => {
+                onClose();
+                // after the menu has slid away
+                setTimeout(helperAsk, 350);
+              }}
+              className="flex items-center gap-3 w-full px-4 py-3 mb-2 rounded-md border border-stone-300 bg-white text-stone-800 hover:bg-stone-100"
+            >
+              <Bird size={20} className="text-stone-500" aria-hidden="true" />
+              Ask {bird}
+            </button>
+          )}
           <button
             onClick={() => setConfirmingLogout(true)}
             className="flex items-center gap-3 w-full px-4 py-3 rounded-md bg-orange-700 hover:bg-orange-800 text-white font-medium shadow"

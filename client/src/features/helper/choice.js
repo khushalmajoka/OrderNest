@@ -20,6 +20,26 @@ export const getHelper = () => {
   }
 };
 
+// "Calm": stays in its corner and only helps when asked or when needed
+const calmKey = () => `helperCalm:${localStorage.getItem("userId") || ""}`;
+
+export const getCalm = () => {
+  try {
+    return localStorage.getItem(calmKey()) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const setCalm = (on) => {
+  try {
+    localStorage.setItem(calmKey(), on ? "1" : "0");
+  } catch {
+    /* private window: the choice lasts until the page is closed */
+  }
+  window.dispatchEvent(new Event(HELPER_CHANGED));
+};
+
 export const setHelper = (id) => {
   try {
     localStorage.setItem(keyFor(), id);

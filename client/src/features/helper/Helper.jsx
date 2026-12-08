@@ -1,7 +1,9 @@
 // The helper bird on the shop's screens. It sits in its nest in the bottom left
 // corner, and when nothing is going on it walks across the screen or peeks in
 // from a side. When a box is filled wrongly it flies beside it and points. Every
-// change of place is a movement you can see. It must never be in the way:
+// change of place is a movement you can see. Left alone for some minutes, it
+// plays about the screen; the moment someone is back it puts everything right and
+// goes home. While someone is there it must never be in the way:
 //  - it walks only where the floor of the screen is mostly clear, runs past
 //    anything it meets, and taps go straight through it (a tap on its nest calls
 //    it back);
@@ -14,13 +16,21 @@ import { useLocation, useNavigate } from "react-router-dom";
 import AskPanel from "./AskPanel";
 import { findOnScreen } from "./answers";
 import BirdArt, { Nest } from "./BirdArt";
-import { HELPERS } from "./choice";
-import { CHEER_EVENT, TIP_EVENT } from "./signals";
+import { HELPERS, getCalm } from "./choice";
+import { LINES, dip, hideLetter, perches, pickLetter, seatOn, showLetter } from "./play";
+import { ASK_EVENT, CHEER_EVENT, TIP_EVENT } from "./signals";
 import { floorBusy, homeArea, isNarrow, peekArea, sidePeeks, sizes, somethingAt } from "./places";
 import { fieldProblem, findPerch, isEmptyArea } from "./spot";
 
-const SLEEP_AFTER = 90000;
+// how long nobody has done anything, and what the bird makes of it
+const PLAY_AFTER = 120000; // goes wandering
+const MORE_AFTER = 300000; // plays with things, says hello
+const SLEEP_AFTER = 1200000; // tired out
 const STROLL_EVERY = 45000;
+const WANDER_EVERY = 20000;
+const FROLIC_EVERY = 12000;
+const CROSS_EVERY = 180000; // with someone there, a walk across is rare
+const HOME_PLAY = ["stretch", "look", "peck"];
 const FIRST_STROLL = 12000;
 const WALK = 110; // pixels in a second
 const RUN = 460; // past something in the way
@@ -66,6 +76,8 @@ const Helper = ({ kind }) => {
   const [menu, setMenu] = useState(false);
   const [notFound, setNotFound] = useState(null); // a "Show me" that led nowhere
   const [stroll, setStroll] = useState(null); // { x, y, ms, tilt, face, run, peeking } while out
+  const [chatter, setChatter] = useState(null); // { text, left, top } said while playing
+  const [letter, setLetter] = useState(null); // a borrowed letter of the shop's name
   const [corner, setCorner] = useState("hidden"); // "nest", "peek" or "hidden"
 
   const root = useRef(null);
@@ -76,7 +88,7 @@ const Helper = ({ kind }) => {
   if (!brain.current) {
     const timers = new Set();
     const dismissed = new WeakSet();
-    const self = { tip: null, lastActive: Date.now(), lastStroll: Date.now() - STROLL_EVERY + FIRST_STROLL, walk: 0, walking: false, turn: 0, at: 0, peek: null, takenAt: 0, timers };
+    const self = { tip: null, lastActive: Date.now(), lastStroll: Date.now() - STROLL_EVERY + FIRST_STROLL, walk: 0, walking: false, turn: 0, at: 0, peek: null, takenAt: 0, timers, playing: false, crossedAt: Date.now(), wobble: null };
 
     self.later = (fn, ms) => {
       const id = setTimeout(() => {
@@ -165,7 +177,17 @@ const Helper = ({ kind }) => {
 
     // Being out: a list of moves, each started when the one before it is done.
     // Starting anything else raises self.walk, which drops the rest.
+    // everything borrowed goes straight back
+    self.tidy = () => {
+      self.wobble?.cancel();
+      self.wobble = null;
+      showLetter();
+      setLetter(null);
+      setChatter(null);
+    };
     self.endStroll = () => {
+      self.tidy();
+      self.playing = false;
       self.walk += 1;
       self.walking = false;
       self.peek = null;
@@ -202,6 +224,7 @@ const Helper = ({ kind }) => {
       const back = () => walkTo(walk, 0, home);
       self.walking = true;
       self.at = 0;
+      self.crossedAt = Date.now();
       walkTo(walk, out, () =>
         self.later(() => {
           if (self.walk !== walk) return;
@@ -230,14 +253,78 @@ const Helper = ({ kind }) => {
         })
       );
     };
-    // something to do when nobody is busy: cross the screen, or peek from a side
-    self.antic = () => {
-      const spots = sidePeeks().filter((spot) => isEmptyArea(spot.area, root.current));
-      const clear = floorBusy(root.current) <= BUSY;
-      const turn = self.turn++;
-      if (clear && (turn % 2 === 0 || !spots.length)) return self.crossScreen();
-      if (spots.length) return self.peekFrom(spots[Math.floor(turn / 2) % spots.length]);
+    // fly somewhere and sit there
+    const flyTo = (walk, place, then) => move(walk, "fly", { x: place.x, y: place.y, ms: FLIGHT }, FLIGHT, then);
+    const flyHome = (walk) => move(walk, "fly", { x: 0, y: 0, ms: FLIGHT }, FLIGHT, home);
+    // sit on something, make it dip, sometimes say a word
+    self.visit = (things, turn, say) => {
+      const walk = ++self.walk;
+      const thing = things[(turn * 5 + 2) % things.length];
+      const seat = seatOn(thing, [0.8, 0.5, 0.2][turn % 3]);
+      self.walking = true;
+      flyTo(walk, seat, () => {
+        self.wobble = dip(thing);
+        if (say) {
+          const left = Math.min(Math.max(seat.left - 60, 8), window.innerWidth - 220);
+          setChatter({ text: LINES[turn % LINES.length], left, top: seat.top > 90 ? seat.top - 58 : seat.top + sizes().bird + 4 });
+        }
+        move(walk, HOME_PLAY[turn % HOME_PLAY.length], { x: seat.x, y: seat.y, ms: 0 }, 4500, () => {
+          self.tidy();
+          flyHome(walk);
+        });
+      });
+    };
+    // borrow a letter of the shop's name, carry it about, and put it back
+    self.borrow = (found) => {
+      const walk = ++self.walk;
+      const s = sizes();
+      const homeTop = window.innerHeight - s.bottom - s.bird;
+      const at = (dx, dy) => ({ x: Math.round(found.left + dx - s.bird * 0.45 - s.left), y: Math.round(found.top + dy + 6 - homeTop) });
+      const carry = (dx, dy, wait, then) => {
+        setLetter({ ...found, dx, dy });
+        move(walk, "fly", { ...at(dx, dy), ms: 1200 }, wait, then);
+      };
+      self.walking = true;
+      flyTo(walk, at(0, 0), () => {
+        hideLetter(found.range);
+        setLetter({ ...found, dx: 0, dy: 0 });
+        move(walk, "peck", { ...at(0, 0), ms: 0 }, 900, () =>
+          carry(Math.min(160, window.innerWidth - found.left - s.bird), 90, 2600, () =>
+            carry(0, 0, 1300, () => {
+              self.tidy();
+              move(walk, "party", { ...at(0, 0), ms: 0 }, 1200, () => flyHome(walk));
+            })
+          )
+        );
+      });
+    };
+    // a little something without leaving home
+    const potter = (turn) => {
+      const face = HOME_PLAY[turn % HOME_PLAY.length];
       self.lastStroll = Date.now();
+      setMood(face);
+      self.moodAfter(2400, () => setMood("happy"));
+    };
+    // What to do now. level 0: someone is around, 1: left alone a while, 2: longer
+    self.antic = (level = 0) => {
+      const turn = self.turn++;
+      const spots = sidePeeks().filter((spot) => isEmptyArea(spot.area, root.current));
+      const peek = () => self.peekFrom(spots[Math.floor(turn / 2) % spots.length]);
+      const clear = () => floorBusy(root.current) <= BUSY;
+      if (level === 0) {
+        if (Date.now() - self.crossedAt > CROSS_EVERY && clear()) return self.crossScreen();
+        if (turn % 2 && spots.length) return peek();
+        return potter(Math.floor(turn / 2));
+      }
+      self.playing = true;
+      const things = perches(root.current);
+      const choice = (level === 2 ? ["letters", "say", "sit", "cross", "say", "peek"] : ["sit", "peek", "cross", "sit"])[turn % (level === 2 ? 6 : 4)];
+      const found = choice === "letters" ? pickLetter(turn) : null;
+      if (found) return self.borrow(found);
+      if (choice === "peek" && spots.length) return peek();
+      if (choice === "cross" && clear()) return self.crossScreen();
+      if (things.length) return self.visit(things, turn, level === 2 && choice !== "sit");
+      return potter(turn);
     };
     // someone is busy: back home quickly, on foot or on the wing
     self.hurry = (then, speed = HURRY) => {
@@ -309,6 +396,12 @@ const Helper = ({ kind }) => {
     const awake = () => {
       self.lastActive = Date.now();
       setMood((now) => (now === "sleep" ? "happy" : now));
+      // back from a break: drop the game, put things right, go home
+      if (self.playing) {
+        self.playing = false;
+        self.tidy();
+        self.hurry();
+      }
     };
     // a tap anywhere else closes its little menu; pressing what it points at ends the tip
     const onTap = (e) => {
@@ -359,6 +452,7 @@ const Helper = ({ kind }) => {
     };
     // its eyes follow the mouse (or the finger)
     const onPointer = (e) => {
+      if (e.type === "pointermove") awake();
       const bird = self.bird?.getBoundingClientRect();
       if (!bird || !root.current) return;
       const dx = e.clientX - (bird.left + bird.width / 2);
@@ -401,9 +495,13 @@ const Helper = ({ kind }) => {
         setMood((now) => (now === "happy" ? "sleep" : now));
         return;
       }
-      const mayStroll = !calm() && !typingNow() && quiet > 6000 && Date.now() - self.lastStroll > STROLL_EVERY;
-      if (!mayStroll || document.querySelector('[aria-modal="true"], .helper-menu')) return;
-      self.antic();
+      // "Calm", or a device set to less motion: no wandering at all
+      if (calm() || getCalm() || document.hidden || document.querySelector('[aria-modal="true"], .helper-menu')) return;
+      let level = 0;
+      if (quiet > PLAY_AFTER) level = quiet > MORE_AFTER ? 2 : 1;
+      const every = [STROLL_EVERY, WANDER_EVERY, FROLIC_EVERY][level];
+      if (Date.now() - self.lastStroll < every || (!level && (typingNow() || quiet < 6000))) return;
+      self.antic(level);
     }, 700);
 
     const passive = { capture: true, passive: true };
@@ -419,6 +517,7 @@ const Helper = ({ kind }) => {
     document.addEventListener("scroll", onMove, passive);
     window.addEventListener("resize", onMove);
     window.addEventListener(TIP_EVENT, onAsked);
+    window.addEventListener(ASK_EVENT, self.call);
     window.addEventListener(CHEER_EVENT, onCheer);
     document.body.classList.add("has-helper");
     self.lookAround();
@@ -426,6 +525,7 @@ const Helper = ({ kind }) => {
     return () => {
       clearInterval(watch);
       self.cancelMood();
+      self.tidy();
       self.walk += 1;
       self.timers.forEach(clearTimeout);
       self.timers.clear();
@@ -442,6 +542,7 @@ const Helper = ({ kind }) => {
       document.removeEventListener("scroll", onMove, passive);
       window.removeEventListener("resize", onMove);
       window.removeEventListener(TIP_EVENT, onAsked);
+      window.removeEventListener(ASK_EVENT, self.call);
       window.removeEventListener(CHEER_EVENT, onCheer);
       document.body.classList.remove("has-helper");
     };
@@ -530,6 +631,17 @@ const Helper = ({ kind }) => {
           <span>{tip.message}</span>
           <button type="button" onClick={() => brain.current.dismiss()}>Got it</button>
         </div>
+      )}
+
+      {chatter && (
+        <div role="status" className="helper-bubble helper-chatter" style={{ left: chatter.left, top: chatter.top }}>
+          {chatter.text}
+        </div>
+      )}
+      {letter && (
+        <span aria-hidden="true" className="helper-carried" style={{ ...letter.style, left: letter.left, top: letter.top, transform: `translate(${letter.dx}px, ${letter.dy}px)` }}>
+          {letter.char}
+        </span>
       )}
 
       {inForm &&

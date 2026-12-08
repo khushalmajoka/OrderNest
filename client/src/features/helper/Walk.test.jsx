@@ -4,7 +4,7 @@ import { act } from "react";
 import axios from "axios";
 import Helper from "./Helper";
 import { floorBusy, sidePeeks } from "./places";
-import { helperCheer, helperTip } from "./signals";
+import { helperAsk, helperCheer, helperTip } from "./signals";
 
 const pass = (ms) =>
   act(async () => {
@@ -14,6 +14,15 @@ const pass = (ms) =>
 const until = async (condition, limit = 40000) => {
   for (let waited = 0; waited < limit && !condition(); waited += 100) await pass(100);
   expect(condition()).toBeTruthy();
+};
+// someone at the desk: a key now and then, until the bird walks across
+const untilWalk = async () => {
+  const walking = () => bird().classList.contains("helper-strolling") && query(".h-go-right") && x() > 0;
+  for (let t = 0; t < 400000 && !walking(); t += 100) {
+    if (t % 30000 === 0) await fire(document, new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    await pass(100);
+  }
+  expect(walking()).toBeTruthy();
 };
 const bird = () => query(".helper-bird");
 const has = (name) => bird().classList.contains(name);
@@ -32,6 +41,10 @@ beforeEach(async () => {
   await render(
     <MemoryRouter initialEntries={["/shop/orders"]}>
       <input id="box" />
+      <span data-helper-letters>Demo Shop</span>
+      <main>
+        <h1>Orders</h1>
+      </main>
       <Helper kind="chiku" />
     </MemoryRouter>
   );
@@ -40,12 +53,16 @@ afterEach(async () => {
   await cleanup();
   thing?.remove();
   delete document.elementsFromPoint;
+  delete window.CSS;
+  delete window.Highlight;
+  delete Range.prototype.getBoundingClientRect;
+  localStorage.clear();
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
 test("walks out past the other side, looks back, and walks all the way home", async () => {
-  await until(() => has("helper-strolling"));
+  await untilWalk();
   const seen = [];
   await until(() => {
     seen.push(x());
@@ -61,7 +78,7 @@ test("walks out past the other side, looks back, and walks all the way home", as
 
 test("runs past something in the way, then strolls again", async () => {
   somethingWhere((px, py) => py > 600 && px > 400 && px < 480);
-  await until(() => has("helper-strolling"));
+  await untilWalk();
   await until(() => query(".h-run"));
   // 48 pixels at running speed
   expect(parseInt(bird().style.transitionDuration, 10)).toBeLessThan(150);
@@ -72,7 +89,7 @@ test("runs past something in the way, then strolls again", async () => {
 test("does not walk over a busy floor: it peeks from a side, and can be tapped there", async () => {
   somethingWhere((px, py) => py > 650 && px > 40);
   expect(floorBusy()).toBeGreaterThan(0.35);
-  await until(() => has("helper-peeking"));
+  await until(() => has("helper-peeking"), 80000);
   expect(bird().style.transform).toContain(`translate(${sidePeeks()[0].x}px, ${sidePeeks()[0].y}px)`);
 
   await act(async () => bird().click());
@@ -86,14 +103,14 @@ test("does not walk over a busy floor: it peeks from a side, and can be tapped t
 test("leaves its side when something appears there, and comes home", async () => {
   let busy = false;
   somethingWhere((px, py) => (py > 650 && px > 40) || (busy && py < 600));
-  await until(() => has("helper-peeking"));
+  await until(() => has("helper-peeking"), 80000);
   busy = true;
   await until(() => !has("helper-peeking"), 1500);
   await until(() => !has("helper-strolling"), 5000);
 });
 
 test("runs back, still on foot, when someone starts typing", async () => {
-  await until(() => has("helper-strolling"));
+  await untilWalk();
   bird().getBoundingClientRect = () => ({ left: 402, top: 700, width: 76, height: 76 });
   await act(async () => document.getElementById("box").focus());
   expect(bird().style.transitionDuration).toMatch(/^1000ms/);
@@ -103,7 +120,7 @@ test("runs back, still on foot, when someone starts typing", async () => {
 });
 
 test("a tap on the nest calls it back and it listens", async () => {
-  await until(() => has("helper-strolling"));
+  await untilWalk();
   bird().getBoundingClientRect = () => ({ left: 622, top: 700, width: 76, height: 76 });
   await act(async () => query('[aria-label="Call Chiku back"]').click());
   // runs, it does not jump
@@ -139,6 +156,53 @@ test("an old plan never cuts a celebration short", async () => {
   expect(query(".helper-bird .h-party")).not.toBeNull();
   await pass(1000);
   expect(query(".helper-bird .h-party")).toBeNull();
+});
+
+test("with someone there, it only potters or peeks: no walks for some minutes", async () => {
+  const moods = new Set();
+  for (let t = 0; t < 170000; t += 500) {
+    if (t % 30000 === 0) await fire(document, new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    await pass(500);
+    moods.add(bird().querySelector("svg").getAttribute("class").split(" ")[1]);
+    expect(bird().style.transform).not.toContain("translate(48px");
+  }
+  expect([...moods].some((m) => ["h-stretch", "h-look", "h-peck"].includes(m))).toBe(true);
+});
+
+test("Calm: it never wanders", async () => {
+  localStorage.setItem("helperCalm:", "1");
+  for (let t = 0; t < 400; t += 1) await pass(1000);
+  expect(has("helper-strolling")).toBe(false);
+});
+
+test("left alone for long it plays; the moment someone is back, all is put right", async () => {
+  const box = { left: 300, top: 200, width: 200, height: 40, right: 500, bottom: 240 };
+  query("main h1").getBoundingClientRect = () => box;
+  query("[data-helper-letters]").getBoundingClientRect = () => box;
+  window.CSS = { highlights: new Map() };
+  window.Highlight = class {};
+  Range.prototype.getBoundingClientRect = () => ({ ...box, width: 12 });
+
+  // two minutes alone: it sits on things
+  await until(() => has("helper-strolling") && bird().style.transform.includes("translate(") && query(".h-fly"), 150000);
+  // longer: it borrows a letter and says hello
+  await until(() => query(".helper-chatter"), 400000);
+  await until(() => query(".helper-carried"), 400000);
+  expect(window.CSS.highlights.has("helper-letter")).toBe(true);
+  // the page itself is not touched
+  expect(query("[data-helper-letters]").textContent).toBe("Demo Shop");
+
+  await fire(document, new MouseEvent("pointermove", { clientX: 10, clientY: 10, bubbles: true }));
+  expect(query(".helper-carried")).toBeNull();
+  expect(query(".helper-chatter")).toBeNull();
+  expect(window.CSS.highlights.has("helper-letter")).toBe(false);
+  await until(() => !has("helper-strolling"), 4000);
+});
+
+test('"Ask Chiku" in the menu opens its questions', async () => {
+  await act(async () => helperAsk());
+  await pass(50);
+  expect(query('[role="dialog"]').getAttribute("aria-label")).toBe("Ask Chiku");
 });
 
 test("its eyes follow the mouse", async () => {

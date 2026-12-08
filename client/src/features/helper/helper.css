@@ -46,6 +46,10 @@ body.has-helper #main { padding-bottom: 6rem; }
   color: #1c1917; font-weight: 600; font-size: 13px;
 }
 .helper-bubble button:hover { border-color: #ea580c; }
+.helper-chatter { width: 210px; pointer-events: none; font-size: 13px; }
+/* a letter on loan from the shop's name; the real one is only made invisible */
+.helper-carried { position: fixed; z-index: 64; pointer-events: none; transition: transform 1.2s ease-in-out; }
+::highlight(helper-letter) { color: transparent; }
 .helper-menu { left: 12px; bottom: 100px; width: min(320px, calc(100vw - 24px)); max-height: min(460px, calc(100vh - 120px)); overflow-y: auto; }
 .helper-menu input { min-height: 40px; padding: 6px 10px; border: 1px solid #d6d3d1; border-radius: 10px; background: #fff; color: #1c1917; font-size: 16px; }
 .helper-menu .helper-question { text-align: left; font-weight: 500; }
@@ -94,6 +98,12 @@ body.has-helper #main { padding-bottom: 6rem; }
 .h-walk.h-run .foot-l { animation-duration: .22s; }
 .h-walk.h-run .foot-r { animation-duration: .22s; animation-delay: .11s; }
 
+.h-stretch .all { animation: h-stretch 1.2s ease-in-out infinite; }
+.h-stretch .wing-l { animation: h-flap-l .4s ease-in-out infinite alternate; }
+.h-stretch .wing-r { animation: h-flap-r .4s ease-in-out infinite alternate; }
+.h-look .look { animation: h-look 2.4s ease-in-out infinite; }
+.h-peck .all { animation: h-peck .6s ease-in-out infinite; }
+
 .h-fly .all { animation: h-bob .45s ease-in-out infinite; }
 .h-fly .wing-l { animation: h-flap-l .18s ease-in-out infinite alternate; }
 .h-fly .wing-r { animation: h-flap-r .18s ease-in-out infinite alternate; }
@@ -124,6 +134,9 @@ body.has-helper #main { padding-bottom: 6rem; }
 .h-party .confetti * { transform-origin: 50% 50%; animation: h-confetti 1.5s ease-out infinite; }
 .h-party .confetti *:nth-child(even) { animation-delay: .5s; }
 
+@keyframes h-stretch { 50% { transform: scale(.94, 1.09); } }
+@keyframes h-look { 25% { transform: translate(-8px, 0); } 70% { transform: translate(8px, 0); } }
+@keyframes h-peck { 50% { transform: translateY(5px) rotate(16deg); } }
 @keyframes h-breathe { 50% { transform: scale(1.025, .975); } }
 @keyframes h-snore { 50% { transform: scale(1.05, .94); } }
 @keyframes h-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }

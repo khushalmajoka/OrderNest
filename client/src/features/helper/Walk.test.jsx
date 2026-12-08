@@ -213,6 +213,21 @@ const layOut = () => {
 };
 const copy = () => query(".helper-prop");
 
+test("the logo can take the place of the person's picture", async () => {
+  const nav = layOut();
+  const face = nav.appendChild(document.createElement("span"));
+  face.setAttribute("data-helper-avatar", "");
+  face.getBoundingClientRect = () => ({ left: 900, top: 18, width: 28, height: 28, right: 928, bottom: 46 });
+  // the last of the places each time
+  Object.defineProperty(window, "crypto", { value: { getRandomValues: (list) => list.fill(0xffffffff) }, configurable: true });
+  await untilDoing("logo");
+  await until(() => face.hasAttribute("data-helper-away"), 30000);
+  expect(copy().style.transform).toContain("scale(0.7)");
+  await until(() => !copy(), 60000);
+  expect(face.hasAttribute("data-helper-away")).toBe(false);
+  nav.remove();
+});
+
 test.each([
   ["word", "Shop"],
   ["letter", null],
@@ -292,11 +307,63 @@ test("someone comes back while the nest is away: it drags it home quickly", asyn
   expect(query(".helper-home").style.transform).toBe("");
 });
 
+test("flies in curves: no sharp turns", async () => {
+  await untilDoing("flit");
+  const seen = [];
+  await until(() => {
+    const point = /translate\((-?[\d.]+)px, (-?[\d.]+)px/.exec(bird().style.transform);
+    if (point) seen.push([Number(point[1]), Number(point[2])]);
+    return doing() !== "flit";
+  }, 20000);
+  const steps = seen.filter((p, i) => !i || p[0] !== seen[i - 1][0] || p[1] !== seen[i - 1][1]);
+  const ways = steps.slice(1).map((p, i) => [p[0] - steps[i][0], p[1] - steps[i][1]]).filter(([a, b]) => Math.hypot(a, b) > 6);
+  const turns = ways.slice(1).map((w, i) => Math.abs(Math.atan2(ways[i][0] * w[1] - ways[i][1] * w[0], ways[i][0] * w[0] + ways[i][1] * w[1])) * (180 / Math.PI));
+  expect(steps.length).toBeGreaterThan(20);
+  expect(Math.max(...turns)).toBeLessThan(45);
+});
+
+test("while out it also dances, dozes and has thoughts", async () => {
+  await untilDoing("middle");
+  const moods = new Set();
+  let said = false;
+  await until(() => {
+    moods.add(mood());
+    if (query(".helper-chatter")) said = true;
+    return doing() !== "middle";
+  }, 90000);
+  expect(moods).toContain("h-dance");
+  expect(moods).toContain("h-sleep");
+  expect(said).toBe(true);
+});
+
+test("the bars of a chart go over one after another, and are stood up again", async () => {
+  const chart = query("main").appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+  chart.setAttribute("role", "img");
+  const bars = [0, 1, 2, 3].map((i) => {
+    const bar = chart.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "rect"));
+    bar.setAttribute("fill", "#c2410c");
+    bar.getBoundingClientRect = () => ({ left: 300 + i * 20, top: 300, width: 16, height: 100, right: 316 + i * 20, bottom: 400 });
+    return bar;
+  });
+  await untilDoing("domino");
+  const copies = () => [...document.querySelectorAll(".helper-prop")];
+  await until(() => copies().length === 4, 12000);
+  expect(bars.every((bar) => bar.hasAttribute("data-helper-away"))).toBe(true);
+  await until(() => copies()[0].style.transform, 3000);
+  // the first goes first; the last lies flat
+  expect(copies()[3].style.transform).toBe("");
+  await until(() => copies()[3].style.transform === "rotate(90deg)", 3000);
+  expect(copies()[0].style.transform).toBe("rotate(72deg)");
+  await until(() => copies()[0].style.transform === "rotate(0deg)", 40000);
+  await until(() => !copies().length, 5000);
+  expect(bars.some((bar) => bar.hasAttribute("data-helper-away"))).toBe(false);
+});
+
 test("left alone it sits on things, walks, turns back, sits in the middle and flies about", async () => {
   const nav = layOut();
   const seen = new Set();
   const moods = new Set();
-  for (let t = 0; t < 900000; t += 400) {
+  for (let t = 0; t < 1000000; t += 400) {
     await pass(400);
     if (doing()) seen.add(doing());
     moods.add(bird().querySelector("svg").getAttribute("class").split(" ")[1]);

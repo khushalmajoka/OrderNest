@@ -91,6 +91,7 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-art .reach,
 .helper-art .beak-open,
 .helper-art .zzz,
+.helper-art .notes,
 .helper-art .confetti { display: none; }
 
 .h-walk .all { animation: h-waddle .5s ease-in-out infinite; }
@@ -109,6 +110,18 @@ body.has-helper #main { padding-bottom: 6rem; }
 
 /* settled on something: body low, toes over the edge */
 .h-sit .all { animation: h-sit 2.6s ease-in-out infinite; }
+/* swaying from foot to foot, wings in turn, a tune going */
+.h-dance .eyes-open { display: none; }
+.h-dance .eyes-happy,
+.h-dance .notes { display: inline; }
+.h-dance .all { animation: h-dance 1.1s ease-in-out infinite; }
+.h-dance .wing-l { animation: h-flap-l .55s ease-in-out infinite alternate; }
+.h-dance .wing-r { animation: h-flap-r .55s ease-in-out .55s infinite alternate; }
+.h-dance .foot-l { animation: h-step 1.1s ease-in-out infinite; }
+.h-dance .foot-r { animation: h-step 1.1s ease-in-out .55s infinite; }
+.h-dance .notes text { animation: h-note 1.6s ease-out infinite; }
+.h-dance .notes text:nth-child(2) { animation-delay: .8s; }
+
 /* both wings reaching up over its head, holding on and heaving */
 .h-pull .wing-l, .h-pull .wing-r { display: none; }
 .h-pull .reach { display: inline; }
@@ -153,6 +166,8 @@ body.has-helper #main { padding-bottom: 6rem; }
 .h-party .confetti *:nth-child(even) { animation-delay: .5s; }
 
 @keyframes h-sit { 0%, 100% { transform: translateY(3px) scale(1.04, .95); } 50% { transform: translateY(2px) scale(1.02, .97); } }
+@keyframes h-dance { 0%, 100% { transform: rotate(-11deg) translateY(0); } 25% { transform: rotate(0) translateY(-9px); } 50% { transform: rotate(11deg) translateY(0); } 75% { transform: rotate(0) translateY(-9px); } }
+@keyframes h-note { 0% { opacity: 0; transform: translateY(10px); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px) rotate(12deg); } }
 @keyframes h-heave { 50% { transform: translateY(6px) scale(.96, 1.05); } }
 @keyframes h-haul-r { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(14deg) translateY(2px); } }
 @keyframes h-haul-l { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(-14deg) translateY(2px); } }

@@ -147,9 +147,9 @@ const prop = (stage, node, box) => {
     home: { left: box.left, top: box.top },
     width: box.width,
     height: box.height,
-    moveTo(left, top, ms, { turn = 0, ease = "ease-in-out" } = {}) {
+    moveTo(left, top, ms, { turn = 0, ease = "ease-in-out", scale = 1 } = {}) {
       node.style.transition = `transform ${ms}ms ${ease}, font-size ${ms}ms ease`;
-      node.style.transform = `translate(${Math.round(left - box.left)}px, ${Math.round(top - box.top)}px) rotate(${turn}deg)`;
+      node.style.transform = `translate(${Math.round(left - box.left)}px, ${Math.round(top - box.top)}px) rotate(${turn}deg) scale(${scale})`;
     },
   };
 };
@@ -180,6 +180,76 @@ export const takeThing = (stage, el) => {
   copy.style.width = `${box.width}px`;
   return made;
 };
+
+// where else the logo can go. left and top are for its full size; scale shrinks
+// it about its middle
+export const logoPlaces = (size, ignore) => {
+  const places = [];
+  // (below: the bird admires it from underneath, not over the words beside it)
+  const middle = (x, y, scale = 1) => ({ left: x - size.width / 2, top: y - size.height / 2, scale, below: true });
+  const title = heading();
+  if (title) {
+    const words = textBox(title);
+    const y = words.top + words.height / 2;
+    if (words.left >= size.width + 10) places.push(middle(words.left - size.width / 2 - 8, y));
+    if (words.right + size.width + 10 < window.innerWidth) places.push(middle(words.right + size.width / 2 + 8, y));
+  }
+  const items = menuItems();
+  const item = items.find((el) => el.getAttribute("aria-current") === "page") || items[0];
+  if (item) {
+    const box = item.getBoundingClientRect();
+    const small = 0.62;
+    const x = box.left - (size.width * small) / 2 - 2;
+    const y = box.top + box.height / 2;
+    const area = { left: x - (size.width * small) / 2, top: y - 12, width: size.width * small, height: 24 };
+    if (isEmptyArea(area, ignore)) places.push(middle(x, y, small));
+  }
+  const face = document.querySelector("[data-helper-avatar]");
+  const box = face?.getBoundingClientRect();
+  if (box?.width && box.top >= 0 && box.right <= window.innerWidth) {
+    places.push({ ...middle(box.left + box.width / 2, box.top + box.height / 2, box.width / size.width), instead: face });
+  }
+  return places;
+};
+
+// the charts on screen with at least two bars to knock over
+export const barCharts = (ignore) =>
+  [...document.querySelectorAll('main svg[role="img"]')]
+    .filter((svg) => !ignore?.contains(svg))
+    .map((svg) =>
+      [...svg.querySelectorAll("rect")].filter((bar) => {
+        const box = bar.getBoundingClientRect();
+        return box.height >= 8 && box.top >= 0 && box.bottom <= window.innerHeight;
+      })
+    )
+    .filter((bars) => bars.length > 1);
+
+// copies of the bars, each standing on its bottom right corner
+export const takeBars = (stage, bars) =>
+  bars.map((bar) => {
+    const box = bar.getBoundingClientRect();
+    const copy = document.createElement("span");
+    copy.setAttribute("class", "helper-prop");
+    Object.assign(copy.style, {
+      left: `${box.left}px`,
+      top: `${box.top}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+      background: bar.getAttribute("fill") || "currentColor",
+      borderRadius: "1.5px",
+      transformOrigin: "100% 100%",
+    });
+    bar.setAttribute(AWAY, "");
+    stage.append(copy);
+    return {
+      left: box.left,
+      height: box.height,
+      tip(angle, ms, ease) {
+        copy.style.transition = `transform ${ms}ms ${ease}`;
+        copy.style.transform = `rotate(${angle}deg)`;
+      },
+    };
+  });
 
 // everything goes straight back
 export const giveBack = (stage) => {

@@ -159,6 +159,7 @@ const Navbar = ({ shop, account, onLogout }) => {
               <>
                 <span
                   aria-hidden="true"
+                  data-helper-avatar
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-100 text-sm font-semibold text-orange-900"
                 >
                   {(account?.name || "?").trim().charAt(0).toUpperCase()}

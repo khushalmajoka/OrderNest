@@ -9,6 +9,7 @@ import LoadingScreen from "./common/components/LoadingScreen";
 import ErrorBoundary from "./common/components/ErrorBoundary";
 import PageTitle from "./common/components/PageTitle";
 import DevStrip from "./common/components/DevStrip";
+import HelperMount from "./features/helper/HelperMount";
 import { pages } from "./common/utils/pages";
 
 const {
@@ -63,6 +64,8 @@ function App() {
           </Routes>
         </Suspense>
       </ErrorBoundary>
+      {/* last on the page, so it comes last when moving with the Tab key */}
+      <HelperMount />
     </Router>
   );
 }

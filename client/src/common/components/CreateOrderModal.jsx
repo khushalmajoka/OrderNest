@@ -11,6 +11,7 @@ import ModalShell, { Field, inputClass } from "./ModalShell";
 import SavedLabel from "./SavedLabel";
 import ExecutivePicker from "./ExecutivePicker";
 import LinesEditor from "../../features/products/components/LinesEditor";
+import { helperCheer, helperTip } from "../../features/helper/signals";
 import { linesTotal, productLabel } from "../../features/products/utils/productOptions";
 
 const EMPTY_ORDER = {
@@ -88,9 +89,15 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
     // The name may be empty, but not a placeholder like "N" or "NA"
     const badName = nameProblem(formData.customerName);
     if (badName) return toast.error(badName);
-    if (!lines.length && !typed.trim()) return toast.error("Please type the product name, or choose it from your products.");
+    // a problem with the product box: say it, and let the helper bird point there
+    const productBox = e.target.querySelector('input[type="search"]');
+    const aboutProduct = (message) => {
+      helperTip(productBox, message);
+      return toast.error(message);
+    };
+    if (!lines.length && !typed.trim()) return aboutProduct("Please type the product name, or choose it from your products.");
     // typed in the "add another" box but not picked: say so, never drop it silently
-    if (lines.length && typed.trim()) return toast.error(`"${typed.trim()}" is not added yet. Pick it from the list, or clear that box.`);
+    if (lines.length && typed.trim()) return aboutProduct(`"${typed.trim()}" is not added yet. Pick it from the list, or clear that box.`);
     if (lines.some((l) => !(Number(l.quantity) > 0))) return toast.error("Please enter the quantity (more than 0) for each product.");
 
     setLoading(true);
@@ -132,6 +139,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
       }
 
       toast.success("Order created successfully!");
+      helperCheer();
       onOrderCreated(res.data.order);
       showDoneThenClose();
     } catch (error) {

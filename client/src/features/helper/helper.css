@@ -1,0 +1,122 @@
+/* The helper bird: where it sits, how it moves, how it looks in each mood. */
+
+/* room under the last thing on a page, so the nest never stays on top of it */
+body.has-helper #main { padding-bottom: 6rem; }
+
+.helper-home,
+.helper-bird { position: fixed; z-index: 60; transition: transform .9s ease-in-out, opacity .3s ease, visibility .3s; }
+.helper-home { left: 8px; bottom: 4px; width: 104px; height: 46px; pointer-events: none; }
+.helper-bird { left: 22px; bottom: 16px; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 40%; }
+.helper-bird:focus-visible { outline: 3px solid #ea580c; outline-offset: 2px; }
+.helper-nest { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; }
+/* the front of the nest is its own layer, above the bird */
+.helper-home.helper-front { z-index: 61; }
+.helper-tucked { opacity: 0; transform: translateY(140%); pointer-events: none; visibility: hidden; }
+.helper-away { z-index: 62; }
+/* leaning in from the edge of the screen: one eye and a cheek */
+.helper-peek { transform: translateX(-52px) rotate(28deg); }
+
+@media (max-width: 639px) {
+  .helper-home { width: 76px; height: 34px; }
+  .helper-bird { left: 18px; bottom: 12px; width: 56px; height: 56px; }
+  .helper-peek { transform: translateX(-42px) rotate(28deg); }
+}
+
+.helper-bubble {
+  position: fixed; z-index: 63; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  background: #fff7ed; color: #1c1917; border: 2px solid #ea580c; border-radius: 16px; font-size: 14px; line-height: 1.4;
+  box-shadow: 0 8px 22px rgba(28, 25, 23, .18);
+}
+.helper-bubble button {
+  min-height: 36px; padding: 4px 12px; border-radius: 10px; border: 1px solid #d6d3d1; background: #fff;
+  color: #1c1917; font-weight: 600; font-size: 13px;
+}
+.helper-bubble button:hover { border-color: #ea580c; }
+.helper-menu { left: 12px; bottom: 100px; width: 240px; }
+
+/* no room beside the box: the bird speaks from inside the form */
+.helper-inline {
+  display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; background: #fff7ed; color: #1c1917;
+  border: 2px solid #ea580c; border-radius: 14px; font-size: 14px; line-height: 1.4;
+}
+.helper-inline .helper-art { width: 48px; height: 48px; flex: none; }
+.helper-inline p { flex: 1; margin: 0; }
+.helper-inline button { min-width: 44px; min-height: 44px; font-weight: 600; font-size: 13px; color: #9a3412; }
+
+.helper-point { outline: 3px solid #ea580c !important; outline-offset: 2px; animation: helper-ring 1s ease-in-out infinite; }
+@keyframes helper-ring { 50% { outline-offset: 5px; outline-color: #fdba74; } }
+
+/* ---------- the drawing ---------- */
+.helper-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.helper-art * { transform-box: fill-box; }
+.helper-art .all { transform-origin: 50% 100%; animation: h-breathe 3.2s ease-in-out infinite; }
+.helper-art .eyes-open { transform-origin: 50% 50%; animation: h-blink 4.6s infinite; }
+.helper-art .tuft { transform-origin: 50% 100%; animation: h-sway 3.8s ease-in-out infinite; }
+.helper-art .wing-l { transform-origin: 80% 10%; }
+.helper-art .wing-r { transform-origin: 20% 10%; }
+.helper-art .eyes-happy,
+.helper-art .eyes-shut,
+.helper-art .brows,
+.helper-art .beak-open,
+.helper-art .zzz,
+.helper-art .confetti { display: none; }
+
+.h-walk .all { animation: h-waddle .5s ease-in-out infinite; }
+.h-walk .foot-l { animation: h-step .5s ease-in-out infinite; }
+.h-walk .foot-r { animation: h-step .5s ease-in-out .25s infinite; }
+
+.h-fly .all { animation: h-bob .45s ease-in-out infinite; }
+.h-fly .wing-l { animation: h-flap-l .18s ease-in-out infinite alternate; }
+.h-fly .wing-r { animation: h-flap-r .18s ease-in-out infinite alternate; }
+
+.h-worried .brows { display: inline; }
+
+.h-point-left .look { transform: translate(-6px, 0); }
+.h-point-right .look { transform: translate(6px, 0); }
+.h-point-left .wing-l { animation: h-point-l .6s ease-in-out infinite alternate; }
+.h-point-right .wing-r { animation: h-point-r .6s ease-in-out infinite alternate; }
+
+.h-sleep .eyes-open { display: none; }
+.h-sleep .eyes-shut,
+.h-sleep .zzz { display: inline; }
+.h-sleep .all { animation: h-snore 4s ease-in-out infinite; }
+.h-sleep .zzz text { opacity: 0; animation: h-zed 2.7s ease-out infinite; }
+.h-sleep .zzz text:nth-child(2) { animation-delay: .9s; }
+.h-sleep .zzz text:nth-child(3) { animation-delay: 1.8s; }
+
+.h-party .eyes-open,
+.h-party .beak-shut { display: none; }
+.h-party .eyes-happy,
+.h-party .beak-open,
+.h-party .confetti { display: inline; }
+.h-party .all { animation: h-hop .75s ease-in-out infinite; }
+.h-party .wing-l { animation: h-flap-l .25s ease-in-out infinite alternate; }
+.h-party .wing-r { animation: h-flap-r .25s ease-in-out infinite alternate; }
+.h-party .confetti * { transform-origin: 50% 50%; animation: h-confetti 1.5s ease-out infinite; }
+.h-party .confetti *:nth-child(even) { animation-delay: .5s; }
+
+@keyframes h-breathe { 50% { transform: scale(1.025, .975); } }
+@keyframes h-snore { 50% { transform: scale(1.05, .94); } }
+@keyframes h-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@keyframes h-sway { 50% { transform: rotate(7deg); } }
+@keyframes h-waddle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes h-step { 50% { transform: translateY(-7px); } }
+@keyframes h-bob { 50% { transform: translateY(-10px); } }
+@keyframes h-hop { 0%, 100% { transform: translateY(0) scale(1.05, .95); } 45% { transform: translateY(-18px) scale(.97, 1.03); } }
+@keyframes h-flap-l { from { transform: rotate(30deg); } to { transform: rotate(110deg); } }
+@keyframes h-flap-r { from { transform: rotate(-30deg); } to { transform: rotate(-110deg); } }
+@keyframes h-point-l { from { transform: rotate(72deg); } to { transform: rotate(92deg); } }
+@keyframes h-point-r { from { transform: rotate(-72deg); } to { transform: rotate(-92deg); } }
+@keyframes h-zed { 0% { opacity: 0; transform: translate(0, 8px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -22px); } }
+@keyframes h-confetti { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px) rotate(160deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .helper-home,
+  .helper-bird { transition: none; }
+  .helper-art *,
+  .helper-point { animation: none !important; }
+  .h-point-left .wing-l { transform: rotate(85deg); }
+  .h-point-right .wing-r { transform: rotate(-85deg); }
+  .h-sleep .zzz text,
+  .h-party .confetti * { opacity: 1; }
+}

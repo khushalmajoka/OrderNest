@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import AppearanceCard from "../components/AppearanceCard";
+import HelperCard from "../components/HelperCard";
 import SettingsSections from "../components/SettingsSections";
 import StatusColorsCard from "../components/StatusColorsCard";
 import ShopProfileCard from "../components/ShopProfileCard";
@@ -139,8 +140,9 @@ const Settings = () => {
                 id: "look",
                 label: "Appearance",
                 content: (
-                  <div className="max-w-xl">
+                  <div className="max-w-xl space-y-6">
                     <AppearanceCard />
+                    <HelperCard />
                   </div>
                 ),
               },
@@ -164,6 +166,7 @@ const Settings = () => {
             {can(account, "viewAmounts") && <AmountsPrivacyCard />}
 
             <AppearanceCard />
+            <HelperCard />
           </div>
         )}
       </main>

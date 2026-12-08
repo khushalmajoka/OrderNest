@@ -73,3 +73,24 @@ export const sidePeeks = () => {
   };
   return [spot("right", 0.38), spot("left", 0.46), spot("right", 0.62), spot("left", 0.24)];
 };
+
+// ...and from the top (upside down) and the bottom: enough to show both eyes
+export const edgePeeks = () => {
+  const s = sizes();
+  const homeTop = window.innerHeight - s.bottom - s.bird;
+  const shows = Math.round(s.bird * 0.62);
+  const spot = (side, share) => {
+    const left = Math.round(window.innerWidth * share - s.bird / 2);
+    const top = side === "top";
+    return {
+      side,
+      x: left - s.left,
+      away: left - s.left,
+      y: (top ? shows - s.bird : window.innerHeight - shows) - homeTop,
+      awayY: (top ? -s.bird - 10 : window.innerHeight + 10) - homeTop,
+      tilt: top ? 180 : 0,
+      area: { left, top: top ? 0 : window.innerHeight - shows, width: s.bird, height: shows },
+    };
+  };
+  return [spot("bottom", 0.72), spot("top", 0.42), spot("bottom", 0.46), spot("top", 0.6)];
+};

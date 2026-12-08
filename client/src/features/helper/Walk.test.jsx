@@ -15,15 +15,15 @@ const until = async (condition, limit = 40000) => {
   for (let waited = 0; waited < limit && !condition(); waited += 100) await pass(100);
   expect(condition()).toBeTruthy();
 };
-// someone at the desk: a key now and then, until the bird walks across
+// nobody about, until the bird is busy with this
+const doing = () => query("[data-doing]")?.getAttribute("data-doing");
+const untilDoing = (name) => until(() => doing() === name, 900000);
+// ...and walking out to the right
 const untilWalk = async () => {
-  const walking = () => bird().classList.contains("helper-strolling") && query(".h-go-right") && x() > 0;
-  for (let t = 0; t < 400000 && !walking(); t += 100) {
-    if (t % 30000 === 0) await fire(document, new KeyboardEvent("keydown", { key: "a", bubbles: true }));
-    await pass(100);
-  }
-  expect(walking()).toBeTruthy();
+  await untilDoing("cross");
+  await until(() => query(".h-go-right") && x() > 0);
 };
+const touch = () => fire(document, new MouseEvent("pointermove", { clientX: 10, clientY: 10, bubbles: true }));
 const bird = () => query(".helper-bird");
 const has = (name) => bird().classList.contains(name);
 const x = () => Number(/translate\((-?[\d.]+)px/.exec(bird().style.transform)?.[1]);
@@ -158,15 +158,28 @@ test("an old plan never cuts a celebration short", async () => {
   expect(query(".helper-bird .h-party")).toBeNull();
 });
 
-test("with someone there, it only potters or peeks: no walks for some minutes", async () => {
+test("with someone there it keeps busy without crossing: it peeks from edges, thinks and stretches", async () => {
   const moods = new Set();
+  const names = new Set();
+  const places = new Set();
+  let thought = false;
   for (let t = 0; t < 170000; t += 500) {
     if (t % 30000 === 0) await fire(document, new KeyboardEvent("keydown", { key: "a", bubbles: true }));
     await pass(500);
     moods.add(bird().querySelector("svg").getAttribute("class").split(" ")[1]);
-    expect(bird().style.transform).not.toContain("translate(48px");
+    if (doing()) names.add(doing());
+    if (has("helper-peeking")) places.add(bird().style.transform);
+    if (query(".helper-chatter")) thought = true;
   }
-  expect([...moods].some((m) => ["h-stretch", "h-look", "h-peck"].includes(m))).toBe(true);
+  expect([...names]).toEqual(["peek"]);
+  expect(places.size).toBeGreaterThan(2);
+  expect(thought).toBe(true);
+  expect([...moods].some((m) => ["h-stretch", "h-look", "h-peck", "h-party"].includes(m))).toBe(true);
+});
+
+test("a thought goes away by itself", async () => {
+  await until(() => query(".helper-chatter"), 80000);
+  await until(() => !query(".helper-chatter"), 6000);
 });
 
 test("Calm: it never wanders", async () => {
@@ -175,28 +188,90 @@ test("Calm: it never wanders", async () => {
   expect(has("helper-strolling")).toBe(false);
 });
 
-test("left alone for long it plays; the moment someone is back, all is put right", async () => {
-  const box = { left: 300, top: 200, width: 200, height: 40, right: 500, bottom: 240 };
-  query("main h1").getBoundingClientRect = () => box;
-  query("[data-helper-letters]").getBoundingClientRect = () => box;
+// things on a screen laid out for the games
+const layOut = () => {
+  const place = (el, left, top, width, height) => {
+    el.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height });
+  };
+  const nav = document.body.appendChild(document.createElement("nav"));
+  nav.innerHTML = '<img src="logo.png" alt="Shop Logo"><ul><li><a href="/shop/orders" aria-current="page">Orders</a></li></ul>';
+  place(nav.querySelector("img"), 20, 10, 40, 40);
+  place(nav.querySelector("a"), 500, 14, 90, 36);
+  place(query("main h1"), 300, 200, 200, 40);
+  place(query("[data-helper-letters]"), 70, 18, 120, 24);
   window.CSS = { highlights: new Map() };
   window.Highlight = class {};
-  Range.prototype.getBoundingClientRect = () => ({ ...box, width: 12 });
+  Range.prototype.getBoundingClientRect = function () {
+    const heading = this.startContainer.nodeName === "H1";
+    return heading ? { left: 300, top: 205, width: 90, height: 30, right: 390, bottom: 235 } : { left: 110, top: 18, width: 50, height: 24, right: 160, bottom: 42 };
+  };
+  return nav;
+};
+const copy = () => query(".helper-prop");
 
-  // two minutes alone: it sits on things
-  await until(() => has("helper-strolling") && bird().style.transform.includes("translate(") && query(".h-fly"), 150000);
-  // longer: it borrows a letter and says hello
-  await until(() => query(".helper-chatter"), 400000);
-  await until(() => query(".helper-carried"), 400000);
+test.each([
+  ["word", "Shop"],
+  ["letter", null],
+])("left alone, it borrows a %s of the shop's name and brings it back", async (name, text) => {
+  const nav = layOut();
+  await untilDoing(name);
+  await until(() => copy(), 8000);
+  if (text) expect(copy().textContent).toBe(text);
   expect(window.CSS.highlights.has("helper-letter")).toBe(true);
   // the page itself is not touched
   expect(query("[data-helper-letters]").textContent).toBe("Demo Shop");
-
-  await fire(document, new MouseEvent("pointermove", { clientX: 10, clientY: 10, bubbles: true }));
-  expect(query(".helper-carried")).toBeNull();
-  expect(query(".helper-chatter")).toBeNull();
+  await until(() => !copy(), 20000);
   expect(window.CSS.highlights.has("helper-letter")).toBe(false);
-  await until(() => !has("helper-strolling"), 4000);
+  nav.remove();
+});
+
+test.each(["logo", "kick"])("the %s game only moves a copy, and puts all back", async (name) => {
+  const nav = layOut();
+  await untilDoing(name);
+  await until(() => copy(), 12000);
+  const away = nav.querySelector("[data-helper-away]");
+  expect(away.tagName).toBe(name === "logo" ? "IMG" : "A");
+  // the copy cannot be pressed or found
+  expect(copy().getAttribute("href")).toBeNull();
+  await until(() => copy().style.transform.includes("translate"), 8000);
+  await until(() => !copy(), 30000);
+  expect(nav.querySelector("[data-helper-away]")).toBeNull();
+  nav.remove();
+});
+
+test("someone comes back in the middle of a game: all is put right at once", async () => {
+  const nav = layOut();
+  await untilDoing("kick");
+  await until(() => copy(), 12000);
+  await touch();
+  expect(copy()).toBeNull();
+  expect(nav.querySelector("[data-helper-away]")).toBeNull();
+  await until(() => !has("helper-strolling"), 6000);
+  expect(doing()).toBeUndefined();
+  nav.remove();
+});
+
+test("it carries its nest to the other corner, and brings it home when someone is back", async () => {
+  const nest = () => query(".helper-home").style.transform;
+  await untilDoing("house");
+  await until(() => nest().startsWith(`translate(${window.innerWidth - 120}px`), 12000);
+  await touch();
+  expect(nest()).toBe("");
+  await until(() => !has("helper-strolling"), 6000);
+});
+
+test("left alone it sits on things, walks, turns back, sits in the middle and flies about", async () => {
+  const nav = layOut();
+  const seen = new Set();
+  const moods = new Set();
+  for (let t = 0; t < 900000; t += 400) {
+    await pass(400);
+    if (doing()) seen.add(doing());
+    moods.add(bird().querySelector("svg").getAttribute("class").split(" ")[1]);
+  }
+  ["tour", "cross", "flit", "middle", "house", "hang", "turnBack", "word", "kick", "logo", "letter"].forEach((name) => expect(seen).toContain(name));
+  expect(moods).toContain("h-sit");
+  nav.remove();
 });
 
 test('"Ask Chiku" in the menu opens its questions', async () => {

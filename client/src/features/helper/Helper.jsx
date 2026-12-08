@@ -1,12 +1,10 @@
 // The helper bird on the shop's screens. It sits in its nest in the bottom left
-// corner, and when nothing is going on it walks across the screen or peeks in
-// from a side. When a box is filled wrongly it flies beside it and points. Every
-// change of place is a movement you can see. Left alone for some minutes, it
-// plays about the screen; the moment someone is back it puts everything right and
-// goes home. While someone is there it must never be in the way:
-//  - it walks only where the floor of the screen is mostly clear, runs past
-//    anything it meets, and taps go straight through it (a tap on its nest calls
-//    it back);
+// corner. When a box is filled wrongly it flies beside it and points. Every
+// change of place is a movement you can see. What it does by itself is in
+// routines.js; the moment someone is back it puts everything right and goes
+// home. While someone is there it must never be in the way:
+//  - it does not walk or fly across the screen, only looks in from an empty edge
+//    or does something in its nest (a tap on its nest calls it back);
 //  - when there is something to read or press in its corner it only peeks in from
 //    the edge of the screen, and hides if even that would cover something;
 //  - it stands only where there is nothing, else it speaks from inside the form.
@@ -17,26 +15,20 @@ import AskPanel from "./AskPanel";
 import { findOnScreen } from "./answers";
 import BirdArt, { Nest } from "./BirdArt";
 import { HELPERS, getCalm } from "./choice";
-import { LINES, dip, hideLetter, perches, pickLetter, seatOn, showLetter } from "./play";
+import { giveBack } from "./play";
+import { makeRoutines } from "./routines";
 import { ASK_EVENT, CHEER_EVENT, TIP_EVENT } from "./signals";
-import { floorBusy, homeArea, isNarrow, peekArea, sidePeeks, sizes, somethingAt } from "./places";
+import { homeArea, isNarrow, peekArea, sizes } from "./places";
 import { fieldProblem, findPerch, isEmptyArea } from "./spot";
 
 // how long nobody has done anything, and what the bird makes of it
 const PLAY_AFTER = 120000; // goes wandering
-const MORE_AFTER = 300000; // plays with things, says hello
+const MORE_AFTER = 180000; // plays with the shop's name, logo and menu
 const SLEEP_AFTER = 1200000; // tired out
-const STROLL_EVERY = 45000;
-const WANDER_EVERY = 20000;
-const FROLIC_EVERY = 12000;
-const CROSS_EVERY = 180000; // with someone there, a walk across is rare
-const HOME_PLAY = ["stretch", "look", "peck"];
-const FIRST_STROLL = 12000;
-const WALK = 110; // pixels in a second
-const RUN = 460; // past something in the way
-const STEP = 48;
-const BUSY = 0.35; // more of the floor taken than this: no walk
-const PEEK_STAYS = 5000;
+// the rest between two things it does
+const ACTIVE_EVERY = 20000;
+const IDLE_EVERY = 6000;
+const FIRST_STROLL = 8000;
 const HURRY = 380;
 const CALLED = 600;
 const TIP_STAYS = 15000;
@@ -75,9 +67,10 @@ const Helper = ({ kind }) => {
   const [arrived, setArrived] = useState(false);
   const [menu, setMenu] = useState(false);
   const [notFound, setNotFound] = useState(null); // a "Show me" that led nowhere
-  const [stroll, setStroll] = useState(null); // { x, y, ms, tilt, face, run, peeking } while out
+  const [stroll, setStroll] = useState(null); // { x, y, ms, tilt, face, run, peeking, ease } while out
   const [chatter, setChatter] = useState(null); // { text, left, top } said while playing
-  const [letter, setLetter] = useState(null); // a borrowed letter of the shop's name
+  const [carried, setCarried] = useState(null); // { x, y, ms } while it moves house
+  const [doing, setDoing] = useState(""); // the name of what it is up to
   const [corner, setCorner] = useState("hidden"); // "nest", "peek" or "hidden"
 
   const root = useRef(null);
@@ -88,7 +81,9 @@ const Helper = ({ kind }) => {
   if (!brain.current) {
     const timers = new Set();
     const dismissed = new WeakSet();
-    const self = { tip: null, lastActive: Date.now(), lastStroll: Date.now() - STROLL_EVERY + FIRST_STROLL, walk: 0, walking: false, turn: 0, at: 0, peek: null, takenAt: 0, timers, playing: false, crossedAt: Date.now(), wobble: null };
+    const self = { tip: null, lastActive: Date.now(), lastStroll: Date.now() - ACTIVE_EVERY + FIRST_STROLL, walk: 0, walking: false, turn: 0, peeks: 0, at: 0, y: 0, peek: null, takenAt: 0, timers, playing: false, wobble: null, bag: new Map() };
+    self.root = () => root.current;
+    self.inNest = () => self.corner === "nest";
 
     self.later = (fn, ms) => {
       const id = setTimeout(() => {
@@ -175,15 +170,13 @@ const Helper = ({ kind }) => {
       setMenu(true);
     };
 
-    // Being out: a list of moves, each started when the one before it is done.
-    // Starting anything else raises self.walk, which drops the rest.
     // everything borrowed goes straight back
     self.tidy = () => {
       self.wobble?.cancel();
       self.wobble = null;
-      showLetter();
-      setLetter(null);
+      giveBack(self.stage);
       setChatter(null);
+      setCarried(null);
     };
     self.endStroll = () => {
       self.tidy();
@@ -192,140 +185,11 @@ const Helper = ({ kind }) => {
       self.walking = false;
       self.peek = null;
       self.at = 0;
+      self.y = 0;
+      setDoing("");
       setStroll(null);
     };
-    const move = (walk, face, place, wait, then) => {
-      if (self.walk !== walk) return;
-      self.at = place.x;
-      setMood(face);
-      setStroll({ y: 0, tilt: 0, face: "", ...place });
-      self.later(() => self.walk === walk && then(), wait);
-    };
-    // step by step to x: strolling where the floor is clear, running past things
-    const walkTo = (walk, x, then) => {
-      if (self.walk !== walk) return;
-      const left = x - self.at;
-      if (!left) return then();
-      const next = Math.abs(left) <= STEP ? x : self.at + Math.sign(left) * STEP;
-      const run = somethingAt(next, root.current) || somethingAt(self.at, root.current);
-      const ms = Math.round((Math.abs(next - self.at) / (run ? RUN : WALK)) * 1000);
-      move(walk, "walk", { x: next, ms, run, face: left > 0 ? "right" : "left" }, ms, () => walkTo(walk, x, then));
-    };
-    const home = () => {
-      setMood("happy");
-      self.lastStroll = Date.now();
-      self.endStroll();
-    };
-    // out of the nest, along the floor, off the other side, a look back, and home
-    self.crossScreen = () => {
-      const walk = ++self.walk;
-      const s = sizes();
-      const out = window.innerWidth - s.left + 12;
-      const back = () => walkTo(walk, 0, home);
-      self.walking = true;
-      self.at = 0;
-      self.crossedAt = Date.now();
-      walkTo(walk, out, () =>
-        self.later(() => {
-          if (self.walk !== walk) return;
-          const look = out - s.bird * 0.7;
-          if (somethingAt(look, root.current)) return back();
-          move(walk, "happy", { x: look, ms: 900, tilt: -28 }, 3200, back);
-        }, 3500)
-      );
-    };
-    // slip out past the left edge, look in from somewhere else, and come back
-    self.peekFrom = (spot) => {
-      const walk = ++self.walk;
-      const left = -(sizes().left + sizes().bird + 24);
-      self.walking = true;
-      const leave = () => {
-        self.peek = null;
-        move(walk, "happy", { x: spot.away, y: spot.y, ms: 700, tilt: spot.tilt }, 760, () =>
-          move(walk, "walk", { x: left, ms: 0 }, 60, () => move(walk, "walk", { x: 0, ms: 800, face: "right" }, 800, home))
-        );
-      };
-      move(walk, "walk", { x: left, ms: 700, face: "left" }, 760, () =>
-        // out of sight, so it can change sides
-        move(walk, "happy", { x: spot.away, y: spot.y, ms: 0, tilt: spot.tilt }, 400, () => {
-          self.peek = { area: spot.area, leave: () => self.walk === walk && self.peek && leave() };
-          move(walk, "happy", { x: spot.x, y: spot.y, ms: 900, tilt: spot.tilt, peeking: true }, PEEK_STAYS, () => self.peek && leave());
-        })
-      );
-    };
-    // fly somewhere and sit there
-    const flyTo = (walk, place, then) => move(walk, "fly", { x: place.x, y: place.y, ms: FLIGHT }, FLIGHT, then);
-    const flyHome = (walk) => move(walk, "fly", { x: 0, y: 0, ms: FLIGHT }, FLIGHT, home);
-    // sit on something, make it dip, sometimes say a word
-    self.visit = (things, turn, say) => {
-      const walk = ++self.walk;
-      const thing = things[(turn * 5 + 2) % things.length];
-      const seat = seatOn(thing, [0.8, 0.5, 0.2][turn % 3]);
-      self.walking = true;
-      flyTo(walk, seat, () => {
-        self.wobble = dip(thing);
-        if (say) {
-          const left = Math.min(Math.max(seat.left - 60, 8), window.innerWidth - 220);
-          setChatter({ text: LINES[turn % LINES.length], left, top: seat.top > 90 ? seat.top - 58 : seat.top + sizes().bird + 4 });
-        }
-        move(walk, HOME_PLAY[turn % HOME_PLAY.length], { x: seat.x, y: seat.y, ms: 0 }, 4500, () => {
-          self.tidy();
-          flyHome(walk);
-        });
-      });
-    };
-    // borrow a letter of the shop's name, carry it about, and put it back
-    self.borrow = (found) => {
-      const walk = ++self.walk;
-      const s = sizes();
-      const homeTop = window.innerHeight - s.bottom - s.bird;
-      const at = (dx, dy) => ({ x: Math.round(found.left + dx - s.bird * 0.45 - s.left), y: Math.round(found.top + dy + 6 - homeTop) });
-      const carry = (dx, dy, wait, then) => {
-        setLetter({ ...found, dx, dy });
-        move(walk, "fly", { ...at(dx, dy), ms: 1200 }, wait, then);
-      };
-      self.walking = true;
-      flyTo(walk, at(0, 0), () => {
-        hideLetter(found.range);
-        setLetter({ ...found, dx: 0, dy: 0 });
-        move(walk, "peck", { ...at(0, 0), ms: 0 }, 900, () =>
-          carry(Math.min(160, window.innerWidth - found.left - s.bird), 90, 2600, () =>
-            carry(0, 0, 1300, () => {
-              self.tidy();
-              move(walk, "party", { ...at(0, 0), ms: 0 }, 1200, () => flyHome(walk));
-            })
-          )
-        );
-      });
-    };
-    // a little something without leaving home
-    const potter = (turn) => {
-      const face = HOME_PLAY[turn % HOME_PLAY.length];
-      self.lastStroll = Date.now();
-      setMood(face);
-      self.moodAfter(2400, () => setMood("happy"));
-    };
-    // What to do now. level 0: someone is around, 1: left alone a while, 2: longer
-    self.antic = (level = 0) => {
-      const turn = self.turn++;
-      const spots = sidePeeks().filter((spot) => isEmptyArea(spot.area, root.current));
-      const peek = () => self.peekFrom(spots[Math.floor(turn / 2) % spots.length]);
-      const clear = () => floorBusy(root.current) <= BUSY;
-      if (level === 0) {
-        if (Date.now() - self.crossedAt > CROSS_EVERY && clear()) return self.crossScreen();
-        if (turn % 2 && spots.length) return peek();
-        return potter(Math.floor(turn / 2));
-      }
-      self.playing = true;
-      const things = perches(root.current);
-      const choice = (level === 2 ? ["letters", "say", "sit", "cross", "say", "peek"] : ["sit", "peek", "cross", "sit"])[turn % (level === 2 ? 6 : 4)];
-      const found = choice === "letters" ? pickLetter(turn) : null;
-      if (found) return self.borrow(found);
-      if (choice === "peek" && spots.length) return peek();
-      if (choice === "cross" && clear()) return self.crossScreen();
-      if (things.length) return self.visit(things, turn, level === 2 && choice !== "sit");
-      return potter(turn);
-    };
+    makeRoutines(self, { mood: setMood, stroll: setStroll, say: setChatter, nest: setCarried, doing: setDoing });
     // someone is busy: back home quickly, on foot or on the wing
     self.hurry = (then, speed = HURRY) => {
       if (!self.walking) return;
@@ -335,9 +199,11 @@ const Helper = ({ kind }) => {
       const box = self.bird?.getBoundingClientRect();
       const from = (box?.left || s.left) - s.left;
       // high up at a side: fly down instead of walking through the air
-      const high = box ? box.top < window.innerHeight - s.bird * 2 && box.top > 0 : false;
+      const high = box ? box.top < window.innerHeight - s.bird * 2 : false;
       const ms = high ? FLIGHT : Math.round((Math.abs(from) / speed) * 1000);
       self.at = 0;
+      self.y = 0;
+      setCarried(null);
       setMood(high ? "fly" : "walk");
       setStroll({ x: 0, y: 0, ms, tilt: 0, face: high ? "" : "left", run: !high });
       self.later(() => {
@@ -379,6 +245,7 @@ const Helper = ({ kind }) => {
   }
 
   brain.current.path = pathname;
+  brain.current.corner = corner;
 
   // the nest is pulled away or pushed back: walk while doing it
   useEffect(() => {
@@ -499,8 +366,9 @@ const Helper = ({ kind }) => {
       if (calm() || getCalm() || document.hidden || document.querySelector('[aria-modal="true"], .helper-menu')) return;
       let level = 0;
       if (quiet > PLAY_AFTER) level = quiet > MORE_AFTER ? 2 : 1;
-      const every = [STROLL_EVERY, WANDER_EVERY, FROLIC_EVERY][level];
-      if (Date.now() - self.lastStroll < every || (!level && (typingNow() || quiet < 6000))) return;
+      const every = level ? IDLE_EVERY : ACTIVE_EVERY;
+      // not in the middle of typing a word
+      if (Date.now() - self.lastStroll < every || (!level && (typingNow() || quiet < 1500))) return;
       self.antic(level);
     }, 700);
 
@@ -558,7 +426,7 @@ const Helper = ({ kind }) => {
   if (perch) {
     way = { transform: `translate(${perch.x - size.left}px, ${perch.y - (window.innerHeight - size.bottom - size.bird)}px)` };
   } else if (stroll) {
-    way = { transform: `translate(${stroll.x}px, ${stroll.y}px) rotate(${stroll.tilt}deg)`, transitionDuration: `${stroll.ms}ms, 0s, 400ms`, transitionTimingFunction: "linear" };
+    way = { transform: `translate(${stroll.x}px, ${stroll.y}px) rotate(${stroll.tilt}deg)`, transitionDuration: `${stroll.ms}ms, 0s, 400ms`, transitionTimingFunction: stroll.ease || "linear" };
   }
   const side = perch?.side === "right" ? "left" : "right";
   // out walking from a busy corner, the edge of the nest stays, to call it by
@@ -566,6 +434,8 @@ const Helper = ({ kind }) => {
   if (place === "nest") nest = "";
   else if (place === "peek" && stroll) nest = " helper-edge";
   const out = Boolean(stroll || perch);
+  // the nest being carried goes with the bird
+  const nestWay = carried ? { transform: `translate(${carried.x}px, ${carried.y}px)`, transitionDuration: `${carried.ms}ms`, transitionTimingFunction: "ease-in-out" } : undefined;
   const tapped = () => {
     if (out) return brain.current.call();
     if (tip) return brain.current.dismiss();
@@ -588,14 +458,14 @@ const Helper = ({ kind }) => {
   const windowOpen = menu && Boolean(document.querySelector('[aria-modal="true"]'));
 
   return (
-    <div ref={root} className="print:hidden">
-      <div className={`helper-home${nest}`}>
+    <div ref={root} className="print:hidden" data-doing={doing || undefined}>
+      <div className={`helper-home${nest}`} style={nestWay}>
         <Nest layer="back" />
       </div>
       <button
         type="button"
         ref={(el) => (brain.current.bird = el)}
-        className={`helper-bird${pose}${perch || stroll ? " helper-away" : ""}${stroll ? " helper-strolling" : ""}${stroll?.peeking ? " helper-peeking" : ""}`}
+        className={`helper-bird${pose}${perch || stroll ? " helper-away" : ""}${stroll ? " helper-strolling" : ""}${stroll && !stroll.y && !carried ? " helper-floor" : ""}${stroll?.peeking ? " helper-peeking" : ""}`}
         style={way}
         aria-label={`${name}, your helper`}
         aria-expanded={menu}
@@ -614,7 +484,7 @@ const Helper = ({ kind }) => {
           onClick={tapped}
         />
       )}
-      <div className={`helper-home helper-front${nest}`}>
+      <div className={`helper-home helper-front${nest}`} style={nestWay}>
         <Nest layer="front" />
       </div>
 
@@ -638,11 +508,8 @@ const Helper = ({ kind }) => {
           {chatter.text}
         </div>
       )}
-      {letter && (
-        <span aria-hidden="true" className="helper-carried" style={{ ...letter.style, left: letter.left, top: letter.top, transform: `translate(${letter.dx}px, ${letter.dy}px)` }}>
-          {letter.char}
-        </span>
-      )}
+      {/* copies of the things it borrows */}
+      <div aria-hidden="true" ref={(el) => (brain.current.stage = el || brain.current.stage)} />
 
       {inForm &&
         createPortal(

@@ -1,6 +1,8 @@
 // The helper bird on the shop's screens. It sits in its nest in the bottom left
-// corner, takes a short walk when nothing is going on, and when a box is filled
-// wrongly it flies beside it and points. It must never be in the way:
+// corner, walks across the screen when nothing is going on, and when a box is
+// filled wrongly it flies beside it and points. Every change of place is a
+// movement you can see. It must never be in the way:
+//  - while it walks, taps and clicks go straight through it;
 //  - when its corner holds a button or a box it only peeks in from the edge of
 //    the screen, and hides if even that would cover something;
 //  - it stands only where there is nothing, else it speaks from inside the form.
@@ -15,9 +17,11 @@ import { CHEER_EVENT, TIP_EVENT } from "./signals";
 import { coversControl, fieldProblem, findPerch, isEmptyArea } from "./spot";
 
 const SLEEP_AFTER = 90000;
-const STROLL_EVERY = 30000;
+const STROLL_EVERY = 45000;
+const FIRST_STROLL = 12000;
+const WALK = 110; // pixels in a second
+const HURRY = 380;
 const TIP_STAYS = 15000;
-const STEPS = [170, 260, 210];
 const FLIGHT = 900;
 
 const calm = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -69,7 +73,7 @@ const Helper = ({ kind }) => {
   const [arrived, setArrived] = useState(false);
   const [menu, setMenu] = useState(false);
   const [notFound, setNotFound] = useState(null); // a "Show me" that led nowhere
-  const [walked, setWalked] = useState(0);
+  const [stroll, setStroll] = useState(null); // { x, ms, tilt, face } while out walking
   const [corner, setCorner] = useState("hidden"); // "nest", "peek" or "hidden"
 
   const root = useRef(null);
@@ -80,7 +84,7 @@ const Helper = ({ kind }) => {
   if (!brain.current) {
     const timers = new Set();
     const dismissed = new WeakSet();
-    const self = { tip: null, lastActive: Date.now(), lastStroll: Date.now(), strolls: 0, takenAt: 0, timers };
+    const self = { tip: null, lastActive: Date.now(), lastStroll: Date.now() - STROLL_EVERY + FIRST_STROLL, walk: 0, walking: false, takenAt: 0, timers };
 
     self.later = (fn, ms) => {
       const id = setTimeout(() => {
@@ -88,6 +92,16 @@ const Helper = ({ kind }) => {
         fn();
       }, ms);
       timers.add(id);
+    };
+
+    // "feel like this a bit later": only the newest such plan counts, so an old
+    // one can never cut short what the bird is doing now
+    self.cancelMood = () => clearTimeout(self.moodTimer);
+    self.moodAfter = (ms, change) => {
+      self.cancelMood();
+      self.moodTimer = setTimeout(() => {
+        if (!self.tip && !self.walking) change();
+      }, ms);
     };
 
     self.closeTip = ({ happy = false } = {}) => {
@@ -98,8 +112,15 @@ const Helper = ({ kind }) => {
       open.host?.remove();
       setTip(null);
       setArrived(false);
-      setMood(happy ? "party" : "happy");
-      if (happy) self.later(() => setMood("happy"), 1400);
+      const landed = () => {
+        setMood(happy ? "party" : "happy");
+        if (happy) self.moodAfter(1400, () => setMood("happy"));
+      };
+      self.cancelMood();
+      // flying home, if it had flown out
+      if (!open.perch) return landed();
+      setMood("fly");
+      self.moodAfter(calm() ? 0 : FLIGHT, landed);
     };
 
     // force: the person tried to save, so say it again even if they closed it before
@@ -118,7 +139,8 @@ const Helper = ({ kind }) => {
       open.host?.scrollIntoView?.({ block: "nearest" });
 
       setMenu(false);
-      setWalked(0);
+      self.endStroll();
+      self.cancelMood();
       setTip(open);
       setArrived(!perch);
       setMood(perch ? "fly" : face);
@@ -149,6 +171,55 @@ const Helper = ({ kind }) => {
       setMenu(true);
     };
 
+    // A walk: out of the nest, along the bottom, off the other side of the
+    // screen, a peek from there, and the whole way back.
+    self.endStroll = () => {
+      self.walk += 1;
+      self.walking = false;
+      setStroll(null);
+    };
+    self.stroll = () => {
+      const walk = ++self.walk;
+      const s = sizes();
+      const out = window.innerWidth - s.left + 12;
+      const edge = out - s.bird * 0.7;
+      const time = (distance, speed = WALK) => Math.round((Math.abs(distance) / speed) * 1000);
+      const steps = [
+        ["walk", { x: out, ms: time(out), tilt: 0, face: "right" }, time(out) + 3500],
+        ["happy", { x: edge, ms: 900, tilt: -28, face: "left" }, 3200],
+        ["walk", { x: 0, ms: time(edge), tilt: 0, face: "left" }, time(edge)],
+      ];
+      const next = (i) => {
+        if (self.walk !== walk) return;
+        if (i === steps.length) {
+          setMood("happy");
+          self.lastStroll = Date.now();
+          return self.endStroll();
+        }
+        const [face, place, wait] = steps[i];
+        setMood(face);
+        setStroll(place);
+        self.later(() => next(i + 1), wait);
+      };
+      self.walking = true;
+      next(0);
+    };
+    // someone is busy: run back home, still on its feet
+    self.hurry = () => {
+      if (!self.walking) return;
+      const walk = ++self.walk;
+      const s = sizes();
+      const from = (self.bird?.getBoundingClientRect().left || s.left) - s.left;
+      const ms = Math.round((Math.abs(from) / HURRY) * 1000);
+      setMood("walk");
+      setStroll({ x: 0, ms, tilt: 0, face: "left" });
+      self.later(() => {
+        if (self.walk !== walk) return;
+        setMood("happy");
+        self.endStroll();
+      }, ms);
+    };
+
     // what is in the corner now? Duck at once, but go back to the nest only after
     // the corner has stayed free for a moment, so it does not jump while scrolling
     self.lookAround = () => {
@@ -156,7 +227,7 @@ const Helper = ({ kind }) => {
       if (taken) {
         self.takenAt = Date.now();
         setCorner(coversControl(peekArea(), root.current) ? "hidden" : "peek");
-      } else if (Date.now() - self.takenAt > 1200) {
+      } else if (Date.now() - self.takenAt > 3000) {
         setCorner("nest");
       }
       return !taken;
@@ -165,6 +236,15 @@ const Helper = ({ kind }) => {
   }
 
   brain.current.path = pathname;
+
+  // the nest is pulled away or pushed back: walk while doing it
+  useEffect(() => {
+    const self = brain.current;
+    if (self.tip || self.walking) return;
+    // but never in the middle of a celebration
+    setMood((now) => (now === "party" ? now : "walk"));
+    self.later(() => !self.tip && !self.walking && setMood((now) => (now === "walk" ? "happy" : now)), 1100);
+  }, [corner]);
 
   useEffect(() => {
     const self = brain.current;
@@ -186,7 +266,7 @@ const Helper = ({ kind }) => {
     };
     const onFocusIn = (e) => {
       if (mine(e.target) || !e.target.matches?.("input, textarea, select")) return;
-      setWalked(0);
+      self.hurry();
       setMenu(false);
     };
     // left a box that is filled wrongly
@@ -216,14 +296,25 @@ const Helper = ({ kind }) => {
     const onAsked = (e) => self.openTip(e.detail.element, e.detail.message, { force: true });
     const onCheer = () => {
       self.closeTip();
+      self.endStroll();
       setMenu(false);
       setMood("party");
-      self.later(() => setMood("happy"), 2600);
+      self.moodAfter(2600, () => setMood("happy"));
+    };
+    // its eyes follow the mouse (or the finger)
+    const onPointer = (e) => {
+      const bird = self.bird?.getBoundingClientRect();
+      if (!bird || !root.current) return;
+      const dx = e.clientX - (bird.left + bird.width / 2);
+      const dy = e.clientY - (bird.top + bird.height / 2);
+      const far = Math.hypot(dx, dy) || 1;
+      root.current.style.setProperty("--look-x", `${((dx / far) * 7).toFixed(1)}px`);
+      root.current.style.setProperty("--look-y", `${((dy / far) * 6).toFixed(1)}px`);
     };
     // the page moved: stay beside the box
     const onMove = () => {
       awake();
-      self.lookAround();
+      if (!self.walking) self.lookAround();
       const open = self.tip;
       if (!open?.perch) return;
       const perch = perchFor(open.target, root.current);
@@ -233,6 +324,10 @@ const Helper = ({ kind }) => {
     };
 
     const watch = setInterval(() => {
+      if (self.walking) {
+        if (document.querySelector('[aria-modal="true"]')) self.hurry();
+        return;
+      }
       const free = self.lookAround();
       if (self.tip) {
         if (!self.tip.target.isConnected) self.closeTip();
@@ -243,20 +338,10 @@ const Helper = ({ kind }) => {
         setMood((now) => (now === "happy" ? "sleep" : now));
         return;
       }
-      const mayStroll = free && !calm() && window.innerWidth >= 900 && !typingNow() && quiet > 6000 && Date.now() - self.lastStroll > STROLL_EVERY;
-      if (!mayStroll || document.querySelector('[aria-modal="true"]')) return;
-      self.lastStroll = Date.now();
-      const far = STEPS[self.strolls++ % STEPS.length];
-      const home = homeArea();
-      if (coversControl({ ...home, width: home.width + far }, root.current)) return;
-      setMood("walk");
-      setWalked(far);
-      self.later(() => setMood("happy"), FLIGHT);
-      self.later(() => {
-        setMood("walk");
-        setWalked(0);
-      }, 3500);
-      self.later(() => setMood("happy"), 3500 + FLIGHT);
+      const visible = free || !coversControl(peekArea(), root.current);
+      const mayStroll = visible && !calm() && !typingNow() && quiet > 6000 && Date.now() - self.lastStroll > STROLL_EVERY;
+      if (!mayStroll || document.querySelector('[aria-modal="true"], .helper-menu')) return;
+      self.stroll();
     }, 700);
 
     const passive = { capture: true, passive: true };
@@ -267,6 +352,8 @@ const Helper = ({ kind }) => {
     document.addEventListener("keydown", awake, passive);
     document.addEventListener("keydown", onEscape);
     document.addEventListener("pointerdown", onTap, passive);
+    document.addEventListener("pointerdown", onPointer, passive);
+    document.addEventListener("pointermove", onPointer, passive);
     document.addEventListener("scroll", onMove, passive);
     window.addEventListener("resize", onMove);
     window.addEventListener(TIP_EVENT, onAsked);
@@ -276,6 +363,8 @@ const Helper = ({ kind }) => {
 
     return () => {
       clearInterval(watch);
+      self.cancelMood();
+      self.walk += 1;
       self.timers.forEach(clearTimeout);
       self.timers.clear();
       self.closeTip();
@@ -286,6 +375,8 @@ const Helper = ({ kind }) => {
       document.removeEventListener("keydown", awake, passive);
       document.removeEventListener("keydown", onEscape);
       document.removeEventListener("pointerdown", onTap, passive);
+      document.removeEventListener("pointerdown", onPointer, passive);
+      document.removeEventListener("pointermove", onPointer, passive);
       document.removeEventListener("scroll", onMove, passive);
       window.removeEventListener("resize", onMove);
       window.removeEventListener(TIP_EVENT, onAsked);
@@ -300,15 +391,20 @@ const Helper = ({ kind }) => {
   const place = menu ? "nest" : corner;
   const size = sizes();
   // where to fly or walk, counted from the nest
-  const move = perch
-    ? `translate(${perch.x - size.left}px, ${perch.y - (window.innerHeight - size.bottom - size.bird)}px)`
-    : `translateX(${walked}px)`;
+  let way;
+  if (perch) {
+    way = { transform: `translate(${perch.x - size.left}px, ${perch.y - (window.innerHeight - size.bottom - size.bird)}px)` };
+  } else if (stroll) {
+    way = { transform: `translateX(${stroll.x}px) rotate(${stroll.tilt}deg)`, transitionDuration: `${stroll.ms}ms, 0s, 400ms`, transitionTimingFunction: "linear" };
+  }
   const side = perch?.side === "right" ? "left" : "right";
   const nest = place === "nest" ? "" : " helper-tucked";
   // how the bird itself sits: flying beside a box, or at home in one of three ways
   let pose = "";
-  if (inForm || (!perch && place === "hidden")) pose = " helper-tucked";
-  else if (!perch && place === "peek") pose = " helper-peek";
+  if (!stroll) {
+    if (inForm || (!perch && place === "hidden")) pose = " helper-tucked";
+    else if (!perch && place === "peek") pose = " helper-peek";
+  }
 
   const go = (path) => {
     setMenu(false);
@@ -324,8 +420,9 @@ const Helper = ({ kind }) => {
       </div>
       <button
         type="button"
-        className={`helper-bird${pose}${perch || walked ? " helper-away" : ""}`}
-        style={pose ? undefined : { transform: move }}
+        ref={(el) => (brain.current.bird = el)}
+        className={`helper-bird${pose}${perch || stroll ? " helper-away" : ""}${stroll ? " helper-strolling" : ""}`}
+        style={way}
         aria-label={`${name}, your helper`}
         aria-expanded={menu}
         onClick={() => {
@@ -335,7 +432,7 @@ const Helper = ({ kind }) => {
           setMenu((open) => !open);
         }}
       >
-        <BirdArt kind={kind} mood={mood} point={perch && arrived ? side : ""} />
+        <BirdArt kind={kind} mood={mood} point={perch && arrived ? side : ""} going={stroll?.face || ""} />
       </button>
       <div className={`helper-home helper-front${nest}`}>
         <Nest layer="front" />

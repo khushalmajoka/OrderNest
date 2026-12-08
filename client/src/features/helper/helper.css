@@ -4,14 +4,17 @@
 body.has-helper #main { padding-bottom: 6rem; }
 
 .helper-home,
-.helper-bird { position: fixed; z-index: 60; transition: transform .9s ease-in-out, opacity .3s ease, visibility .3s; }
+.helper-bird { position: fixed; z-index: 60; transition: transform 1s ease-in-out, visibility 0s, translate .4s ease; }
 .helper-home { left: 8px; bottom: 4px; width: 104px; height: 46px; pointer-events: none; }
 .helper-bird { left: 22px; bottom: 16px; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 40%; }
 .helper-bird:focus-visible { outline: 3px solid #ea580c; outline-offset: 2px; }
 .helper-nest { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; }
 /* the front of the nest is its own layer, above the bird */
 .helper-home.helper-front { z-index: 61; }
-.helper-tucked { opacity: 0; transform: translateY(140%); pointer-events: none; visibility: hidden; }
+/* pulled out past the edge of the screen; only then is it really gone */
+.helper-tucked { transform: translateX(-150px); pointer-events: none; visibility: hidden; transition: transform 1s ease-in-out, visibility 0s linear 1s; }
+/* down on the floor of the screen while walking */
+.helper-strolling { pointer-events: none; translate: 0 12px; }
 .helper-away { z-index: 62; }
 /* leaning in from the edge of the screen: one eye and a cheek */
 .helper-peek { transform: translateX(-52px) rotate(28deg); }
@@ -58,6 +61,11 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-art .all { transform-origin: 50% 100%; animation: h-breathe 3.2s ease-in-out infinite; }
 .helper-art .eyes-open { transform-origin: 50% 50%; animation: h-blink 4.6s infinite; }
 .helper-art .tuft { transform-origin: 50% 100%; animation: h-sway 3.8s ease-in-out infinite; }
+.helper-art .look { transition: transform .15s ease-out; }
+/* watching the mouse */
+.helper-bird .h-happy:not(.h-point-left, .h-point-right, .h-go-left, .h-go-right) .look { transform: translate(var(--look-x, 0px), var(--look-y, 0px)); }
+.h-go-left .look { transform: translate(-6px, 0); }
+.h-go-right .look { transform: translate(6px, 0); }
 .helper-art .wing-l { transform-origin: 80% 10%; }
 .helper-art .wing-r { transform-origin: 20% 10%; }
 .helper-art .eyes-happy,

@@ -56,6 +56,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await cleanup();
   thing?.remove();
+  document.querySelectorAll("nav").forEach((nav) => nav.remove());
   delete document.elementsFromPoint;
   delete window.CSS;
   delete window.Highlight;
@@ -219,13 +220,15 @@ test.each(["word", "letter"])("a borrowed %s changes its writing on the way, the
   query("main h1").style.cssText = "font-size: 32px; font-weight: 700";
   await untilDoing(name);
   await until(() => copy(), 12000);
-  expect(copy().style.fontSize).toBe("20px");
-  await until(() => copy().style.fontSize === "32px", 8000);
+  // a word comes from the shop's name; a letter from it or from the heading
+  const own = copy().style.fontSize;
+  const [weight, other] = own === "20px" ? ["600", "32px"] : ["700", "20px"];
+  await until(() => copy().style.fontSize === other, 8000);
   expect(copy().style.transition).toContain("font-size 1900ms");
   // on the way back it is told at the start, not when it has arrived
-  await until(() => copy().style.fontSize !== "32px", 30000);
-  expect(copy().style.fontSize).toBe("20px");
-  expect(copy().style.fontWeight).toBe("600");
+  await until(() => copy().style.fontSize !== other, 30000);
+  expect(copy().style.fontSize).toBe(own);
+  expect(copy().style.fontWeight).toBe(weight);
   expect(copy().style.transition).toContain("font-size 1900ms");
   expect(window.CSS.highlights.has("helper-letter")).toBe(true);
   await until(() => !copy(), 8000);
@@ -282,6 +285,10 @@ test("someone comes back in the middle of a game: all is put right at once", asy
   await untilDoing("pull");
   await until(() => copy(), 12000);
   await touch();
+  // the copy slides home, and within a moment the real thing is there again
+  expect(copy().style.transform).toBe("none");
+  expect(copy().style.transition).toContain("350ms");
+  await pass(400);
   expect(copy()).toBeNull();
   expect(nav.querySelector("[data-helper-away]")).toBeNull();
   await until(() => !has("helper-strolling"), 6000);
@@ -372,22 +379,101 @@ test("the bars of a chart go over one after another, and are stood up again", as
   // the first goes first; the last lies flat
   expect(copies()[3].style.transform).toBe("");
   await until(() => copies()[3].style.transform === "rotate(90deg)", 3000);
-  expect(copies()[0].style.transform).toBe("rotate(72deg)");
+  // each leaning a little less than the one it lies on
+  const angles = copies().map((c) => parseFloat(c.style.transform.slice(7)));
+  expect(angles).toEqual([...angles].sort((a, b) => a - b));
+  expect(angles[0]).toBeGreaterThan(45);
+  expect(angles[0]).toBeLessThan(80);
   await until(() => copies()[0].style.transform === "rotate(0deg)", 40000);
   await until(() => !copies().length, 5000);
   expect(bars.some((bar) => bar.hasAttribute("data-helper-away"))).toBe(false);
+});
+
+const chanceOf = (share) =>
+  Object.defineProperty(window, "crypto", { value: { getRandomValues: (list) => list.fill(Math.floor(share * 2 ** 32)) }, configurable: true });
+
+test.each([0, 1, 2, 3, 4])("flight shape %d has no sharp turns", async (shape) => {
+  query("main h1").getBoundingClientRect = () => ({ left: 640, top: 320, width: 200, height: 40, right: 840, bottom: 360 });
+  Range.prototype.getBoundingClientRect = () => ({ left: 640, top: 320, width: 200, height: 40, right: 840, bottom: 360 });
+  chanceOf((shape + 0.5) / 5);
+  await untilDoing("tour");
+  const seen = [];
+  await until(() => {
+    const point = /translate\((-?[\d.]+)px, (-?[\d.]+)px/.exec(bird().style.transform);
+    if (point) seen.push([Number(point[1]), Number(point[2])]);
+    return mood() !== "h-fly" && seen.length > 3;
+  }, 20000);
+  const steps = seen.filter((p, i) => !i || p[0] !== seen[i - 1][0] || p[1] !== seen[i - 1][1]);
+  const ways = steps.slice(1).map((p, i) => [p[0] - steps[i][0], p[1] - steps[i][1]]).filter(([a, b]) => Math.hypot(a, b) > 6);
+  const turns = ways.slice(1).map((w, i) => Math.abs(Math.atan2(ways[i][0] * w[1] - ways[i][1] * w[0], ways[i][0] * w[0] + ways[i][1] * w[1])) * (180 / Math.PI));
+  expect(steps.length).toBeGreaterThan(8);
+  expect(Math.max(...turns)).toBeLessThan(45);
+});
+
+// figures on a card, big and bold
+const figures = () =>
+  ["₹6,000", "12", "105"].map((text) => {
+    const figure = query("main").appendChild(document.createElement("p"));
+    figure.textContent = text;
+    figure.style.fontSize = "24px";
+    figure.getBoundingClientRect = () => ({ left: 300, top: 300, width: 60, height: 30, right: 360, bottom: 330 });
+    return figure;
+  });
+const copies = () => [...document.querySelectorAll(".helper-prop")];
+
+test("adds figures to the end of a big number, and later takes every one back", async () => {
+  const nav = layOut();
+  const cards = figures();
+  await untilDoing("numbers");
+  await until(() => copies().length === 3, 40000);
+  // the real figures keep their text: they are only out of sight
+  expect(cards.map((c) => c.textContent)).toEqual(["₹6,000", "12", "105"]);
+  expect(copies().every((c) => /^\d$/.test(c.textContent))).toBe(true);
+  // crooked, so nobody takes them for the real amount
+  await until(() => copies().every((c) => /rotate\((8|-9)deg\)/.test(c.style.transform)), 8000);
+  await until(() => !copies().length, 90000);
+  expect(window.CSS.highlights.has("helper-letter")).toBe(false);
+  nav.remove();
+});
+
+test("someone is back while figures are moved: all gone in a moment", async () => {
+  const nav = layOut();
+  figures();
+  await untilDoing("numbers");
+  await until(() => copies().length === 2, 40000);
+  await fire(document.body, new MouseEvent("pointerdown", { bubbles: true }));
+  expect(copies()).toEqual([]);
+  expect(window.CSS.highlights.has("helper-letter")).toBe(false);
+  nav.remove();
+});
+
+test("takes a name out of the menu to its nest, goes about, and puts it back", async () => {
+  const nav = layOut();
+  nav.querySelector("a").innerHTML = "<span>Orders</span>";
+  const name = nav.querySelector("a span");
+  name.getBoundingClientRect = () => ({ left: 520, top: 20, width: 60, height: 22, right: 580, bottom: 42 });
+  await untilDoing("stash");
+  await until(() => copy(), 12000);
+  expect(name.hasAttribute("data-helper-away")).toBe(true);
+  // left lying in the nest while it flies off and sleeps
+  await until(() => mood() === "h-sleep", 60000);
+  expect(copy().textContent).toBe("Orders");
+  expect(name.hasAttribute("data-helper-away")).toBe(true);
+  await until(() => !copy(), 40000);
+  expect(name.hasAttribute("data-helper-away")).toBe(false);
+  nav.remove();
 });
 
 test("left alone it sits on things, walks, turns back, sits in the middle and flies about", async () => {
   const nav = layOut();
   const seen = new Set();
   const moods = new Set();
-  for (let t = 0; t < 1000000; t += 400) {
+  for (let t = 0; t < 1500000; t += 400) {
     await pass(400);
     if (doing()) seen.add(doing());
     moods.add(bird().querySelector("svg").getAttribute("class").split(" ")[1]);
   }
-  ["tour", "cross", "flit", "middle", "house", "hang", "turnBack", "word", "pull", "logo", "letter"].forEach((name) => expect(seen).toContain(name));
+  ["tour", "cross", "flit", "middle", "house", "hang", "turnBack", "word", "pull", "stash", "logo", "letter"].forEach((name) => expect(seen).toContain(name));
   expect(moods).toContain("h-sit");
   nav.remove();
 });

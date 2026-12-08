@@ -5,7 +5,8 @@
 // While someone is working it only does small things: looks in from an edge,
 // thinks, stretches. Left alone it walks and flies about, and a little later it
 // plays with the shop's name, logo and menu.
-import { LINES, THOUGHTS, barCharts, dip, heading, headingWithRoom, homeTop, logo, logoPlaces, menuItems, nameLetter, nameWord, perches, seatOn, spot, takeBars, takeText, takeThing, textBox, writtenLike } from "./play";
+import { LINES, THOUGHTS, dip, homeTop, menuItems, perches, seatOn, spot } from "./play";
+import { makeGames } from "./games";
 import { edgePeeks, sidePeeks, sizes, somethingAt } from "./places";
 import { isEmptyArea } from "./spot";
 
@@ -20,7 +21,7 @@ const SAYS = 4500;
 
 const ACTIVE = ["peek", "think", "peek", "potter"];
 const IDLE = ["tour", "cross", "flit", "middle", "house", "hang", "peek", "turnBack"];
-const GAMES = ["word", "pull", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek", "domino"];
+const GAMES = ["word", "pull", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek", "domino", "numbers", "stash"];
 
 // 0 to 1, so that no two stays are the same length
 const chance = () => (window.crypto?.getRandomValues ? window.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 : (Date.now() % 997) / 997);
@@ -77,7 +78,7 @@ export const makeRoutines = (self, ui) => {
     self.homing = true;
     const walk = ++self.walk;
     self.peek = null;
-    self.putBack();
+    self.putBack(true);
     const s = sizes();
     const nestAt = Math.max(Math.round((self.nestEl?.getBoundingClientRect().left || 8) - 8), 0);
     const box = self.bird?.getBoundingClientRect();
@@ -152,21 +153,34 @@ export const makeRoutines = (self, ui) => {
     return { x: at.x, y: at.y };
   };
 
-  // from here to there in one arc: up and over, down onto the place
+  // from here to there along one smooth curve, a different shape each time: up
+  // and over, a dip, an S, a lazy slant, or a climb followed by a glide
+  const SHAPES = [
+    [1, 0.8],
+    [-0.6, -0.5],
+    [0.9, -0.55],
+    [0.3, 0.2],
+    "climb",
+  ];
   const fly = (walk, to, then) => {
     const from = { x: self.at, y: self.y };
     const dx = to.x - from.x;
-    const far = Math.hypot(dx, to.y - from.y);
-    const lift = Math.min(40 + far * 0.22, 170);
+    const dy = to.y - from.y;
+    const far = Math.hypot(dx, dy) || 1;
+    const bow = Math.min(40 + far * 0.22, 170, far * 0.4);
+    const shape = SHAPES[Math.floor(chance() * SHAPES.length)];
+    // at right angles to the way there, the side that is up the screen
+    const side = dx > 0 ? 1 : -1;
+    const out = { x: (dy / far) * side, y: (-dx / far) * side };
     // nearly straight up or down: swing out to one side
-    const swing = Math.abs(dx) < 150 ? (self.turn % 2 ? 130 : -130) : 0;
-    const high = Math.min(from.y, to.y) - lift;
-    const one = onScreen(from.x + dx * 0.25 + swing, high);
-    const two = onScreen(from.x + dx * 0.75 + swing, high + lift * 0.2);
+    const swing = Math.abs(dx) < 120 ? (self.turn % 2 ? 110 : -110) : 0;
+    const at = (share, push) => onScreen(from.x + dx * share + out.x * bow * push + swing, from.y + dy * share + out.y * bow * push);
+    const one = shape === "climb" ? onScreen(from.x + dx * 0.05 + swing, from.y - Math.max(bow * 1.5, 90)) : at(0.3, shape[0]);
+    const two = shape === "climb" ? onScreen(to.x - dx * 0.4 + swing, Math.min(from.y, to.y) - bow * 0.9) : at(0.7, shape[1]);
     const bend = (key) => (u) => (1 - u) ** 3 * from[key] + 3 * (1 - u) ** 2 * u * one[key] + 3 * (1 - u) * u ** 2 * two[key] + u ** 3 * to[key];
     const x = bend("x");
     const y = bend("y");
-    follow(walk, (u) => ({ x: x(u), y: y(u) }), Math.max(600, (far + lift) / FLY), then);
+    follow(walk, (u) => ({ x: x(u), y: y(u) }), Math.max(600, (far + bow) / FLY), then);
   };
 
   // one flowing line through several places
@@ -345,169 +359,8 @@ export const makeRoutines = (self, ui) => {
       return true;
     },
 
-    // ---- games with the shop's things ----
-    // takes the last word of the shop's name and puts it after the page's heading
-    word() {
-      const part = nameWord();
-      return borrow("word", part, takeText, part && afterWords(headingWithRoom(part.box.width * 1.4, self.root()), 8));
-    },
-    letter(turn) {
-      return borrow("letter", nameLetter(turn), takeText, afterWords(heading(), 2));
-    },
-    // the logo goes somewhere that makes sense: beside a heading, beside a name in
-    // the menu, or in place of the person's own picture
-    logo() {
-      const taken = logo();
-      const places = taken ? logoPlaces(taken.getBoundingClientRect(), self.root()) : [];
-      if (!places.length) return false;
-      return borrow("logo", taken, takeThing, () => places[Math.floor(chance() * places.length)]);
-    },
-
-    // nudges the first bar of a chart: they all go over, one after another
-    domino(turn) {
-      const charts = barCharts(self.root());
-      if (!charts.length) return false;
-      const bars = charts[turn % charts.length];
-      const walk = begin("domino");
-      const s = sizes();
-      const first = bars[0].getBoundingClientRect();
-      const behind = spot(first.left - s.bird * 0.86, Math.min(first.top + first.height * 0.3, first.bottom - s.bird) - s.bird * 0.1);
-      fly(walk, behind, () => {
-        const stood = takeBars(self.stage, bars);
-        const later = (ms, what) => self.later(() => self.walk === walk && what(), ms);
-        // how long after the one before each starts to go
-        let after = 250;
-        const times = stood.map((bar, i) => {
-          if (i) after += Math.min(70 + (bar.left - stood[i - 1].left) * 3, 260);
-          return after;
-        });
-        stood.forEach((bar, i) => {
-          const behindEnd = stood.length - 1 - i;
-          const reaches = !behindEnd || stood[i + 1].left - bar.left < bar.height;
-          // each rests on the one that went before it; the last lies flat
-          later(times[i], () => bar.tip(reaches ? Math.max(90 - behindEnd * 6, 64) : 90, 380, "cubic-bezier(.55, 0, 1, .5)"));
-        });
-        move(walk, "dragright", { x: behind.x + 14, y: behind.y, ms: 250 }, after + 700, () => {
-          const above = spot(first.left, first.top - s.bird);
-          fly(walk, above, () =>
-            stay(walk, { x: above.x, y: above.y }, between(8000, 18000), () => {
-              // stands them up again, from the far end
-              stood.forEach((bar, i) => later((stood.length - 1 - i) * 110, () => bar.tip(0, 320, "ease-out")));
-              move(walk, "pull", { x: above.x, y: above.y, ms: 0 }, stood.length * 110 + 600, () => {
-                self.putBack();
-                move(walk, "party", { x: above.x, y: above.y, ms: 0 }, 1500, () => flyHome(walk));
-              });
-            }, 0)
-          );
-        });
-      });
-      return true;
-    },
-
-    // gets hold of a name in the menu (or the page's heading) from below, tugs
-    // until it comes away, lets it drop to the floor, and later puts it back
-    pull() {
-      // on a phone the menu is shut away: the heading gets it
-      const items = menuItems();
-      const target = items.find((el) => el.getAttribute("aria-current") === "page") || items[0] || heading();
-      if (!target) return false;
-      const walk = begin("pull");
-      const s = sizes();
-      const box = target.getBoundingClientRect();
-      const below = spot(box.left + box.width / 2 - s.bird / 2, box.bottom - s.bird * 0.14);
-      fly(walk, below, () => {
-        const thing = takeThing(self.stage, target);
-        const { left, top } = thing.home;
-        const floor = window.innerHeight - thing.height - 6;
-        // each tug brings it a little further, then it gives
-        const tug = (i) => {
-          const far = [5, 0, 10, 2, 16, 4][i];
-          if (far === undefined) return drop();
-          thing.moveTo(left, top + far, 240, { turn: far / 3 });
-          move(walk, "pull", { x: below.x, y: below.y + far, ms: 240, ease: "ease-in-out" }, 330, () => tug(i + 1));
-        };
-        const drop = () => {
-          // falls faster and faster, bounces twice and lies there a bit askew
-          thing.moveTo(left + 10, floor, 800, { turn: 14, ease: "cubic-bezier(.55, 0, 1, .45)" });
-          const bounce = (ms, x, y, turn, ease) => self.later(() => self.walk === walk && thing.moveTo(x, y, 190, { turn, ease }), ms);
-          bounce(800, left + 18, floor - 34, 4, "ease-out");
-          bounce(990, left + 24, floor, -9, "ease-in");
-          bounce(1180, left + 27, floor - 9, -6, "ease-out");
-          bounce(1370, left + 29, floor, -7, "ease-in");
-          move(walk, "worried", { x: below.x, y: below.y, ms: 300 }, 2200, fetch);
-        };
-        const fetch = () => {
-          const near = spot(left + 29, floor - s.bird * 0.9);
-          fly(walk, near, () =>
-            stay(walk, { x: near.x, y: near.y }, between(7000, 16000), () =>
-              move(walk, "peck", { x: near.x, y: near.y, ms: 0 }, 900, () =>
-                carry(walk, thing, thing.home, 2000, () => {
-                  self.putBack();
-                  move(walk, "party", { x: self.at, y: self.y, ms: 0 }, 1600, () => flyHome(walk));
-                })
-              )
-            )
-          );
-        };
-        tug(0);
-      });
-      return true;
-    },
   };
-
-  // where the bird is when it holds something on its head
-  const under = (thing, place) => spot(place.left + thing.width / 2 - sizes().bird / 2, place.top + thing.height - sizes().bird * 0.2);
-
-  const carry = (walk, thing, to, ms, then) => {
-    const at = under(thing, to);
-    thing.moveTo(to.left, to.top, ms, { scale: to.scale, look: to.look });
-    move(walk, "fly", { x: at.x, y: at.y, ms, ease: "ease-in-out" }, ms, then);
-  };
-
-  // right after the words of something, written like them
-  function afterWords(destination, gap) {
-    if (!destination) return null;
-    return (thing) => {
-      const words = textBox(destination);
-      return {
-        left: Math.min(words.right + gap, window.innerWidth - thing.width * 1.4 - 8),
-        top: words.top + (words.height - thing.height) / 2,
-        look: writtenLike(destination),
-      };
-    };
-  }
-
-  // takes something, puts it somewhere funny, admires it, and brings it back
-  function borrow(name, taken, take, placeFor) {
-    if (!taken || !placeFor) return false;
-    const walk = begin(name);
-    const box = taken.box || taken.getBoundingClientRect();
-    const pickUp = under({ width: box.width, height: box.height }, box);
-    fly(walk, pickUp, () => {
-      const thing = take(self.stage, taken);
-      move(walk, "peck", { x: pickUp.x, y: pickUp.y, ms: 0 }, 900, () => {
-        const to = placeFor(thing);
-        carry(walk, thing, to, 1900, () => {
-          // what was there makes way
-          to.instead?.setAttribute("data-helper-away", "");
-          const s = sizes();
-          const side = to.below ? spot(to.left + (thing.width - s.bird) / 2, to.top + thing.height + 2) : spot(to.left + thing.width + 12, to.top + thing.height - s.bird * 0.75);
-          move(walk, "dance", { x: side.x, y: side.y, ms: 500 }, between(5000, 12000), () => {
-            const again = under(thing, to);
-            move(walk, "peck", { x: again.x, y: again.y, ms: 500 }, 800, () => {
-              to.instead?.removeAttribute("data-helper-away");
-              // written its own way again by the time it is home
-              carry(walk, thing, { ...thing.home, look: thing.own }, 1900, () => {
-                self.putBack();
-                move(walk, "happy", { x: self.at, y: self.y, ms: 0 }, 700, () => flyHome(walk));
-              });
-            });
-          });
-        });
-      });
-    });
-    return true;
-  }
+  Object.assign(routines, makeGames({ self, move, fly, soar, begin, stay, flyHome, between, chance }));
 
   // one of the list each time, in a mixed order, all of them before any repeats
   const next = (list) => {

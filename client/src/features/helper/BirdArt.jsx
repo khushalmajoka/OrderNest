@@ -37,7 +37,7 @@ const Tuft = ({ kind, look }) =>
     <path d="M92 52C94 40 100 36 100 36C100 36 106 40 108 52Z" fill={look.edge} />
   );
 
-// mood: happy, walk, fly, worried, sleep, party, stretch, look, peck, sit, pull, dragleft, dragright, dance. point: "left" or "right"
+// mood: happy, walk, fly, worried, sleep, party, stretch, look, peck, sit, pull, dragleft, dragright, dance, carry. point: "left" or "right"
 // going: the way it is walking, "left" or "right"
 const BirdArt = ({ kind, mood = "happy", point = "", going = "", running = false }) => {
   const look = LOOKS[kind] || LOOKS.chiku;

@@ -51,6 +51,8 @@ body.has-helper #main { padding-bottom: 6rem; }
 /* copies of borrowed things; the real ones are only made invisible */
 .helper-prop { position: fixed; z-index: 61; pointer-events: none; white-space: nowrap; }
 [data-helper-away] { visibility: hidden !important; }
+/* a printed page always has everything on it */
+@media print { [data-helper-away] { visibility: visible !important; } ::highlight(helper-letter) { color: inherit; } }
 ::highlight(helper-letter) { color: transparent; }
 .helper-menu { left: 12px; bottom: 100px; width: min(320px, calc(100vw - 24px)); max-height: min(460px, calc(100vh - 120px)); overflow-y: auto; }
 .helper-menu input { min-height: 40px; padding: 6px 10px; border: 1px solid #d6d3d1; border-radius: 10px; background: #fff; color: #1c1917; font-size: 16px; }
@@ -134,6 +136,12 @@ body.has-helper #main { padding-bottom: 6rem; }
 .h-dragright .wing-r { transform: rotate(-62deg); }
 .h-dragleft .foot-l, .h-dragright .foot-l { animation: h-step .55s ease-in-out infinite; }
 .h-dragleft .foot-r, .h-dragright .foot-r { animation: h-step .55s ease-in-out .27s infinite; }
+
+/* flying with something in its beak: no bobbing, so it stays held */
+.h-carry .beak-shut { display: none; }
+.h-carry .beak-open { display: inline; }
+.h-carry .wing-l { animation: h-flap-l .18s ease-in-out infinite alternate; }
+.h-carry .wing-r { animation: h-flap-r .18s ease-in-out infinite alternate; }
 
 .h-fly .all { animation: h-bob .45s ease-in-out infinite; }
 .h-fly .wing-l { animation: h-flap-l .18s ease-in-out infinite alternate; }

@@ -24,6 +24,12 @@ export const THOUGHTS = [
 
 const HIDE = "helper-letter";
 const AWAY = "data-helper-away";
+// the bits of words that are out of sight just now
+const hidden = new Set();
+const paint = () => {
+  if (!hidden.size) return window.CSS?.highlights?.delete(HIDE);
+  window.CSS.highlights.set(HIDE, new window.Highlight(...hidden));
+};
 
 export const homeTop = () => {
   const s = sizes();
@@ -128,12 +134,81 @@ export const nameWord = () =>
     return { start: word.index, end: word.index + word[0].length };
   });
 
-export const nameLetter = (turn) =>
-  partOfName((text) => {
-    const places = [...text].map((c, i) => (c.trim() ? i : -1)).filter((i) => i >= 0);
-    const start = places[(turn * 3) % places.length];
-    return { start, end: start + 1 };
+// one letter out of a big, bold line: the shop's name or a heading
+export const bigLetter = (turn) => {
+  if (!window.CSS?.highlights || !window.Highlight) return null;
+  const holders = [...document.querySelectorAll("[data-helper-letters], main h1, main h2")].filter((el) => {
+    const size = parseFloat(window.getComputedStyle(el).fontSize);
+    return !size || size >= 17;
   });
+  for (let k = 0; k < holders.length; k += 1) {
+    const holder = holders[(turn + k) % holders.length];
+    const node = [...holder.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!node) continue;
+    const places = [...node.textContent].map((c, i) => (c.trim() ? i : -1)).filter((i) => i >= 0);
+    const start = places[(turn * 3) % places.length];
+    const part = oneChar(holder, node, start);
+    if (part) return part;
+  }
+  return null;
+};
+
+const oneChar = (holder, node, start) => {
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, start + 1);
+  const box = range.getBoundingClientRect();
+  return box.width && box.right <= window.innerWidth && box.top >= 0 && box.top < window.innerHeight - 20 ? { range, box, holder } : null;
+};
+
+// the big figures on the page: "₹6,000", "12"
+export const bigNumbers = (ignore) =>
+  window.CSS?.highlights && window.Highlight
+    ? [...document.querySelectorAll("main p, main span, main strong, main div")].filter(
+        (el) =>
+          !ignore?.contains(el) &&
+          !el.childElementCount &&
+          /^₹?\s?[\d,]*\d$/.test(el.textContent.trim()) &&
+          parseFloat(window.getComputedStyle(el).fontSize) >= 18 &&
+          onScreen({ ...rect(textBox(el)), width: 40 })
+      )
+    : [];
+const rect = ({ left, top, right, bottom, width, height }) => ({ left, top, right, bottom, width, height });
+
+// up to three single figures, from other numbers before the one added to
+export const nextDigits = (numbers, target, turn) => {
+  const others = numbers.filter((el) => el !== target);
+  const from = others.length ? others : [target];
+  const used = new Set();
+  const digits = [];
+  for (let k = 0; digits.length < 3 && k < from.length * 4; k += 1) {
+    const holder = from[(turn + k) % from.length];
+    const node = holder.firstChild;
+    const places = [...(node?.textContent || "")].map((c, i) => (/\d/.test(c) && !used.has(`${(turn + k) % from.length}:${i}`) ? i : -1)).filter((i) => i >= 0);
+    // a nought first, if it has one
+    const start = places.find((i) => node.textContent[i] === "0") ?? places[places.length - 1];
+    if (start === undefined) continue;
+    used.add(`${(turn + k) % from.length}:${start}`);
+    const part = oneChar(holder, node, start);
+    if (part) digits.push(part);
+  }
+  return digits;
+};
+
+// the pieces of the top bar that can be taken away: page names, their icons and
+// the person's own picture
+export const menuParts = () => {
+  const seen = (el) => {
+    const box = el?.getBoundingClientRect();
+    return Boolean(box?.width && box.top >= 0 && box.right <= window.innerWidth);
+  };
+  const face = document.querySelector("[data-helper-avatar]");
+  return {
+    names: [...document.querySelectorAll("nav ul a span")].filter(seen),
+    icons: [...document.querySelectorAll("nav ul a svg")].filter(seen),
+    face: seen(face) ? face : null,
+  };
+};
 
 const LOOK = ["font", "color", "letterSpacing", "backgroundColor", "borderRadius", "padding", "display", "alignItems", "gap"];
 
@@ -153,6 +228,10 @@ const prop = (stage, node, box) => {
     home: { left: box.left, top: box.top },
     width: box.width,
     height: box.height,
+    // above the bird while in its beak, below it otherwise
+    hold(held) {
+      node.style.zIndex = held ? "63" : "";
+    },
     // look: how it should be written by the time it gets there
     moveTo(left, top, ms, { turn = 0, ease = "ease-in-out", scale = 1, look } = {}) {
       node.style.transition = ["transform", "font-size", "font-weight", "color", "letter-spacing"].map((what) => `${what} ${ms}ms ${ease}`).join(", ");
@@ -168,8 +247,16 @@ export const takeText = (stage, part) => {
   copy.textContent = part.range.toString();
   const own = writtenLike(part.holder);
   Object.assign(copy.style, own, { lineHeight: `${part.box.height}px` });
-  window.CSS.highlights.set(HIDE, new window.Highlight(part.range));
-  return { ...prop(stage, copy, part.box), own };
+  copy.homeLook = own;
+  hidden.add(part.range);
+  paint();
+  const made = prop(stage, copy, part.box);
+  const release = () => {
+    copy.remove();
+    hidden.delete(part.range);
+    paint();
+  };
+  return { ...made, own, release };
 };
 
 export const takeThing = (stage, el) => {
@@ -183,10 +270,16 @@ export const takeThing = (stage, el) => {
   LOOK.forEach((key) => {
     copy.style[key] = look[key];
   });
+  const own = writtenLike(el);
+  copy.homeLook = own;
   el.setAttribute(AWAY, "");
   const made = prop(stage, copy, box);
   copy.style.width = `${box.width}px`;
-  return made;
+  const release = () => {
+    copy.remove();
+    el.removeAttribute(AWAY);
+  };
+  return { ...made, own, release };
 };
 
 // where else the logo can go. left and top are for its full size; scale shrinks
@@ -232,8 +325,8 @@ export const barCharts = (ignore) =>
     )
     .filter((bars) => bars.length > 1);
 
-// copies of the bars, each standing on its bottom right corner
-export const takeBars = (stage, bars) =>
+// copies of the bars, each standing on the bottom corner it will fall over
+export const takeBars = (stage, bars, way) =>
   bars.map((bar) => {
     const box = bar.getBoundingClientRect();
     const copy = document.createElement("span");
@@ -245,23 +338,58 @@ export const takeBars = (stage, bars) =>
       height: `${box.height}px`,
       background: bar.getAttribute("fill") || "currentColor",
       borderRadius: "1.5px",
-      transformOrigin: "100% 100%",
+      transformOrigin: way > 0 ? "100% 100%" : "0% 100%",
     });
     bar.setAttribute(AWAY, "");
     stage.append(copy);
     return {
-      left: box.left,
+      pivot: way > 0 ? box.left + box.width : box.left,
+      floor: box.top + box.height,
+      width: box.width,
       height: box.height,
       tip(angle, ms, ease) {
         copy.style.transition = `transform ${ms}ms ${ease}`;
-        copy.style.transform = `rotate(${angle}deg)`;
+        copy.style.transform = `rotate(${way * angle}deg)`;
       },
     };
   });
 
-// everything goes straight back
+// Where each bar comes to rest, in degrees from upright, worked from the end of
+// the row: the last lies flat, and every other lies on the one it knocked over,
+// either on its raised back corner or with its own end against its back
+export const restingAngles = (bars) => {
+  const rests = bars.map(() => 90);
+  for (let i = bars.length - 2; i >= 0; i -= 1) {
+    const bar = bars[i];
+    const next = bars[i + 1];
+    const apart = Math.abs(next.pivot - bar.pivot);
+    // too far to touch the next one: flat
+    if (apart >= bar.height) continue;
+    const down = (rests[i + 1] * Math.PI) / 180;
+    const corner = {
+      x: apart - next.width * Math.cos(down) + next.height * Math.sin(down),
+      y: next.width * Math.sin(down) + next.height * Math.cos(down),
+    };
+    let rest;
+    if (Math.hypot(corner.x, corner.y) <= bar.height) rest = Math.atan2(corner.x, corner.y);
+    else rest = down - Math.asin(Math.min(Math.max((next.width - apart * Math.cos(down)) / bar.height, 0), 1));
+    rests[i] = Math.round(Math.min((rest * 180) / Math.PI, 90) * 10) / 10;
+  }
+  return rests;
+};
+
+// someone is back: whatever is about slides home, quickly
+export const glideBack = (stage, ms) => {
+  [...(stage?.children || [])].forEach((copy) => {
+    copy.style.transition = `all ${ms}ms ease-out`;
+    Object.assign(copy.style, copy.homeLook, { transform: "none" });
+  });
+};
+
+// everything is back, at once
 export const giveBack = (stage) => {
   stage?.replaceChildren();
+  hidden.clear();
   window.CSS?.highlights?.delete(HIDE);
   document.querySelectorAll(`[${AWAY}]`).forEach((el) => el.removeAttribute(AWAY));
 };

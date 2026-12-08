@@ -15,7 +15,7 @@ import AskPanel from "./AskPanel";
 import { findOnScreen } from "./answers";
 import BirdArt, { Nest } from "./BirdArt";
 import { HELPERS, getCalm } from "./choice";
-import { giveBack } from "./play";
+import { giveBack, glideBack } from "./play";
 import { makeRoutines } from "./routines";
 import { ASK_EVENT, CHEER_EVENT, TIP_EVENT } from "./signals";
 import { homeArea, isNarrow, peekArea, sizes } from "./places";
@@ -24,7 +24,7 @@ import { fieldProblem, findPerch, isEmptyArea } from "./spot";
 // how long nobody has done anything, and what the bird makes of it
 const PLAY_AFTER = 120000; // goes wandering
 const MORE_AFTER = 180000; // plays with the shop's name, logo and menu
-const SLEEP_AFTER = 1200000; // tired out
+const SLIDE_BACK = 350; // borrowed things, when someone is back
 // the rest between two things it does
 const ACTIVE_EVERY = 20000;
 const IDLE_EVERY = 6000; // the first rest when left alone; later ones vary
@@ -171,11 +171,19 @@ const Helper = ({ kind }) => {
     };
 
     // everything borrowed goes straight back
-    self.putBack = () => {
+    // everything borrowed goes back: at once, or (gently) sliding home first
+    self.putBack = (gently) => {
+      clearTimeout(self.fading);
+      self.fading = null;
       self.wobble?.cancel();
       self.wobble = null;
-      giveBack(self.stage);
       setChatter(null);
+      if (!gently || !self.stage?.childElementCount) return giveBack(self.stage);
+      glideBack(self.stage, SLIDE_BACK);
+      self.fading = setTimeout(() => {
+        self.fading = null;
+        giveBack(self.stage);
+      }, SLIDE_BACK);
     };
     self.tidy = () => {
       self.putBack();
@@ -222,6 +230,8 @@ const Helper = ({ kind }) => {
       self.later(() => {
         if (self.walk !== walk) return;
         setMood("happy");
+        // rests a while in its nest before it does anything again
+        self.lastStroll = Date.now();
         self.endStroll();
         then?.();
       }, ms);
@@ -273,19 +283,22 @@ const Helper = ({ kind }) => {
     const self = brain.current;
     const mine = (el) => root.current?.contains(el);
 
-    const awake = () => {
+    const awake = (e) => {
+      // a press or a scroll needs the real things there this instant
+      const gently = e?.type === "pointermove" || e?.type === "keydown";
+      if (!gently && self.fading) self.putBack();
       self.lastActive = Date.now();
       setMood((now) => (now === "sleep" ? "happy" : now));
       // back from a break: drop the game, put things right, go home
       if (self.playing) {
         self.playing = false;
-        self.putBack();
+        self.putBack(gently);
         self.hurry();
       }
     };
     // a tap anywhere else closes its little menu; pressing what it points at ends the tip
     const onTap = (e) => {
-      awake();
+      awake(e);
       if (mine(e.target)) return;
       setMenu(false);
       if (self.tip?.target.matches("button, a") && self.tip.target.contains(e.target)) self.closeTip();
@@ -332,7 +345,7 @@ const Helper = ({ kind }) => {
     };
     // its eyes follow the mouse (or the finger)
     const onPointer = (e) => {
-      if (e.type === "pointermove") awake();
+      if (e.type === "pointermove") awake(e);
       const bird = self.bird?.getBoundingClientRect();
       if (!bird || !root.current) return;
       const dx = e.clientX - (bird.left + bird.width / 2);
@@ -371,10 +384,6 @@ const Helper = ({ kind }) => {
         return;
       }
       const quiet = Date.now() - self.lastActive;
-      if (quiet > SLEEP_AFTER) {
-        setMood((now) => (now === "happy" ? "sleep" : now));
-        return;
-      }
       // "Calm", or a device set to less motion: no wandering at all
       if (calm() || getCalm() || document.hidden || document.querySelector('[aria-modal="true"], .helper-menu')) return;
       let level = 0;
@@ -391,6 +400,7 @@ const Helper = ({ kind }) => {
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("input", onInput, true);
     document.addEventListener("keydown", awake, passive);
+
     document.addEventListener("keydown", onEscape);
     document.addEventListener("pointerdown", onTap, passive);
     document.addEventListener("pointerdown", onPointer, passive);

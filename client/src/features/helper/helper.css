@@ -49,7 +49,7 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-bubble button:hover { border-color: #ea580c; }
 .helper-chatter { width: 210px; pointer-events: none; font-size: 13px; }
 /* copies of borrowed things; the real ones are only made invisible */
-.helper-prop { position: fixed; z-index: 61; pointer-events: none; white-space: nowrap; display: inline-block; }
+.helper-prop { position: fixed; z-index: 61; pointer-events: none; white-space: nowrap; }
 [data-helper-away] { visibility: hidden !important; }
 ::highlight(helper-letter) { color: transparent; }
 .helper-menu { left: 12px; bottom: 100px; width: min(320px, calc(100vw - 24px)); max-height: min(460px, calc(100vh - 120px)); overflow-y: auto; }
@@ -88,6 +88,7 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-art .eyes-happy,
 .helper-art .eyes-shut,
 .helper-art .brows,
+.helper-art .reach,
 .helper-art .beak-open,
 .helper-art .zzz,
 .helper-art .confetti { display: none; }
@@ -108,8 +109,18 @@ body.has-helper #main { padding-bottom: 6rem; }
 
 /* settled on something: body low, toes over the edge */
 .h-sit .all { animation: h-sit 2.6s ease-in-out infinite; }
-.h-kick .all { transform: rotate(12deg); }
-.h-kick .foot-l { transform-origin: 100% 0; animation: h-kick .8s ease-in both; }
+/* both wings reaching up over its head, holding on and heaving */
+.h-pull .wing-l, .h-pull .wing-r { display: none; }
+.h-pull .reach { display: inline; }
+.h-pull .all { animation: h-heave .33s ease-in-out infinite; }
+.h-pull .brows { display: inline; }
+/* one wing on the rim of the nest, leaning into the work, feet going */
+.h-dragleft .all { animation: h-haul-r .55s ease-in-out infinite; }
+.h-dragright .all { animation: h-haul-l .55s ease-in-out infinite; }
+.h-dragleft .wing-l { transform: rotate(62deg); }
+.h-dragright .wing-r { transform: rotate(-62deg); }
+.h-dragleft .foot-l, .h-dragright .foot-l { animation: h-step .55s ease-in-out infinite; }
+.h-dragleft .foot-r, .h-dragright .foot-r { animation: h-step .55s ease-in-out .27s infinite; }
 
 .h-fly .all { animation: h-bob .45s ease-in-out infinite; }
 .h-fly .wing-l { animation: h-flap-l .18s ease-in-out infinite alternate; }
@@ -142,7 +153,9 @@ body.has-helper #main { padding-bottom: 6rem; }
 .h-party .confetti *:nth-child(even) { animation-delay: .5s; }
 
 @keyframes h-sit { 0%, 100% { transform: translateY(3px) scale(1.04, .95); } 50% { transform: translateY(2px) scale(1.02, .97); } }
-@keyframes h-kick { 0% { transform: rotate(0); } 45% { transform: rotate(-40deg); } 75% { transform: rotate(80deg) translate(-6px, -10px); } 100% { transform: rotate(20deg); } }
+@keyframes h-heave { 50% { transform: translateY(6px) scale(.96, 1.05); } }
+@keyframes h-haul-r { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(14deg) translateY(2px); } }
+@keyframes h-haul-l { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(-14deg) translateY(2px); } }
 @keyframes h-stretch { 50% { transform: scale(.94, 1.09); } }
 @keyframes h-look { 25% { transform: translate(-8px, 0); } 70% { transform: translate(8px, 0); } }
 @keyframes h-peck { 50% { transform: translateY(5px) rotate(16deg); } }

@@ -37,7 +37,7 @@ const Tuft = ({ kind, look }) =>
     <path d="M92 52C94 40 100 36 100 36C100 36 106 40 108 52Z" fill={look.edge} />
   );
 
-// mood: happy, walk, fly, worried, sleep, party, stretch, look, peck, sit, kick. point: "left" or "right"
+// mood: happy, walk, fly, worried, sleep, party, stretch, look, peck, sit, pull, dragleft, dragright. point: "left" or "right"
 // going: the way it is walking, "left" or "right"
 const BirdArt = ({ kind, mood = "happy", point = "", going = "", running = false }) => {
   const look = LOOKS[kind] || LOOKS.chiku;
@@ -49,6 +49,8 @@ const BirdArt = ({ kind, mood = "happy", point = "", going = "", running = false
         <g className="tuft">
           <Tuft kind={kind} look={look} />
         </g>
+        {/* raised wings, to hold something above its head; behind the body */}
+        <path className="reach" d="M48 120C14 100 16 44 62 14M152 120C186 100 184 44 138 14" fill="none" stroke={look.wing} strokeWidth="19" strokeLinecap="round" />
         <path d={look.shape} fill={look.body} stroke={look.edge} strokeWidth="3.5" strokeLinejoin="round" />
         <ellipse cx="100" cy="146" rx="42" ry="27" fill={look.belly} />
         {kind === "momo" && (

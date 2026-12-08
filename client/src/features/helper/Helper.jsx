@@ -27,7 +27,7 @@ const MORE_AFTER = 180000; // plays with the shop's name, logo and menu
 const SLEEP_AFTER = 1200000; // tired out
 // the rest between two things it does
 const ACTIVE_EVERY = 20000;
-const IDLE_EVERY = 6000;
+const IDLE_EVERY = 6000; // the first rest when left alone; later ones vary
 const FIRST_STROLL = 8000;
 const HURRY = 380;
 const CALLED = 600;
@@ -171,11 +171,16 @@ const Helper = ({ kind }) => {
     };
 
     // everything borrowed goes straight back
-    self.tidy = () => {
+    self.putBack = () => {
       self.wobble?.cancel();
       self.wobble = null;
       giveBack(self.stage);
       setChatter(null);
+    };
+    self.tidy = () => {
+      self.putBack();
+      self.moved = false;
+      self.homing = false;
       setCarried(null);
     };
     self.endStroll = () => {
@@ -189,10 +194,19 @@ const Helper = ({ kind }) => {
       setDoing("");
       setStroll(null);
     };
-    makeRoutines(self, { mood: setMood, stroll: setStroll, say: setChatter, nest: setCarried, doing: setDoing });
+    const nest = (to) => {
+      self.moved = true;
+      setCarried(to);
+    };
+    makeRoutines(self, { mood: setMood, stroll: setStroll, say: setChatter, nest, doing: setDoing });
     // someone is busy: back home quickly, on foot or on the wing
     self.hurry = (then, speed = HURRY) => {
       if (!self.walking) return;
+      // with the nest away, first fetch it home
+      if (self.moved) {
+        if (then) self.afterHome = then;
+        return self.homing ? undefined : self.bringNest();
+      }
       const walk = ++self.walk;
       self.peek = null;
       const s = sizes();
@@ -203,7 +217,6 @@ const Helper = ({ kind }) => {
       const ms = high ? FLIGHT : Math.round((Math.abs(from) / speed) * 1000);
       self.at = 0;
       self.y = 0;
-      setCarried(null);
       setMood(high ? "fly" : "walk");
       setStroll({ x: 0, y: 0, ms, tilt: 0, face: high ? "" : "left", run: !high });
       self.later(() => {
@@ -266,7 +279,7 @@ const Helper = ({ kind }) => {
       // back from a break: drop the game, put things right, go home
       if (self.playing) {
         self.playing = false;
-        self.tidy();
+        self.putBack();
         self.hurry();
       }
     };
@@ -366,7 +379,7 @@ const Helper = ({ kind }) => {
       if (calm() || getCalm() || document.hidden || document.querySelector('[aria-modal="true"], .helper-menu')) return;
       let level = 0;
       if (quiet > PLAY_AFTER) level = quiet > MORE_AFTER ? 2 : 1;
-      const every = level ? IDLE_EVERY : ACTIVE_EVERY;
+      const every = level ? self.pause || IDLE_EVERY : ACTIVE_EVERY;
       // not in the middle of typing a word
       if (Date.now() - self.lastStroll < every || (!level && (typingNow() || quiet < 1500))) return;
       self.antic(level);
@@ -434,8 +447,9 @@ const Helper = ({ kind }) => {
   if (place === "nest") nest = "";
   else if (place === "peek" && stroll) nest = " helper-edge";
   const out = Boolean(stroll || perch);
-  // the nest being carried goes with the bird
-  const nestWay = carried ? { transform: `translate(${carried.x}px, ${carried.y}px)`, transitionDuration: `${carried.ms}ms`, transitionTimingFunction: "ease-in-out" } : undefined;
+  // the nest being dragged is in sight wherever it is
+  if (carried) nest = "";
+  const nestWay = carried ? { transform: `translateX(${carried.x}px)`, transitionDuration: `${carried.ms}ms`, transitionTimingFunction: "linear" } : undefined;
   const tapped = () => {
     if (out) return brain.current.call();
     if (tip) return brain.current.dismiss();
@@ -459,13 +473,13 @@ const Helper = ({ kind }) => {
 
   return (
     <div ref={root} className="print:hidden" data-doing={doing || undefined}>
-      <div className={`helper-home${nest}`} style={nestWay}>
+      <div ref={(el) => (brain.current.nestEl = el)} className={`helper-home${nest}`} style={nestWay}>
         <Nest layer="back" />
       </div>
       <button
         type="button"
         ref={(el) => (brain.current.bird = el)}
-        className={`helper-bird${pose}${perch || stroll ? " helper-away" : ""}${stroll ? " helper-strolling" : ""}${stroll && !stroll.y && !carried ? " helper-floor" : ""}${stroll?.peeking ? " helper-peeking" : ""}`}
+        className={`helper-bird${pose}${perch || (stroll && !stroll.nested) ? " helper-away" : ""}${stroll ? " helper-strolling" : ""}${stroll && !stroll.y && !stroll.nested ? " helper-floor" : ""}${stroll?.peeking ? " helper-peeking" : ""}`}
         style={way}
         aria-label={`${name}, your helper`}
         aria-expanded={menu}

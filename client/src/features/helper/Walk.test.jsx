@@ -35,7 +35,11 @@ const somethingWhere = (test) => {
   document.elementsFromPoint = (px, py) => (test(px, py) ? [thing] : []);
 };
 
+// the shortest of every stay, so the tests are the same each time
+const shortest = { getRandomValues: (list) => list.fill(0) };
+
 beforeEach(async () => {
+  Object.defineProperty(window, "crypto", { value: shortest, configurable: true });
   jest.useFakeTimers();
   jest.spyOn(axios, "get").mockResolvedValue({ data: { account: { role: "admin" } } });
   await render(
@@ -225,7 +229,7 @@ test.each([
   nav.remove();
 });
 
-test.each(["logo", "kick"])("the %s game only moves a copy, and puts all back", async (name) => {
+test.each(["logo", "pull"])("the %s game only moves a copy, and puts all back", async (name) => {
   const nav = layOut();
   await untilDoing(name);
   await until(() => copy(), 12000);
@@ -241,7 +245,7 @@ test.each(["logo", "kick"])("the %s game only moves a copy, and puts all back", 
 
 test("someone comes back in the middle of a game: all is put right at once", async () => {
   const nav = layOut();
-  await untilDoing("kick");
+  await untilDoing("pull");
   await until(() => copy(), 12000);
   await touch();
   expect(copy()).toBeNull();
@@ -251,13 +255,41 @@ test("someone comes back in the middle of a game: all is put right at once", asy
   nav.remove();
 });
 
-test("it carries its nest to the other corner, and brings it home when someone is back", async () => {
-  const nest = () => query(".helper-home").style.transform;
+const nestX = () => Number(/translateX\((-?[\d.]+)px/.exec(query(".helper-home").style.transform)?.[1] || 0);
+const far = () => window.innerWidth - 120;
+const mood = () => bird().querySelector("svg").getAttribute("class").split(" ")[1];
+
+test("it drags its nest to the other corner on foot, and lives there a while", async () => {
   await untilDoing("house");
-  await until(() => nest().startsWith(`translate(${window.innerWidth - 120}px`), 12000);
+  const moods = new Set();
+  await until(() => {
+    moods.add(mood());
+    return nestX() === far() && bird().style.transform.includes(`translate(${far()}px, 0px)`) && !has("helper-away");
+  }, 20000);
+  // pulled, then pushed: never flown
+  expect(moods).toContain("h-dragleft");
+  expect(moods).toContain("h-dragright");
+  expect(moods).not.toContain("h-fly");
+  await pass(10000);
+  expect(nestX()).toBe(far());
+  // and in the end drags it home again by itself
+  await until(() => !has("helper-strolling"), 90000);
+  expect(query(".helper-home").style.transform).toBe("");
+});
+
+test("someone comes back while the nest is away: it drags it home quickly", async () => {
+  await untilDoing("house");
+  await until(() => nestX() === far(), 20000);
+  query(".helper-home").getBoundingClientRect = () => ({ left: 8 + far() });
+  bird().getBoundingClientRect = () => ({ left: 22 + far(), top: window.innerHeight - 92, width: 76, height: 76 });
   await touch();
-  expect(nest()).toBe("");
-  await until(() => !has("helper-strolling"), 6000);
+  const moods = new Set();
+  await until(() => {
+    moods.add(mood());
+    return !has("helper-strolling");
+  }, 6000);
+  expect(moods).toContain("h-dragright");
+  expect(query(".helper-home").style.transform).toBe("");
 });
 
 test("left alone it sits on things, walks, turns back, sits in the middle and flies about", async () => {
@@ -269,7 +301,7 @@ test("left alone it sits on things, walks, turns back, sits in the middle and fl
     if (doing()) seen.add(doing());
     moods.add(bird().querySelector("svg").getAttribute("class").split(" ")[1]);
   }
-  ["tour", "cross", "flit", "middle", "house", "hang", "turnBack", "word", "kick", "logo", "letter"].forEach((name) => expect(seen).toContain(name));
+  ["tour", "cross", "flit", "middle", "house", "hang", "turnBack", "word", "pull", "logo", "letter"].forEach((name) => expect(seen).toContain(name));
   expect(moods).toContain("h-sit");
   nav.remove();
 });

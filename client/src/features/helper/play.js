@@ -135,7 +135,7 @@ export const nameLetter = (turn) =>
     return { start, end: start + 1 };
   });
 
-const LOOK = ["font", "color", "letterSpacing", "backgroundColor", "borderRadius", "padding"];
+const LOOK = ["font", "color", "letterSpacing", "backgroundColor", "borderRadius", "padding", "display", "alignItems", "gap"];
 
 // the copy that gets moved about
 const prop = (stage, node, box) => {
@@ -156,6 +156,7 @@ const prop = (stage, node, box) => {
 
 export const takeText = (stage, part) => {
   const copy = document.createElement("span");
+  copy.style.display = "inline-block";
   copy.textContent = part.range.toString();
   const look = window.getComputedStyle(part.holder);
   Object.assign(copy.style, { font: look.font, color: look.color, letterSpacing: look.letterSpacing, lineHeight: `${part.box.height}px` });

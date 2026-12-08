@@ -13,12 +13,18 @@ const WALK = 110; // pixels in a second
 const RUN = 460; // past something in the way
 const FLY = 0.42; // pixels in a millisecond
 const STEP = 48;
+const DRAG = 170; // pulling the nest along
+const DRAG_HOME = 900; // ...when someone is back
 const PEEK_STAYS = 5000;
 const SAYS = 4500;
 
 const ACTIVE = ["peek", "think", "peek", "potter"];
 const IDLE = ["tour", "cross", "flit", "middle", "house", "hang", "peek", "turnBack"];
-const GAMES = ["word", "kick", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek"];
+const GAMES = ["word", "pull", "tour", "logo", "cross", "letter", "house", "flit", "middle", "hang", "turnBack", "peek"];
+
+// 0 to 1, so that no two stays are the same length
+const chance = () => (window.crypto?.getRandomValues ? window.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 : (Date.now() % 997) / 997);
+const between = (least, most) => Math.round(least + chance() * (most - least));
 
 export const makeRoutines = (self, ui) => {
   const move = (walk, face, place, wait, then) => {
@@ -28,6 +34,59 @@ export const makeRoutines = (self, ui) => {
     ui.mood(face);
     ui.stroll({ y: 0, tilt: 0, face: "", ...place });
     self.later(() => self.walk === walk && then(), wait);
+  };
+
+  const STAYING = ["sit", "look", "sit", "peck", "sit", "stretch"];
+  const stay = (walk, place, ms, then, i = 0) => {
+    if (ms <= 0) return then();
+    const part = Math.min(ms, 4000);
+    move(walk, STAYING[i % STAYING.length], { ...place, ms: 0 }, part, () => stay(walk, place, ms - part, then, i + 1));
+  };
+
+  // the nest is dragged along the floor: the bird steps out, pulls it by the rim,
+  // goes round and pushes it the last bit into the corner, then climbs in
+  const drag = (walk, from, to, speed, then) => {
+    const way = Math.sign(to - from);
+    const gap = Math.round(sizes().bird * 0.8) * way;
+    const time = (far) => Math.max(120, Math.round((Math.abs(far) / speed) * 1000));
+    const facing = (d) => (d > 0 ? "right" : "left");
+    const nest = (x, ms) => ui.nest({ x, ms });
+    const step = (mood, x, face, then2) => {
+      const ms = time(x - self.at);
+      move(walk, mood, { x, ms, face, run: speed > DRAG }, ms, then2);
+      return ms;
+    };
+    nest(from, 0);
+    step("walk", from + gap, facing(way), () => {
+      nest(to - gap, step(way > 0 ? "dragleft" : "dragright", to, facing(-way), () =>
+        step("walk", to - 2 * gap, facing(-way), () => {
+          nest(to, step(way > 0 ? "dragright" : "dragleft", to - gap, facing(way), () => step("walk", to, facing(way), then)));
+        })
+      ));
+    });
+  };
+
+  // someone is back while the nest is away: back to it, and drag it home, fast
+  self.bringNest = () => {
+    self.homing = true;
+    const walk = ++self.walk;
+    self.peek = null;
+    self.putBack();
+    const s = sizes();
+    const nestAt = Math.max(Math.round((self.nestEl?.getBoundingClientRect().left || 8) - 8), 0);
+    const box = self.bird?.getBoundingClientRect();
+    self.at = Math.round((box?.left || s.left) - s.left);
+    self.y = Math.round((box?.top || homeTop()) - homeTop());
+    ui.nest({ x: nestAt, ms: 0 });
+    const home2 = () => {
+      const then = self.afterHome;
+      self.afterHome = null;
+      home();
+      then?.();
+    };
+    const away = Math.hypot(self.at - nestAt, self.y);
+    const ms = away > 12 ? Math.min(800, Math.round(away / 1.2)) : 0;
+    move(walk, ms ? "fly" : "walk", { x: nestAt, ms }, ms, () => (nestAt > 20 ? drag(walk, nestAt, 0, DRAG_HOME, home2) : home2()));
   };
 
   const begin = (name) => {
@@ -168,7 +227,7 @@ export const makeRoutines = (self, ui) => {
     turnBack(turn) {
       const walk = begin("turnBack");
       const far = Math.round(window.innerWidth * (turn % 2 ? 0.55 : 0.32));
-      walkTo(walk, far, () => move(walk, "look", { x: far, ms: 0 }, 2600, () => walkTo(walk, 0, home)));
+      walkTo(walk, far, () => move(walk, "look", { x: far, ms: 0 }, between(3000, 7000), () => walkTo(walk, 0, home)));
       return true;
     },
 
@@ -178,13 +237,14 @@ export const makeRoutines = (self, ui) => {
       const s = sizes();
       const x = Math.round(window.innerWidth / 2 - s.bird / 2 - s.left);
       walkTo(walk, x, () =>
-        move(walk, "sit", { x, ms: 0 }, 1500, () => {
+        stay(walk, { x }, between(3000, 8000), () => {
           say(LINES[turn % LINES.length], { x, y: 0 });
-          self.later(() => {
-            if (self.walk !== walk) return;
+          move(walk, "sit", { x, ms: 0 }, SAYS, () => {
             ui.say(null);
-            move(walk, "sleep", { x, ms: 0 }, 3500, () => move(walk, "stretch", { x, ms: 0 }, 1500, () => walkTo(walk, 0, home)));
-          }, SAYS);
+            stay(walk, { x }, between(5000, 15000), () =>
+              move(walk, "sleep", { x, ms: 0 }, between(6000, 18000), () => move(walk, "stretch", { x, ms: 0 }, 1800, () => walkTo(walk, 0, home)))
+            );
+          });
         })
       );
       return true;
@@ -198,16 +258,17 @@ export const makeRoutines = (self, ui) => {
       return true;
     },
 
-    // sits on one thing, then another, then another
+    // sits on one thing, in its own time moves to another, and so on
     tour(turn) {
       const things = perches(self.root());
       if (!things.length) return false;
       const walk = begin("tour");
+      const visits = Math.min(between(2, 3), things.length);
       const visit = (i) => {
         if (self.walk !== walk) return;
         self.wobble?.cancel();
         ui.say(null);
-        if (i === Math.min(3, things.length)) return flyHome(walk);
+        if (i === visits) return flyHome(walk);
         const thing = things[(turn * 5 + i * 7 + 2) % things.length];
         const seat = seatOn(thing, [0.8, 0.5, 0.2][(turn + i) % 3]);
         flutter(
@@ -215,8 +276,11 @@ export const makeRoutines = (self, ui) => {
           seat,
           () => {
             self.wobble = dip(thing);
-            if (i === 1) say(LINES[turn % LINES.length], seat);
-            move(walk, "sit", { x: seat.x, y: seat.y, ms: 0 }, 3800, () => visit(i + 1));
+            if (i === 1) {
+              say(LINES[turn % LINES.length], seat);
+              self.later(() => self.walk === walk && ui.say(null), SAYS);
+            }
+            stay(walk, { x: seat.x, y: seat.y }, between(10000, 28000), () => visit(i + 1));
           },
           i ? 1 : 2
         );
@@ -232,32 +296,24 @@ export const makeRoutines = (self, ui) => {
       const walk = begin("hang");
       const box = items[turn % items.length].getBoundingClientRect();
       const at = spot(box.left + box.width / 2 - sizes().bird / 2, box.bottom - sizes().bird * 0.1);
-      flutter(walk, at, () => move(walk, "sit", { x: at.x, y: at.y, ms: 400, tilt: 180 }, 4200, () => flyHome(walk)));
+      flutter(walk, at, () => move(walk, "sit", { x: at.x, y: at.y, ms: 400, tilt: 180 }, between(8000, 18000), () => flyHome(walk)));
       return true;
     },
 
-    // picks up the nest, moves house to the other corner, lives there a while
+    // drags the nest to the other corner and lives there for a good while
     house(turn) {
       const walk = begin("house");
-      const s = sizes();
-      const x = window.innerWidth - s.nest - 16;
-      const carry = (to, y, ms, then) => {
-        ui.nest({ x: to, y: y ? y + 12 : 0, ms });
-        move(walk, "fly", { x: to, y, ms, ease: "ease-in-out" }, ms, then);
+      const x = window.innerWidth - sizes().nest - 16;
+      const inNest = { x, nested: true };
+      const goBack = () => drag(walk, x, 0, DRAG, home);
+      const nap = () => move(walk, "sleep", { ...inNest, ms: 0 }, between(10000, 40000), () => stay(walk, inNest, between(3000, 8000), goBack));
+      const outing = () => {
+        const things = perches(self.root());
+        if (!things.length) return nap();
+        const seat = seatOn(things[(turn * 3 + 1) % things.length], 0.5);
+        flutter(walk, seat, () => stay(walk, { x: seat.x, y: seat.y }, between(10000, 30000), () => flutter(walk, { x, y: 0 }, nap, 1)));
       };
-      const moveTo = (to, then) => carry(Math.round(x / 2), -150, 1300, () => carry(to, 0, 1300, then));
-      const goBack = () => move(walk, "peck", { x, ms: 0 }, 700, () => moveTo(0, home));
-      const live = () =>
-        move(walk, "stretch", { x, ms: 0 }, 2500, () =>
-          move(walk, "sit", { x, ms: 0 }, 3000, () => {
-            const things = perches(self.root());
-            const nap = () => move(walk, "sleep", { x, ms: 0 }, 7000, goBack);
-            if (!things.length) return nap();
-            const seat = seatOn(things[(turn * 3 + 1) % things.length], 0.5);
-            flutter(walk, seat, () => move(walk, "sit", { x: seat.x, y: seat.y, ms: 0 }, 3500, () => flutter(walk, { x, y: 0 }, nap, 1)));
-          })
-        );
-      move(walk, "peck", { x: 0, ms: 0 }, 900, () => moveTo(x, live));
+      drag(walk, 0, x, DRAG, () => stay(walk, inNest, between(15000, 45000), outing));
       return true;
     },
 
@@ -274,37 +330,53 @@ export const makeRoutines = (self, ui) => {
       return borrow("logo", logo(), headingWithRoom(52, self.root()), takeThing);
     },
 
-    // kicks a name off the menu (or the page's heading), then carries it back up
-    kick() {
+    // gets hold of a name in the menu (or the page's heading) from below, tugs
+    // until it comes away, lets it drop to the floor, and later puts it back
+    pull() {
       // on a phone the menu is shut away: the heading gets it
       const items = menuItems();
       const target = items.find((el) => el.getAttribute("aria-current") === "page") || items[0] || heading();
       if (!target) return false;
-      const walk = begin("kick");
+      const walk = begin("pull");
       const s = sizes();
       const box = target.getBoundingClientRect();
-      const beside = spot(box.right - s.bird * 0.2, box.top - s.bird * 0.3);
-      flutter(walk, beside, () =>
-        move(walk, "kick", { x: beside.x, y: beside.y, ms: 0, face: "left" }, 800, () => {
-          const thing = takeThing(self.stage, target);
-          const floor = window.innerHeight - thing.height - 6;
-          const left = Math.max(thing.home.left - 90, 130);
-          thing.moveTo(left, floor, 900, { turn: -380, ease: "cubic-bezier(.5, 0, 1, .55)" });
-          self.later(() => self.walk === walk && thing.moveTo(left - 24, floor - 36, 220, { turn: -352, ease: "ease-out" }), 900);
-          self.later(() => self.walk === walk && thing.moveTo(left - 40, floor, 220, { turn: -368, ease: "ease-in" }), 1120);
-          move(walk, "worried", { x: beside.x, y: beside.y, ms: 0 }, 1700, () => {
-            const near = spot(left, floor - s.bird * 0.9);
-            flutter(walk, near, () =>
-              move(walk, "look", { x: near.x, y: near.y, ms: 0 }, 2800, () =>
-                carry(walk, thing, thing.home, 1700, () => {
-                  self.tidy();
-                  move(walk, "party", { x: self.at, y: self.y, ms: 0 }, 1400, () => flyHome(walk));
+      const below = spot(box.left + box.width / 2 - s.bird / 2, box.bottom - s.bird * 0.14);
+      flutter(walk, below, () => {
+        const thing = takeThing(self.stage, target);
+        const { left, top } = thing.home;
+        const floor = window.innerHeight - thing.height - 6;
+        // each tug brings it a little further, then it gives
+        const tug = (i) => {
+          const far = [5, 0, 10, 2, 16, 4][i];
+          if (far === undefined) return drop();
+          thing.moveTo(left, top + far, 240, { turn: far / 3 });
+          move(walk, "pull", { x: below.x, y: below.y + far, ms: 240, ease: "ease-in-out" }, 330, () => tug(i + 1));
+        };
+        const drop = () => {
+          // falls faster and faster, bounces twice and lies there a bit askew
+          thing.moveTo(left + 10, floor, 800, { turn: 14, ease: "cubic-bezier(.55, 0, 1, .45)" });
+          const bounce = (ms, x, y, turn, ease) => self.later(() => self.walk === walk && thing.moveTo(x, y, 190, { turn, ease }), ms);
+          bounce(800, left + 18, floor - 34, 4, "ease-out");
+          bounce(990, left + 24, floor, -9, "ease-in");
+          bounce(1180, left + 27, floor - 9, -6, "ease-out");
+          bounce(1370, left + 29, floor, -7, "ease-in");
+          move(walk, "worried", { x: below.x, y: below.y, ms: 300 }, 2200, fetch);
+        };
+        const fetch = () => {
+          const near = spot(left + 29, floor - s.bird * 0.9);
+          flutter(walk, near, () =>
+            stay(walk, { x: near.x, y: near.y }, between(7000, 16000), () =>
+              move(walk, "peck", { x: near.x, y: near.y, ms: 0 }, 900, () =>
+                carry(walk, thing, thing.home, 2000, () => {
+                  self.putBack();
+                  move(walk, "party", { x: self.at, y: self.y, ms: 0 }, 1600, () => flyHome(walk));
                 })
               )
-            );
-          });
-        })
-      );
+            )
+          );
+        };
+        tug(0);
+      });
       return true;
     },
   };
@@ -336,12 +408,12 @@ export const makeRoutines = (self, ui) => {
         }
         carry(walk, thing, to, 1900, () => {
           const side = spot(to.left + thing.width + 12, to.top + thing.height - sizes().bird * 0.75);
-          move(walk, "party", { x: side.x, y: side.y, ms: 500 }, 3800, () => {
+          move(walk, "party", { x: side.x, y: side.y, ms: 500 }, between(5000, 12000), () => {
             const again = under(thing, to);
             move(walk, "peck", { x: again.x, y: again.y, ms: 500 }, 800, () => {
               Object.assign(thing.node.style, { fontSize: "", fontWeight: "", color: "" });
               carry(walk, thing, thing.home, 1900, () => {
-                self.tidy();
+                self.putBack();
                 move(walk, "happy", { x: self.at, y: self.y, ms: 0 }, 700, () => flyHome(walk));
               });
             });
@@ -367,6 +439,8 @@ export const makeRoutines = (self, ui) => {
       return routines[name](turn) || routines.potter(turn);
     }
     self.playing = true;
+    // the rest after this one
+    self.pause = between(8000, 22000);
     const name = next(level === 2 ? GAMES : IDLE);
     // not on this screen: something else that is
     return routines[name](turn) || routines.tour(turn) || routines.flit(turn);

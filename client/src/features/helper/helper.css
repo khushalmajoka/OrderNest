@@ -20,15 +20,17 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-tucked { transform: translateX(-150px); pointer-events: none; visibility: hidden; transition: transform 1s ease-in-out, visibility 0s linear 1s; }
 /* down on the floor of the screen while walking */
 .helper-strolling { pointer-events: none; translate: 0 12px; }
+/* looking in from a side: it can be tapped */
+.helper-strolling.helper-peeking { pointer-events: auto; translate: none; }
 .helper-away { z-index: 62; }
 /* leaning in from the edge of the screen: one eye and a cheek */
-.helper-peek { transform: translateX(-52px) rotate(28deg); }
+.helper-peek { transform: translateX(-57px) rotate(28deg); }
 
 
-@media (max-width: 639px) {
+@media (max-width: 767px), (max-height: 499px) {
   .helper-home { width: 76px; height: 34px; }
   .helper-bird { left: 18px; bottom: 12px; width: 56px; height: 56px; }
-  .helper-peek { transform: translateX(-46px) rotate(28deg); }
+  .helper-peek { transform: translateX(-50px) rotate(28deg); }
   .helper-call { width: 76px; height: 34px; }
   .helper-home.helper-edge { transform: translateX(-62px); }
   .helper-call.helper-edge { width: 24px; height: 40px; }
@@ -50,7 +52,7 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-menu .helper-main { background: #c2410c; border-color: #c2410c; color: #fff; }
 .helper-row { display: flex; flex-wrap: wrap; gap: 6px; }
 /* on a phone it opens at the top, so the keyboard does not hide it */
-@media (max-width: 639px) { .helper-menu { top: 12px; bottom: auto; max-height: 70vh; } }
+@media (max-width: 767px), (max-height: 499px) { .helper-menu { top: 12px; bottom: auto; max-height: 70vh; } }
 
 /* no room beside the box: the bird speaks from inside the form */
 .helper-inline {
@@ -87,6 +89,10 @@ body.has-helper #main { padding-bottom: 6rem; }
 .h-walk .all { animation: h-waddle .5s ease-in-out infinite; }
 .h-walk .foot-l { animation: h-step .5s ease-in-out infinite; }
 .h-walk .foot-r { animation: h-step .5s ease-in-out .25s infinite; }
+
+.h-walk.h-run .all,
+.h-walk.h-run .foot-l { animation-duration: .22s; }
+.h-walk.h-run .foot-r { animation-duration: .22s; animation-delay: .11s; }
 
 .h-fly .all { animation: h-bob .45s ease-in-out infinite; }
 .h-fly .wing-l { animation: h-flap-l .18s ease-in-out infinite alternate; }

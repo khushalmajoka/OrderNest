@@ -39,10 +39,10 @@ const Tuft = ({ kind, look }) =>
 
 // mood: happy, walk, fly, worried, sleep, party. point: "left" or "right"
 // going: the way it is walking, "left" or "right"
-const BirdArt = ({ kind, mood = "happy", point = "", going = "" }) => {
+const BirdArt = ({ kind, mood = "happy", point = "", going = "", running = false }) => {
   const look = LOOKS[kind] || LOOKS.chiku;
   return (
-    <svg className={`helper-art h-${mood}${point ? ` h-point-${point}` : ""}${going ? ` h-go-${going}` : ""}`} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <svg className={`helper-art h-${mood}${point ? ` h-point-${point}` : ""}${going ? ` h-go-${going}` : ""}${running ? " h-run" : ""}`} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
       <Foot side="l" x={78} colour={look.feet} />
       <Foot side="r" x={122} colour={look.feet} />
       <g className="all">

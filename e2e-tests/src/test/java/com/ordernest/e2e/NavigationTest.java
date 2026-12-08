@@ -21,6 +21,9 @@ class NavigationTest extends BrowserTest {
         wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//nav//button[@aria-haspopup='menu'][contains(., 'Manage')]"))).click();
         wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//a[@role='menuitem'][normalize-space()='Staff']"))).click();
         wait.until(ExpectedConditions.urlContains("/shop/staff"));
+        // the address changes before the new page is drawn: wait for the page itself,
+        // or the menu button found next may be the old page's
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//main//h1[contains(., 'Staff')]")));
 
         // the person menu holds My account, Settings, Help and Log out
         wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//nav//button[@aria-haspopup='menu'][.//*[normalize-space()='Test Owner']]"))).click();

@@ -1,4 +1,4 @@
-import { coversControl, fieldProblem, findPerch, isEmptyArea } from "./spot";
+import { fieldProblem, findPerch, isEmptyArea } from "./spot";
 
 const box = (attributes, value) => {
   const input = document.createElement("input");
@@ -62,19 +62,16 @@ describe("is something there", () => {
   test("a button counts, plain background does not", () => {
     document.body.innerHTML = '<div id="empty"></div><button><span id="in">Save</span></button><p id="words">Hello</p>';
     at(document.getElementById("in"));
-    expect(coversControl(area)).toBe(true);
     expect(isEmptyArea(area)).toBe(false);
     at(document.getElementById("words"));
-    expect(coversControl(area)).toBe(false);
     expect(isEmptyArea(area)).toBe(false);
     at(document.getElementById("empty"));
-    expect(coversControl(area)).toBe(false);
     expect(isEmptyArea(area)).toBe(true);
     at(null);
     expect(isEmptyArea(area)).toBe(true);
   });
 
   test("a browser without the check", () => {
-    expect(coversControl(area)).toBe(false);
+    expect(isEmptyArea(area)).toBe(true);
   });
 });

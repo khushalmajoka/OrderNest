@@ -51,15 +51,22 @@ export const findPerch = (field, around, view, bird, isFree = () => true) => {
 const CONTROLS = 'a, button, input, select, textarea, label, summary, [role="button"], [role="dialog"], [role="menu"], [role="listbox"]';
 const CONTENT = `${CONTROLS}, td, th, img, svg, canvas`;
 
-// nine points spread over an area
-const points = ({ left, top, width, height }) =>
-  [left + 4, left + width / 2, left + width - 4].flatMap((x) => [top + 4, top + height / 2, top + height - 4].map((y) => [x, y]));
+// points spread over an area, close enough that no line of text or tick box
+// slips between them
+const APART = 12;
+const along = (from, length) => {
+  const count = Math.max(2, Math.ceil((length - 4) / APART));
+  return Array.from({ length: count + 1 }, (_, i) => from + 2 + ((length - 4) * i) / count);
+};
+const points = ({ left, top, width, height }) => along(left, width).flatMap((x) => along(top, height).map((y) => [x, y]));
 
-// the topmost thing at a point, not counting the bird itself
-const topAt = (x, y, ignore) => document.elementsFromPoint?.(x, y).find((el) => !ignore?.contains(el));
-
-// Would the bird sit on a button, a box or a link?
-export const coversControl = (area, ignore) => points(area).some(([x, y]) => Boolean(topAt(x, y, ignore)?.closest(CONTROLS)));
+// the topmost thing at a point, not counting the bird itself. The quick question
+// first: the whole pile is only needed when the bird is on top.
+const topAt = (x, y, ignore) => {
+  const first = document.elementFromPoint?.(x, y);
+  if (first && !ignore?.contains(first)) return first;
+  return document.elementsFromPoint?.(x, y).find((el) => !ignore?.contains(el));
+};
 
 // Is there nothing at all to read or press in this area?
 export const isEmptyArea = (area, ignore) =>

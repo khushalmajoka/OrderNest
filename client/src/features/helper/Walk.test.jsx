@@ -2,6 +2,7 @@ import { cleanup, fire, render, query } from "../../testing/dom";
 import { MemoryRouter } from "react-router-dom";
 import { act } from "react";
 import Helper from "./Helper";
+import axios from "axios";
 import { helperCheer, helperTip } from "./signals";
 
 const pass = (ms) =>
@@ -12,6 +13,7 @@ const bird = () => query(".helper-bird");
 
 beforeEach(async () => {
   jest.useFakeTimers();
+  jest.spyOn(axios, "get").mockResolvedValue({ data: { account: { role: "admin" } } });
   await render(
     <MemoryRouter initialEntries={["/shop/orders"]}>
       <input id="box" />
@@ -22,6 +24,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await cleanup();
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 test("walks out past the other side, peeks, and walks all the way back", async () => {
@@ -63,6 +66,30 @@ test("an old plan never cuts a celebration short", async () => {
   expect(query(".helper-bird .h-party")).not.toBeNull();
   await pass(1000);
   expect(query(".helper-bird .h-party")).toBeNull();
+});
+
+test("a tap on the nest calls it back and it listens", async () => {
+  await pass(13000);
+  bird().getBoundingClientRect = () => ({ left: 622, top: 0, width: 76, height: 76 });
+  await act(async () => query('[aria-label="Call Chiku back"]').click());
+  // runs, it does not jump
+  expect(bird().style.transitionDuration).toMatch(/^1000ms/);
+  expect(query('[role="dialog"]')).toBeNull();
+  await pass(1100);
+  expect(bird().classList.contains("helper-strolling")).toBe(false);
+  expect(query('[role="dialog"]').getAttribute("aria-label")).toBe("Ask Chiku");
+  // at home the nest does the same as the bird
+  await act(async () => query(".helper-call").click());
+  expect(query('[role="dialog"]')).toBeNull();
+});
+
+test("a tap on the nest brings it back from beside a box", async () => {
+  await act(async () => helperTip(document.getElementById("box"), "Check this."));
+  await pass(1000);
+  await act(async () => query('[aria-label="Call Chiku back"]').click());
+  await pass(1000);
+  expect(document.body.textContent).not.toContain("Check this.");
+  expect(query('[role="dialog"]')).not.toBeNull();
 });
 
 test("its eyes follow the mouse", async () => {

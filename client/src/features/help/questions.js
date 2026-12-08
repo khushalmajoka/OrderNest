@@ -76,7 +76,7 @@ export const HELP_TOPICS = [
       { q: "Where can I see what I did lately?", a: "On My account, under \"What did I do lately\", you see your last 20 actions." },
       { who: "viewAmounts", q: "How do I hide amounts when someone is looking at my screen?", a: "Tap the eye on the Balance box on the Orders page. To hide the amounts in the order list, use \"Amounts in the order list\" in Settings. This choice is kept on this device only." },
       { q: "Can I use a dark screen?", a: "Yes. Open Settings, then Appearance (staff: scroll down in Settings) and choose Calm, Classic orange or Dark. It changes only this device.", show: { path: "/shop/settings?section=look", selector: 'input[name="appearance"][value="dark"]', say: "Choose Dark here." } },
-      { q: "What is the little bird in the corner?", a: "It is your helper. It points at a box that is filled wrongly, and if you tap it you can ask it a question. In Settings, under Helper bird, choose Chiku, Momo or No helper. This choice is only yours, on this device." },
+      { q: "What is the little bird in the corner?", a: "It is your helper. It points at a box that is filled wrongly, and if you tap it you can ask it a question. If it is out walking, tap its nest to call it back. In Settings, under Helper bird, choose Chiku, Momo or No helper. This choice is only yours, on this device." },
       { q: "The app is slow to open. Why?", a: "After a quiet time the first request can take up to a minute while the server wakes up. After that it is quick. If something looks stuck, check the internet and refresh the page." },
     ],
   },

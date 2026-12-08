@@ -2,7 +2,8 @@
 // corner, walks across the screen when nothing is going on, and when a box is
 // filled wrongly it flies beside it and points. Every change of place is a
 // movement you can see. It must never be in the way:
-//  - while it walks, taps and clicks go straight through it;
+//  - while it walks, taps and clicks go straight through it (a tap on its nest
+//    calls it back);
 //  - when its corner holds a button or a box it only peeks in from the edge of
 //    the screen, and hides if even that would cover something;
 //  - it stands only where there is nothing, else it speaks from inside the form.
@@ -21,6 +22,7 @@ const STROLL_EVERY = 45000;
 const FIRST_STROLL = 12000;
 const WALK = 110; // pixels in a second
 const HURRY = 380;
+const CALLED = 600;
 const TIP_STAYS = 15000;
 const FLIGHT = 900;
 
@@ -205,19 +207,32 @@ const Helper = ({ kind }) => {
       next(0);
     };
     // someone is busy: run back home, still on its feet
-    self.hurry = () => {
+    self.hurry = (then, speed = HURRY) => {
       if (!self.walking) return;
       const walk = ++self.walk;
       const s = sizes();
       const from = (self.bird?.getBoundingClientRect().left || s.left) - s.left;
-      const ms = Math.round((Math.abs(from) / HURRY) * 1000);
+      const ms = Math.round((Math.abs(from) / speed) * 1000);
       setMood("walk");
       setStroll({ x: 0, ms, tilt: 0, face: "left" });
       self.later(() => {
         if (self.walk !== walk) return;
         setMood("happy");
         self.endStroll();
+        then?.();
       }, ms);
+    };
+    // the nest was tapped while the bird was out: come home and listen
+    self.call = () => {
+      const listen = () => {
+        self.lastStroll = Date.now();
+        setNotFound(null);
+        setMenu(true);
+      };
+      if (self.walking) return self.hurry(listen, CALLED);
+      const flew = Boolean(self.tip?.perch);
+      self.dismiss();
+      self.later(listen, flew && !calm() ? FLIGHT : 0);
     };
 
     // what is in the corner now? Duck at once, but go back to the nest only after
@@ -314,7 +329,7 @@ const Helper = ({ kind }) => {
     // the page moved: stay beside the box
     const onMove = () => {
       awake();
-      if (!self.walking) self.lookAround();
+      self.lookAround();
       const open = self.tip;
       if (!open?.perch) return;
       const perch = perchFor(open.target, root.current);
@@ -325,6 +340,8 @@ const Helper = ({ kind }) => {
 
     const watch = setInterval(() => {
       if (self.walking) {
+        // the corner can change while it is out
+        self.lookAround();
         if (document.querySelector('[aria-modal="true"]')) self.hurry();
         return;
       }
@@ -398,7 +415,18 @@ const Helper = ({ kind }) => {
     way = { transform: `translateX(${stroll.x}px) rotate(${stroll.tilt}deg)`, transitionDuration: `${stroll.ms}ms, 0s, 400ms`, transitionTimingFunction: "linear" };
   }
   const side = perch?.side === "right" ? "left" : "right";
-  const nest = place === "nest" ? "" : " helper-tucked";
+  // out walking from a busy corner, the edge of the nest stays, to call it by
+  let nest = " helper-tucked";
+  if (place === "nest") nest = "";
+  else if (place === "peek" && stroll) nest = " helper-edge";
+  const out = Boolean(stroll || perch);
+  const tapped = () => {
+    if (out) return brain.current.call();
+    if (tip) return brain.current.dismiss();
+    setMood("happy");
+    setNotFound(null);
+    setMenu((open) => !open);
+  };
   // how the bird itself sits: flying beside a box, or at home in one of three ways
   let pose = "";
   if (!stroll) {
@@ -425,15 +453,21 @@ const Helper = ({ kind }) => {
         style={way}
         aria-label={`${name}, your helper`}
         aria-expanded={menu}
-        onClick={() => {
-          if (tip) return brain.current.dismiss();
-          setMood("happy");
-          setNotFound(null);
-          setMenu((open) => !open);
-        }}
+        onClick={tapped}
       >
         <BirdArt kind={kind} mood={mood} point={perch && arrived ? side : ""} going={stroll?.face || ""} />
       </button>
+      {/* the nest answers too: the only way to reach a bird that is out */}
+      {nest !== " helper-tucked" && (
+        <button
+          type="button"
+          className={`helper-call${nest}`}
+          aria-label={`Call ${name} back`}
+          aria-hidden={out ? undefined : true}
+          tabIndex={out ? 0 : -1}
+          onClick={tapped}
+        />
+      )}
       <div className={`helper-home helper-front${nest}`}>
         <Nest layer="front" />
       </div>

@@ -11,6 +11,11 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-nest { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; }
 /* the front of the nest is its own layer, above the bird */
 .helper-home.helper-front { z-index: 61; }
+.helper-call { position: fixed; z-index: 59; left: 8px; bottom: 4px; width: 104px; height: 46px; padding: 0; border: 0; background: none; border-radius: 40%; cursor: pointer; }
+.helper-call:focus-visible { outline: 3px solid #ea580c; outline-offset: 2px; }
+.helper-home.helper-edge { transform: translateX(-76px); }
+.helper-call.helper-edge { left: 0; width: 36px; }
+
 /* pulled out past the edge of the screen; only then is it really gone */
 .helper-tucked { transform: translateX(-150px); pointer-events: none; visibility: hidden; transition: transform 1s ease-in-out, visibility 0s linear 1s; }
 /* down on the floor of the screen while walking */
@@ -19,10 +24,14 @@ body.has-helper #main { padding-bottom: 6rem; }
 /* leaning in from the edge of the screen: one eye and a cheek */
 .helper-peek { transform: translateX(-52px) rotate(28deg); }
 
+
 @media (max-width: 639px) {
   .helper-home { width: 76px; height: 34px; }
   .helper-bird { left: 18px; bottom: 12px; width: 56px; height: 56px; }
   .helper-peek { transform: translateX(-46px) rotate(28deg); }
+  .helper-call { width: 76px; height: 34px; }
+  .helper-home.helper-edge { transform: translateX(-62px); }
+  .helper-call.helper-edge { width: 24px; height: 40px; }
 }
 
 .helper-bubble {

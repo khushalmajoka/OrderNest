@@ -6,7 +6,9 @@
 //  - it stands only where there is nothing, else it speaks from inside the form.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import AskPanel from "./AskPanel";
+import { findOnScreen } from "./answers";
 import BirdArt, { Nest } from "./BirdArt";
 import { HELPERS } from "./choice";
 import { CHEER_EVENT, TIP_EVENT } from "./signals";
@@ -34,7 +36,7 @@ const homeArea = () => {
 // the thin strip at the screen's edge it peeks into
 const peekArea = () => {
   const s = sizes();
-  return { left: 0, top: window.innerHeight - s.bottom - s.bird, width: isNarrow() ? 24 : 34, height: s.bird };
+  return { left: 0, top: window.innerHeight - s.bottom - s.bird, width: isNarrow() ? 16 : 34, height: s.bird };
 };
 
 // a new empty line under the box, to speak from when there is no free space
@@ -61,10 +63,12 @@ const perchFor = (target, ignore) => {
 const Helper = ({ kind }) => {
   const name = HELPERS.find((h) => h.id === kind)?.label || "Chiku";
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [mood, setMood] = useState("happy");
   const [tip, setTip] = useState(null); // { target, message, perch, host }
   const [arrived, setArrived] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [notFound, setNotFound] = useState(null); // a "Show me" that led nowhere
   const [walked, setWalked] = useState(0);
   const [corner, setCorner] = useState("hidden"); // "nest", "peek" or "hidden"
 
@@ -90,7 +94,7 @@ const Helper = ({ kind }) => {
       const open = self.tip;
       if (!open) return;
       self.tip = null;
-      open.target.classList.remove("helper-point");
+      open.target.removeAttribute("data-helper-point");
       open.host?.remove();
       setTip(null);
       setArrived(false);
@@ -99,7 +103,7 @@ const Helper = ({ kind }) => {
     };
 
     // force: the person tried to save, so say it again even if they closed it before
-    self.openTip = (target, message, { force = false } = {}) => {
+    self.openTip = (target, message, { force = false, mood: face = "worried" } = {}) => {
       if (!message || !target?.isConnected || target.closest("[hidden]")) return;
       if (!force && dismissed.has(target)) return;
       if (self.tip?.target === target && self.tip.message === message) return;
@@ -108,21 +112,21 @@ const Helper = ({ kind }) => {
       const box = target.getBoundingClientRect();
       if (box.bottom < 0 || box.top > window.innerHeight) target.scrollIntoView?.({ block: "center" });
       const perch = perchFor(target, root.current);
-      const open = { target, message, perch, host: perch ? null : roomUnder(target) };
+      const open = { target, message, perch, face, host: perch ? null : roomUnder(target) };
       self.tip = open;
-      target.classList.add("helper-point");
+      target.setAttribute("data-helper-point", "");
       open.host?.scrollIntoView?.({ block: "nearest" });
 
       setMenu(false);
       setWalked(0);
       setTip(open);
       setArrived(!perch);
-      setMood(perch ? "fly" : "worried");
+      setMood(perch ? "fly" : face);
       if (perch) {
         self.later(() => {
           if (self.tip?.target !== target) return;
           setArrived(true);
-          setMood("worried");
+          setMood(face);
         }, calm() ? 0 : FLIGHT);
       }
       self.later(() => {
@@ -134,6 +138,17 @@ const Helper = ({ kind }) => {
       if (self.tip) dismissed.add(self.tip.target);
       self.closeTip();
     };
+    // "Show me": wait for the screen to be there, then point
+    self.show = (question, tries = 0) => {
+      // only on the screen it talks about, never on the one being left
+      const there = self.path === question.show.path.split("?")[0];
+      const el = there ? findOnScreen(question.show, root.current) : null;
+      if (el) return self.openTip(el, question.show.say || "Here it is.", { force: true, mood: "happy" });
+      if (tries < 40) return self.later(() => self.show(question, tries + 1), 200);
+      setNotFound(question);
+      setMenu(true);
+    };
+
     // what is in the corner now? Duck at once, but go back to the nest only after
     // the corner has stayed free for a moment, so it does not jump while scrolling
     self.lookAround = () => {
@@ -149,6 +164,8 @@ const Helper = ({ kind }) => {
     brain.current = self;
   }
 
+  brain.current.path = pathname;
+
   useEffect(() => {
     const self = brain.current;
     const mine = (el) => root.current?.contains(el);
@@ -157,10 +174,15 @@ const Helper = ({ kind }) => {
       self.lastActive = Date.now();
       setMood((now) => (now === "sleep" ? "happy" : now));
     };
-    // a tap anywhere else closes its little menu
+    // a tap anywhere else closes its little menu; pressing what it points at ends the tip
     const onTap = (e) => {
       awake();
-      if (!mine(e.target)) setMenu(false);
+      if (mine(e.target)) return;
+      setMenu(false);
+      if (self.tip?.target.matches("button, a") && self.tip.target.contains(e.target)) self.closeTip();
+    };
+    const onEscape = (e) => {
+      if (e.key === "Escape") setMenu(false);
     };
     const onFocusIn = (e) => {
       if (mine(e.target) || !e.target.matches?.("input, textarea, select")) return;
@@ -243,6 +265,7 @@ const Helper = ({ kind }) => {
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("input", onInput, true);
     document.addEventListener("keydown", awake, passive);
+    document.addEventListener("keydown", onEscape);
     document.addEventListener("pointerdown", onTap, passive);
     document.addEventListener("scroll", onMove, passive);
     window.addEventListener("resize", onMove);
@@ -261,6 +284,7 @@ const Helper = ({ kind }) => {
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("input", onInput, true);
       document.removeEventListener("keydown", awake, passive);
+      document.removeEventListener("keydown", onEscape);
       document.removeEventListener("pointerdown", onTap, passive);
       document.removeEventListener("scroll", onMove, passive);
       window.removeEventListener("resize", onMove);
@@ -307,6 +331,7 @@ const Helper = ({ kind }) => {
         onClick={() => {
           if (tip) return brain.current.dismiss();
           setMood("happy");
+          setNotFound(null);
           setMenu((open) => !open);
         }}
       >
@@ -334,7 +359,7 @@ const Helper = ({ kind }) => {
       {inForm &&
         createPortal(
           <div role="status" className="helper-inline">
-            <BirdArt kind={kind} mood="worried" />
+            <BirdArt kind={kind} mood={tip.face} />
             <p>{tip.message}</p>
             <button type="button" onClick={() => brain.current.dismiss()}>Got it</button>
           </div>,
@@ -342,16 +367,19 @@ const Helper = ({ kind }) => {
         )}
 
       {menu && !tip && (
-        <div className="helper-bubble helper-menu">
-          <span>Hi, I am {name}. If a box is filled wrongly, I will point at it.</span>
-          {!windowOpen && (
-            <>
-              <button type="button" onClick={() => go("/shop/help")}>Open Help</button>
-              <button type="button" onClick={() => go("/shop/settings?section=look")}>Change or hide me</button>
-            </>
-          )}
-          <button type="button" onClick={() => setMenu(false)}>Close</button>
-        </div>
+        <AskPanel
+          name={name}
+          path={pathname}
+          windowOpen={windowOpen}
+          notFound={notFound}
+          onGo={go}
+          onShow={(question) => {
+            go(question.show.path);
+            // look only after the new screen has been drawn
+            brain.current.later(() => brain.current.show(question), 150);
+          }}
+          onClose={() => setMenu(false)}
+        />
       )}
     </div>
   );

@@ -19,7 +19,7 @@ body.has-helper #main { padding-bottom: 6rem; }
 @media (max-width: 639px) {
   .helper-home { width: 76px; height: 34px; }
   .helper-bird { left: 18px; bottom: 12px; width: 56px; height: 56px; }
-  .helper-peek { transform: translateX(-42px) rotate(28deg); }
+  .helper-peek { transform: translateX(-46px) rotate(28deg); }
 }
 
 .helper-bubble {
@@ -32,7 +32,13 @@ body.has-helper #main { padding-bottom: 6rem; }
   color: #1c1917; font-weight: 600; font-size: 13px;
 }
 .helper-bubble button:hover { border-color: #ea580c; }
-.helper-menu { left: 12px; bottom: 100px; width: 240px; }
+.helper-menu { left: 12px; bottom: 100px; width: min(320px, calc(100vw - 24px)); max-height: min(460px, calc(100vh - 120px)); overflow-y: auto; }
+.helper-menu input { min-height: 40px; padding: 6px 10px; border: 1px solid #d6d3d1; border-radius: 10px; background: #fff; color: #1c1917; font-size: 16px; }
+.helper-menu .helper-question { text-align: left; font-weight: 500; }
+.helper-menu .helper-main { background: #c2410c; border-color: #c2410c; color: #fff; }
+.helper-row { display: flex; flex-wrap: wrap; gap: 6px; }
+/* on a phone it opens at the top, so the keyboard does not hide it */
+@media (max-width: 639px) { .helper-menu { top: 12px; bottom: auto; max-height: 70vh; } }
 
 /* no room beside the box: the bird speaks from inside the form */
 .helper-inline {
@@ -43,7 +49,7 @@ body.has-helper #main { padding-bottom: 6rem; }
 .helper-inline p { flex: 1; margin: 0; }
 .helper-inline button { min-width: 44px; min-height: 44px; font-weight: 600; font-size: 13px; color: #9a3412; }
 
-.helper-point { outline: 3px solid #ea580c !important; outline-offset: 2px; animation: helper-ring 1s ease-in-out infinite; }
+[data-helper-point] { outline: 3px solid #ea580c !important; outline-offset: 2px; animation: helper-ring 1s ease-in-out infinite; }
 @keyframes helper-ring { 50% { outline-offset: 5px; outline-color: #fdba74; } }
 
 /* ---------- the drawing ---------- */
@@ -114,7 +120,7 @@ body.has-helper #main { padding-bottom: 6rem; }
   .helper-home,
   .helper-bird { transition: none; }
   .helper-art *,
-  .helper-point { animation: none !important; }
+  [data-helper-point] { animation: none !important; }
   .h-point-left .wing-l { transform: rotate(85deg); }
   .h-point-right .wing-r { transform: rotate(-85deg); }
   .h-sleep .zzz text,

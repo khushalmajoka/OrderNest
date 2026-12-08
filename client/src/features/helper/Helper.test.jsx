@@ -2,6 +2,7 @@ import { button, cleanup, click, render, settle, text, type, query } from "../..
 import { act } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import HelperMount from "./HelperMount";
+import axios from "axios";
 import HelperCard from "../shop/components/HelperCard";
 import { setHelper } from "./choice";
 import { helperCheer, helperTip } from "./signals";
@@ -35,12 +36,14 @@ const run = async (fn, ms = 0) => {
 };
 
 beforeEach(() => {
+  jest.spyOn(axios, "get").mockResolvedValue({ data: { account: { role: "admin" } } });
   localStorage.setItem("token", "t");
   localStorage.setItem("userId", "u1");
 });
 afterEach(async () => {
   await cleanup();
   localStorage.clear();
+  jest.restoreAllMocks();
 });
 
 test("only on the shop's screens, when logged in and not switched off", async () => {
@@ -89,11 +92,11 @@ test("points at a wrong phone number and is happy when it is fixed", async () =>
   }, 1300);
 
   expect(text()).toContain("The phone number needs 10 digits. You typed 5.");
-  expect(phone().classList.contains("helper-point")).toBe(true);
+  expect(phone().hasAttribute("data-helper-point")).toBe(true);
 
   await type(phone(), "9876543210");
   expect(text()).not.toContain("needs 10 digits");
-  expect(phone().classList.contains("helper-point")).toBe(false);
+  expect(phone().hasAttribute("data-helper-point")).toBe(false);
 });
 
 test("a closed tip stays closed, until the person tries to save", async () => {

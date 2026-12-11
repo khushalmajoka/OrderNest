@@ -481,17 +481,15 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
         <textarea value={form.notes} onChange={set("notes")} rows={3} maxLength={300} className={inputClass} />
       </Field>
 
-      <label className="flex items-start gap-3 min-h-[44px]">
+      <label className="grid grid-cols-[auto_1fr] items-start content-center gap-x-3 min-h-[44px]">
         <input
           type="checkbox"
           checked={form.inCatalog}
           onChange={(e) => setForm((f) => ({ ...f, inCatalog: e.target.checked }))}
-          className="w-5 h-5 mt-0.5 accent-orange-500 shrink-0"
+          className="row-span-2 w-5 h-5 mt-0.5 accent-orange-500 shrink-0"
         />
-        <span className="text-sm text-gray-800">
-          <span className="font-medium">Show in catalog</span>
-          <span className="block text-gray-600">Customers with your catalog link see this product, its pictures, sizes and notes.</span>
-        </span>
+        <span className="text-sm font-medium text-gray-800">Show in catalog</span>
+        <span className="text-sm text-gray-600">Customers with your catalog link see this product, its pictures, sizes and notes.</span>
       </label>
 
       <label className="block">

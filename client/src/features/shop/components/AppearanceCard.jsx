@@ -16,7 +16,7 @@ const AppearanceCard = () => {
         {THEMES.map((t) => (
           <label
             key={t.id}
-            className={`flex items-start gap-3 rounded-lg border p-3 min-h-[44px] cursor-pointer ${
+            className={`grid grid-cols-[auto_1fr] items-start content-center gap-x-3 rounded-lg border p-3 min-h-[44px] cursor-pointer ${
               chosen === t.id ? "border-orange-500 bg-orange-50" : "border-gray-200"
             }`}
           >
@@ -29,12 +29,10 @@ const AppearanceCard = () => {
                 setChosen(t.id);
                 setTheme(t.id);
               }}
-              className="mt-1 accent-orange-600"
+              className="row-span-2 mt-1 accent-orange-600"
             />
-            <span>
-              <span className="block text-sm font-medium text-gray-900">{t.label}</span>
-              <span className="block text-xs text-gray-600">{t.note}</span>
-            </span>
+            <span className="block text-sm font-medium text-gray-900">{t.label}</span>
+            <span className="block text-xs text-gray-600">{t.note}</span>
           </label>
         ))}
       </div>

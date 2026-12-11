@@ -40,17 +40,15 @@ const SkuSettingsCard = ({ shop, onSaved }) => {
       <p className="text-xs text-gray-500 mb-3">Choose where the code is shown. An order keeps the code it was made with.</p>
       <div role="group" aria-label="Where to show the SKU" className="space-y-2">
         {SKU_PLACES.map(({ key, label, hint }) => (
-          <label key={key} className="flex items-start gap-3 min-h-[44px] cursor-pointer">
+          <label key={key} className="grid grid-cols-[auto_1fr] items-start content-center gap-x-3 min-h-[44px] cursor-pointer">
             <input
               type="checkbox"
               checked={show[key]}
               onChange={(e) => setShow((s) => ({ ...s, [key]: e.target.checked }))}
-              className="w-5 h-5 mt-0.5 accent-orange-500 shrink-0"
+              className="row-span-2 w-5 h-5 mt-0.5 accent-orange-500 shrink-0"
             />
-            <span className="text-sm text-gray-800">
-              <span className="font-medium">{label}</span>
-              <span className="block text-gray-600">{hint}</span>
-            </span>
+            <span className="text-sm font-medium text-gray-800">{label}</span>
+            <span className="text-sm text-gray-600">{hint}</span>
           </label>
         ))}
       </div>

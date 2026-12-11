@@ -46,7 +46,7 @@ const HelperCard = () => {
         ))}
       </div>
       {chosen !== "off" && (
-        <label className="mt-3 flex items-start gap-3 min-h-[44px] cursor-pointer">
+        <label className="mt-3 grid grid-cols-[auto_1fr] items-start content-center gap-x-3 min-h-[44px] cursor-pointer">
           <input
             type="checkbox"
             checked={quiet}
@@ -54,12 +54,10 @@ const HelperCard = () => {
               setQuiet(e.target.checked);
               setCalm(e.target.checked);
             }}
-            className="mt-1 accent-orange-600"
+            className="row-span-2 mt-1 accent-orange-600"
           />
-          <span>
-            <span className="block text-sm font-medium text-gray-900">Calm</span>
-            <span className="block text-xs text-gray-600">It never walks or plays about. It only helps when you tap it or something looks wrong.</span>
-          </span>
+          <span className="block text-sm font-medium text-gray-900">Calm</span>
+          <span className="block text-xs text-gray-600">It never walks or plays about. It only helps when you tap it or something looks wrong.</span>
         </label>
       )}
     </div>

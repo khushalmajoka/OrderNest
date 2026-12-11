@@ -34,19 +34,19 @@ final class Suggestions {
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
     // what JavaScript counts as a space
     private static final String S = "[\\t\\n\\x0B\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]";
-    private static final String N = "[0-9]+(?:\\.[0-9]+)?";
+    private static final String N = "[0-9]++(?:\\.[0-9]++)?+";
     private static final String SEP = "(?:x|×|\\*|by|-|–)";
     private static final String UNIT = "(inches|inch|in|cm|feet|foot|ft)";
     private static final String BEFORE = "(?<![\\p{Nd}.])";
     private static final String PIECE_WORDS = "(?:pcs|pc|pics|pic|pieces|piece|nos)";
 
-    private static final Pattern DIMENSIONS = Pattern.compile(BEFORE + "(" + N + ")" + S + "*" + SEP + S + "*(" + N + ")(?:" + S + "*"
-            + SEP + S + "*(" + N + "))?(?:" + S + "*" + UNIT + "\\b)?(?![\\p{Nd}])", FLAGS);
-    private static final Pattern WEIGHT = Pattern.compile(BEFORE + "(" + N + ")" + S + "*(kgs?|kilos?|grams?|gms?|g)\\b", FLAGS);
+    private static final Pattern DIMENSIONS = Pattern.compile(BEFORE + "(" + N + ")" + S + "*+" + SEP + S + "*+(" + N + ")(?:" + S + "*+"
+            + SEP + S + "*+(" + N + "))?(?:" + S + "*+" + UNIT + "\\b)?(?![\\p{Nd}])", FLAGS);
+    private static final Pattern WEIGHT = Pattern.compile(BEFORE + "(" + N + ")" + S + "*+(kgs?|kilos?|grams?|gms?|g)\\b", FLAGS);
     private static final Pattern SPACE_DIMENSIONS = Pattern.compile(BEFORE + "([0-9]{1,3}(?:\\.[0-9]+)?)" + S
             + "+([0-9]{1,3}(?:\\.[0-9]+)?)(?![\\p{Nd}.])(?!" + S + "*(?:pcs|pc|pics|pic|pieces|piece|nos|kgs?|kilos?|grams?|gms?|g)\\b)(?:"
             + S + "*" + UNIT + "\\b)?", FLAGS);
-    private static final Pattern PIECES = Pattern.compile(BEFORE + "([0-9]+)" + S + "*" + PIECE_WORDS + "\\b\\.?", FLAGS);
+    private static final Pattern PIECES = Pattern.compile(BEFORE + "([0-9]++)" + S + "*+" + PIECE_WORDS + "\\b\\.?", FLAGS);
     private static final Pattern THREE = Pattern.compile(BEFORE + "([0-9]{1,3})" + S + "+([0-9]{1,3}(?:\\.[0-9]+)?)" + S
             + "+([0-9]{1,3}(?:\\.[0-9]+)?)(?![\\p{Nd}.])");
     private static final Pattern BRACKETS = Pattern.compile("[()\\[\\]{}]");

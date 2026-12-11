@@ -163,18 +163,16 @@ const CloseOldOrdersCard = ({ shop }) => {
         <fieldset className="space-y-2" disabled={busy || stage === "confirming"}>
           <legend className="text-sm font-medium text-gray-800 mb-1">1. Which date decides if an order is old?</legend>
           {BASES.map((b) => (
-            <label key={b.value} className="flex items-start gap-2 cursor-pointer">
+            <label key={b.value} className="grid grid-cols-[auto_1fr] items-start gap-x-2 cursor-pointer">
               <input
                 type="radio"
                 name="close-basis"
                 checked={basis === b.value}
                 onChange={() => change(setBasis)(b.value)}
-                className="mt-1 w-4 h-4 accent-orange-500"
+                className="row-span-2 mt-1 w-4 h-4 accent-orange-500"
               />
-              <span className="text-sm">
-                <span className="text-gray-800">{b.label}</span>
-                <span className="block text-xs text-gray-500">{b.hint}</span>
-              </span>
+              <span className="text-sm text-gray-800">{b.label}</span>
+              <span className="text-xs text-gray-500">{b.hint}</span>
             </label>
           ))}
         </fieldset>

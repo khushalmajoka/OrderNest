@@ -129,18 +129,16 @@ const ShareCatalogDialog = ({ shopName, onClose }) => {
 
           {settings.canChange && (
             <>
-              <label className="flex items-start gap-3 min-h-[44px]">
+              <label className="grid grid-cols-[auto_1fr] items-start content-center gap-x-3 min-h-[44px]">
                 <input
                   type="checkbox"
                   checked={settings.showPrices}
                   disabled={busy}
                   onChange={(e) => save({ showPrices: e.target.checked }, e.target.checked ? "Customers now see prices." : "Prices are hidden.")}
-                  className="w-5 h-5 mt-0.5 accent-orange-500 shrink-0"
+                  className="row-span-2 w-5 h-5 mt-0.5 accent-orange-500 shrink-0"
                 />
-                <span className="text-sm text-gray-800">
-                  <span className="font-medium">Show prices to customers</span>
-                  <span className="block text-gray-600">Off: customers are told to ask you for prices.</span>
-                </span>
+                <span className="text-sm font-medium text-gray-800">Show prices to customers</span>
+                <span className="text-sm text-gray-600">Off: customers are told to ask you for prices.</span>
               </label>
 
               <div>

@@ -140,7 +140,7 @@ export const buildMessage = ({ shop, order, language }) => {
   let template = getTemplate(shop, language, order.status);
   // No name known: the greeting simply has no name ("Hello 🙏", "नमस्ते 🙏",
   // "Namaste 🙏"), with the "ji" / "जी" that goes with the name
-  if (!name) template = template.replace(/\s*\{name\}(?: जी| ji)?/g, "");
+  if (!name) template = template.replace(/(?<!\s)\s*\{name\}(?: जी| ji)?/g, "");
 
   return fillTemplate(template, {
     name,

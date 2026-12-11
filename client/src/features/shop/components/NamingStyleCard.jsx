@@ -31,15 +31,13 @@ const NamingStyleCard = ({ shop, onSaved }) => {
   return (
     <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 w-full">
       <h2 className="text-lg font-semibold text-gray-800 mb-2">Product names</h2>
-      <label className="flex items-start gap-3 min-h-[44px] cursor-pointer">
-        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="w-5 h-5 mt-0.5 accent-orange-500 shrink-0" />
-        <span className="text-sm text-gray-800">
-          <span className="font-medium">Write product names the same way</span>
-          <span className="block text-gray-600">
-            When a product is saved, its name is written like on a shopping website: each main word starts with a capital (small words like
-            with, of, and stay small), codes like LED or USB stay as they are, and a size is written 17 x 23. Names typed in capitals are
-            written normally. Names already saved and old orders do not change.
-          </span>
+      <label className="grid grid-cols-[auto_1fr] items-start content-center gap-x-3 min-h-[44px] cursor-pointer">
+        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="row-span-2 w-5 h-5 mt-0.5 accent-orange-500 shrink-0" />
+        <span className="text-sm font-medium text-gray-800">Write product names the same way</span>
+        <span className="text-sm text-gray-600">
+          When a product is saved, its name is written like on a shopping website: each main word starts with a capital (small words like
+          with, of, and stay small), codes like LED or USB stay as they are, and a size is written 17 x 23. Names typed in capitals are
+          written normally. Names already saved and old orders do not change.
         </span>
       </label>
       <p className="text-xs text-gray-500 mt-3 mb-1">What you type becomes:</p>

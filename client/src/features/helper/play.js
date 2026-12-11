@@ -58,7 +58,7 @@ const onScreen = (box) => box.width >= 40 && box.height > 0 && box.top >= 0 && b
 const solid = (el) => {
   const look = window.getComputedStyle(el);
   const painted = look.backgroundColor && !["rgba(0, 0, 0, 0)", "transparent"].includes(look.backgroundColor);
-  return painted || parseFloat(look.borderTopWidth) > 0 || (look.boxShadow && look.boxShadow !== "none");
+  return painted || Number.parseFloat(look.borderTopWidth) > 0 || (look.boxShadow && look.boxShadow !== "none");
 };
 
 const isHeading = (el) => el.matches("h1, h2, h3, [data-helper-letters]");
@@ -138,7 +138,7 @@ export const nameWord = () =>
 export const bigLetter = (turn) => {
   if (!window.CSS?.highlights || !window.Highlight) return null;
   const holders = [...document.querySelectorAll("[data-helper-letters], main h1, main h2")].filter((el) => {
-    const size = parseFloat(window.getComputedStyle(el).fontSize);
+    const size = Number.parseFloat(window.getComputedStyle(el).fontSize);
     return !size || size >= 17;
   });
   for (let k = 0; k < holders.length; k += 1) {
@@ -169,7 +169,7 @@ export const bigNumbers = (ignore) =>
           !ignore?.contains(el) &&
           !el.childElementCount &&
           /^₹?\s?[\d,]*\d$/.test(el.textContent.trim()) &&
-          parseFloat(window.getComputedStyle(el).fontSize) >= 18 &&
+          Number.parseFloat(window.getComputedStyle(el).fontSize) >= 18 &&
           onScreen({ ...rect(textBox(el)), width: 40 })
       )
     : [];

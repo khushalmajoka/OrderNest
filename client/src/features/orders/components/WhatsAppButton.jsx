@@ -217,7 +217,7 @@ export const LanguageDialog = ({ order, shop, onClose, onSent }) => {
           WhatsApp opens with the message ready, then tap Send.
         </p>
 
-        <label className="flex items-center justify-between gap-3 text-sm text-gray-700">
+        <label htmlFor="send-order-picture" className="flex items-center justify-between gap-3 text-sm text-gray-700">
           <span>
             Send the order picture too
             <span className="block text-xs text-gray-500">
@@ -226,6 +226,7 @@ export const LanguageDialog = ({ order, shop, onClose, onSent }) => {
           </span>
           <button
             type="button"
+            id="send-order-picture"
             role="switch"
             aria-checked={withPicture}
             aria-label="Send the order picture too"

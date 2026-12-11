@@ -45,8 +45,15 @@ const NavMenu = ({ label, buttonClass, children, active = false, align = "right"
     }
   };
 
+  // the keys of the button and of everything in the menu
+  useEffect(() => {
+    const element = root.current;
+    element.addEventListener("keydown", onKeyDown);
+    return () => element.removeEventListener("keydown", onKeyDown);
+  });
+
   return (
-    <div ref={root} className="relative" onKeyDown={onKeyDown}>
+    <div ref={root} className="relative">
       <button
         ref={button}
         type="button"
@@ -64,6 +71,7 @@ const NavMenu = ({ label, buttonClass, children, active = false, align = "right"
         <div
           id={id}
           role="menu"
+          tabIndex={-1}
           aria-label={label}
           onClick={() => setOpen(false)}
           className={`absolute z-30 mt-2 min-w-[13rem] rounded-lg border border-stone-200 bg-white py-1 shadow-lg ${align === "right" ? "right-0" : "left-0"}`}

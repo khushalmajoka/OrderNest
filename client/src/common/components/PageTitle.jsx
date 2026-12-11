@@ -32,7 +32,9 @@ const PageTitle = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     // the catalog page puts the shop's name in once it has it
-    const name = pathname.startsWith("/c/") ? "Catalog" : TITLES[pathname.replace(/\/+$/, "") || "/"];
+    let path = pathname;
+    while (path.endsWith("/")) path = path.slice(0, -1);
+    const name = pathname.startsWith("/c/") ? "Catalog" : TITLES[path || "/"];
     const title = name ? `${name} - OrderNest` : "OrderNest";
     document.title = IS_DEV_COPY ? `DEV - ${title}` : title;
   }, [pathname]);

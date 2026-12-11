@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
@@ -57,6 +57,11 @@ const Who = ({ c }) => (
 // "Add name": saves one name on all the orders of this phone that have none (never replaces a name)
 const AddName = ({ customer, onDone }) => {
   const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  // opened by a press on "Add name": the cursor goes straight into the box
+  useEffect(() => {
+    if (open) box.current?.focus();
+  }, [open]);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async (e) => {
@@ -100,7 +105,7 @@ const AddName = ({ customer, onDone }) => {
   return (
     <form onSubmit={save} className="flex flex-wrap items-center gap-2 mt-1">
       <label className="sr-only" htmlFor={`name-${customer.key}`}>Customer name</label>
-      <input id={`name-${customer.key}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus
+      <input id={`name-${customer.key}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} ref={box}
         placeholder="Customer name" className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-orange-400" />
       <button type="submit" disabled={busy} className="min-h-[44px] px-3 rounded-lg bg-orange-700 text-white text-sm font-medium hover:bg-orange-800 disabled:opacity-50">
         {busy ? "Saving..." : "Save"}

@@ -2,18 +2,10 @@ import { button, cleanup, click, fire, query, render } from "../../../testing/do
 import { act } from "react";
 import Board, { inOrder, moved } from "./Board";
 
-// stands in for the animation library: remembers each box's drag handlers
-const mockBoxes = {};
-const mockStart = jest.fn();
+// stands in for the animation library
 jest.mock("motion/react", () => ({
-  motion: {
-    div: ({ layout, drag, dragControls, dragListener, dragSnapToOrigin, dragMomentum, onDragStart, onDrag, onDragEnd, transition, whileDrag, ...rest }) => {
-      mockBoxes[rest["data-block"]] = { onDragStart, onDrag, onDragEnd };
-      return <div {...rest} />;
-    },
-  },
-  useDragControls: () => ({ start: mockStart }),
-  useReducedMotion: () => false,
+  motion: { div: ({ layout, transition, ...rest }) => <div {...rest} /> },
+  useReducedMotion: () => true,
 }));
 
 const blocks = ["a", "b", "c"].map((id) => ({ id, title: id.toUpperCase(), render: () => <p>{id}</p> }));
@@ -32,23 +24,25 @@ test("order helpers: new boxes keep their usual place, and nothing moves past an
   expect(moved(["a", "b"], "a", 1)).toEqual(["b", "a"]);
 });
 
-test("dragging a box over another takes its place, and Reset puts it back", async () => {
+const pointer = (target, type, clientX = 0, clientY = 0) => fire(target, new MouseEvent(type, { bubbles: true, clientX, clientY }));
+const floating = () => document.querySelector("[data-floating]");
+
+test("a picked up box floats under the pointer, takes another's place, and Reset puts it back", async () => {
   localStorage.setItem("k", "not json");
   window.scrollBy = jest.fn();
   await render(<Board blocks={blocks} storageKey="k" arranging onDone={() => {}} />);
-  await fire(query('button[aria-label="Drag A"]'), new MouseEvent("pointerdown", { bubbles: true }));
-  expect(mockStart).toHaveBeenCalled();
   place();
-  await act(async () => {
-    mockBoxes.a.onDragStart();
-    mockBoxes.a.onDrag({ clientX: 50, clientY: 350 });
-  });
+  await pointer(query('button[aria-label="Drag A"]'), "pointerdown", 10, 110);
+  expect(floating().dataset.floating).toBe("a");
+  expect(document.body.textContent).toContain("Drop here");
+  await pointer(window, "pointermove", 50, 350);
   expect(ids()).toBe("bca");
-  await act(async () => {
-    mockBoxes.a.onDrag({ clientX: 500, clientY: 20 });
-    mockBoxes.a.onDrag({ clientX: 50, clientY: window.innerHeight - 5 });
-    mockBoxes.a.onDragEnd();
-  });
+  expect(floating().style.top).toBe("340px");
+  await pointer(window, "pointermove", 500, 20);
+  await pointer(window, "pointermove", 50, window.innerHeight - 5);
+  await pointer(window, "pointerup");
+  await act(() => new Promise((done) => setTimeout(done, 10)));
+  expect(floating()).toBeNull();
   expect(window.scrollBy).toHaveBeenCalledTimes(2);
   expect(JSON.parse(localStorage.getItem("k")).order).toEqual(["b", "c", "a"]);
   await click(query('button[aria-label="Move B down"]'));

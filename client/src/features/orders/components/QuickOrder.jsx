@@ -38,6 +38,8 @@ const DATES = [["Today", 0], ["Tomorrow", 1], ["In 3 days", 3], ["In 1 week", 7]
 
 // more than any screen: the product step takes all the height it may
 const ALL = 1200;
+// how wide the window is on a computer: the steps with more in them are wider
+const WIDTHS = { products: "sm:max-w-4xl", finish: "sm:max-w-3xl" };
 
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const api = (path) => `${process.env.REACT_APP_BASE_URL}${path}`;
@@ -300,7 +302,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   ];
 
   return (
-    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame roomy={current === "products"}>
+    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame width={WIDTHS[current]}>
       <div className="shrink-0">
         <div role="progressbar" aria-label="Steps done" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1} className="flex gap-1">
           {steps.map((s, i) => (
@@ -314,9 +316,9 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       </div>
 
       <div ref={body} onMouseDown={keepCursor} style={{ height: current === "products" ? ALL : height ?? undefined }}
-        className="min-h-0 overflow-y-auto -mx-1 px-1 py-1 transition-[height] duration-300 ease-out motion-reduce:transition-none">
+        className="min-h-0 overflow-y-auto -mx-4 sm:-mx-6 px-4 sm:px-6 py-1 transition-[height] duration-300 ease-out motion-reduce:transition-none">
       <div ref={inside}>
-      <div className={current === "products" ? "" : "w-full max-w-md mx-auto space-y-3"}>
+      <div className={current === "products" || current === "finish" ? "" : "w-full max-w-lg mx-auto space-y-3"}>
       {current === "phone" && (
         <div className="space-y-3">
           <input
@@ -438,7 +440,8 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       )}
 
       {/* stays loaded from the start, so the name is already chosen at the last step */}
-      <div className={last ? "space-y-3" : "hidden"}>
+      <div className={last ? "grid gap-3 md:grid-cols-2 md:items-start md:gap-5" : "hidden"}>
+        <div className="space-y-3 min-w-0">
         <OrderNumberField order={number} />
         <div>
           <p className="text-sm font-medium text-gray-700 mb-1">Expected delivery date <span className="font-normal text-gray-500">(optional)</span></p>
@@ -454,6 +457,8 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
           Notes <span className="font-normal text-gray-500">(optional, only your shop sees them)</span>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} className={`${inputClass} mt-1 font-normal`} />
         </label>
+        </div>
+        <div className="space-y-3 min-w-0">
         <div>
           <p className="text-sm font-medium text-gray-700 mb-1">Order executive</p>
           <ExecutivePicker shopId={shopId} value={executive} preferred={defaultExecutive} onChange={setExecutive} />
@@ -467,6 +472,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
             </div>
           ))}
         </dl>
+        </div>
       </div>
 
       </div>

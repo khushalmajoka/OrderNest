@@ -27,7 +27,7 @@ export const mayClose = (dirty) => !dirty || window.confirm("Close without savin
 // wide: a bigger window for forms with a lot in them (the product form)
 // stepBack: for a window with steps. Returns true when it went one step back (the
 // phone's Back button then keeps the window open)
-const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack, frame = false, roomy = false }) => {
+const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack, frame = false, width = "sm:max-w-xl" }) => {
   const formRef = useRef(null);
   const titleId = useId();
   // Escape listener always sees the newest values without re-attaching
@@ -88,9 +88,9 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
 
   // framed (a window with steps): only as big as what is in it, up to the screen.
   // On a phone it is a sheet at the bottom, so its buttons stay in one place; on a
-  // computer its top stays put. roomy: wider, for a step with a lot to show
+  // computer its top stays put. width: how wide it may be on a computer
   const size = frame
-    ? `flex flex-col gap-3 max-h-full sm:max-h-[min(44rem,100%)] rounded-t-2xl sm:rounded-lg overflow-hidden transition-[max-width] duration-300 motion-reduce:transition-none ${roomy ? "sm:max-w-3xl" : "sm:max-w-md"}`
+    ? `flex flex-col gap-3 max-h-full sm:max-h-[min(44rem,100%)] rounded-t-2xl sm:rounded-lg overflow-hidden transition-[max-width] duration-300 motion-reduce:transition-none ${width}`
     : `rounded-lg overflow-y-auto space-y-4 ${wide ? "max-w-3xl max-h-[94vh]" : "max-w-md max-h-[90vh]"}`;
 
   // Tab / Shift+Tab wrap around inside the window

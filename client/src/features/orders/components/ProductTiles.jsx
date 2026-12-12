@@ -159,7 +159,7 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
 
     </div>
       {/* the order so far: beside the products on a wide screen, pinned under them on a phone */}
-      <div className={`mt-3 md:mt-0 md:w-64 md:shrink-0 sticky bottom-0 md:bottom-auto md:top-0 max-h-40 md:max-h-none overflow-y-auto md:overflow-visible bg-white ${lines.length ? "border-t border-gray-200 pt-2 md:border-0 md:pt-0" : ""}`}>
+      <div className={`mt-3 md:mt-0 md:w-64 md:shrink-0 sticky bottom-0 md:bottom-auto md:top-0 max-h-40 md:max-h-[min(26rem,52vh)] overflow-y-auto md:pr-2 bg-white ${lines.length ? "border-t border-gray-200 pt-2 md:border-0 md:pt-0" : ""}`}>
       {!lines.length && <p className="hidden md:block rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-600">Tap a product to add it to the order.</p>}
       {lines.length > 0 && (
         <ul aria-label="Products in this order" className="space-y-2">

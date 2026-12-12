@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import OrderTableHeader from "./OrderTableHeader";
 import OrderTableRow from "./OrderTableRow";
@@ -13,6 +13,7 @@ import { resolveColumns } from "../utils/orderColumns";
 import { useInlineEdit } from "../hooks/useInlineEdit";
 import { useStatusMoves } from "../hooks/useStatusMoves";
 import ChangeProductDialog from "./ChangeProductDialog";
+import PaymentDialog from "./PaymentDialog";
 import BulkBar from "./BulkBar";
 import { nextStatusOf, offeredStatuses } from "../utils/statusInfo";
 
@@ -71,6 +72,9 @@ const OrderList = ({
   };
   // Moving orders to another status in one tap (+ Undo + the WhatsApp question)
   const moves = useStatusMoves({ shop, account, onChanged: onBulkUpdated });
+  // "Payment received" on one order
+  const [paymentOrder, setPaymentOrder] = useState(null);
+  const closePayment = useCallback(() => setPaymentOrder(null), []);
   // Editing an order right where it is shown (double-click / double-tap)
   const inline = useInlineEdit({
     orders,
@@ -227,6 +231,7 @@ const OrderList = ({
                 nextStatus={nextStatusOf(shop, order.status)}
                 onNext={goNext}
                 onChangeProduct={openProducts}
+                onPayment={setPaymentOrder}
               />
             ))}
           </div>
@@ -268,6 +273,7 @@ const OrderList = ({
                   nextStatus={nextStatusOf(shop, order.status)}
                   onNext={goNext}
                   onChangeProduct={openProducts}
+                  onPayment={setPaymentOrder}
                 />
               ))}
             </tbody>
@@ -292,6 +298,7 @@ const OrderList = ({
         />
       )}
       {moves.followUpUI}
+      {paymentOrder && <PaymentDialog order={paymentOrder} onSaved={onUpdated} onClose={closePayment} />}
       {productOrder && (
         <ChangeProductDialog
           order={orders.find((o) => o._id === productOrder._id) || productOrder}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { statusHint, statusLabel } from "../utils/statusInfo";
-import { Check, ChevronDown, ChevronUp, Lock, Pencil, Share2, Trash2, Truck, ArrowRight, Package } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Lock, Pencil, Share2, Trash2, Truck, ArrowRight, Package, IndianRupee } from "lucide-react";
+import { canTakePayment } from "../utils/money";
 import { formatDay, formatDateTime } from "../../../common/utils/formatDate";
 import { DeliverySlipDialog, OrderShareDialog, WithOpening } from "../lazyDialogs";
 import { useOrderShare } from "../hooks/useOrderShare";
@@ -28,6 +29,7 @@ const OrderMobileCard = ({
   nextStatus = null,
   onNext,
   onChangeProduct,
+  onPayment,
 }) => {
   const { cardRef, isShareOpen, setIsShareOpen, handleShare } =
     useOrderShare(order);
@@ -248,6 +250,15 @@ const OrderMobileCard = ({
           className="w-full mt-3 flex items-center justify-center gap-1 py-2.5 min-h-[44px] rounded border border-stone-300 text-stone-800 font-medium"
         >
           <ArrowRight size={16} /> Next step: {statusLabel(nextStatus)}
+        </button>
+      )}
+
+      {access.edit && access.amounts && canTakePayment(order) && (
+        <button
+          onClick={() => onPayment(order)}
+          className="w-full mt-3 flex items-center justify-center gap-1 py-2.5 min-h-[44px] rounded border border-green-300 text-green-800 font-medium"
+        >
+          <IndianRupee size={16} /> Payment received
         </button>
       )}
 

@@ -25,12 +25,14 @@ const DateColours = ({ children }) =>
 export const mayClose = (dirty) => !dirty || window.confirm("Close without saving? What you typed will be lost.");
 
 // wide: a bigger window for forms with a lot in them (the product form)
-const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false }) => {
+// stepBack: for a window with steps. Returns true when it went one step back (the
+// phone's Back button then keeps the window open)
+const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack }) => {
   const formRef = useRef(null);
   const titleId = useId();
   // Escape listener always sees the newest values without re-attaching
   const latest = useRef({ dirty, onClose });
-  latest.current = { dirty, onClose };
+  latest.current = { dirty, onClose, stepBack };
 
   useBackToClose(titleId, () => {
     // Back with the calendar open closes only the calendar
@@ -38,6 +40,7 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false })
       document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       return false;
     }
+    if (latest.current.stepBack?.()) return false;
     if (!mayClose(latest.current.dirty)) return false;
     latest.current.onClose();
     return true;

@@ -14,19 +14,36 @@ class OrdersTest extends BrowserTest {
         return Api.newShopOwner(name + System.currentTimeMillis());
     }
 
+    private WebElement field(String selector) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(selector)));
+    }
+
+    private void nextStep(String words) {
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//*[@role='dialog']//button[@type='submit' and normalize-space()='" + words + "']"))).click();
+    }
+
     @Test
     void createAnOrderAndSeeItInTheList() {
         Api.Owner owner = newOwner("create");
         logIn(owner.email(), owner.password());
 
+        // one question at a time: phone, name, product, delivery, money, create
         button("Create Order").click();
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//*[normalize-space()='Create New Order']")));
-        browser.findElement(By.cssSelector("input[aria-label='Search your products']")).sendKeys("Birthday Cake");
-        browser.findElement(By.name("customerName")).sendKeys("Asha Verma");
-        browser.findElement(By.name("phone")).sendKeys("9876543210");
-        browser.findElement(By.name("total")).sendKeys("1500");
-        browser.findElement(By.name("advance")).sendKeys("500");
-        browser.findElement(By.xpath("//button[@type='submit' and normalize-space()='Create']")).click();
+        field("input[aria-label='WhatsApp / Phone']").sendKeys("9876543210");
+        waitForText("New customer.");
+        nextStep("Next");
+        field("input[aria-label='Customer name']").sendKeys("Asha Verma");
+        nextStep("Next");
+        field("input[aria-label='Search your products']").sendKeys("Birthday Cake");
+        nextStep("Next");
+        waitForText("Customer picks up");
+        nextStep("Next");
+        field("#quick-advance").sendKeys("500");
+        browser.findElement(By.cssSelector("[role=dialog] input[type=number]")).sendKeys("1500");
+        nextStep("Next");
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("select[aria-label='Order executive'] option[value]:checked:not([value=''])")));
+        nextStep("Create order");
 
         waitForText("Order created successfully!");
         waitForText("Birthday Cake");

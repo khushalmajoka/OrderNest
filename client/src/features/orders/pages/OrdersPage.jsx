@@ -22,12 +22,11 @@ import SearchBar from "../../../common/components/SearchBar";
 import ActionsBar from "../../../common/components/ActionsBar";
 import OrderList from "../components/OrderList";
 import {
-  CreateOrderModal,
   ExportDialog,
   MappingModal,
   WithOpening,
-  preloadSmallDialogs,
 } from "../lazyDialogs";
+import { ORDER_CREATED, openNewOrder } from "../utils/newOrder";
 import WhatsNewModal from "../../whatsNew/WhatsNewModal";
 import {
   hasSeenWhatsNew,
@@ -61,7 +60,6 @@ const OrdersPage = () => {
   const [filters, setFilters] = useState(() => presetFilters(new URLSearchParams(window.location.search).get("view")) || EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [showExport, setShowExport] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [showMappingModal, setShowMappingModal] = useState(false);
   const [excelHeaders, setExcelHeaders] = useState([]);
   const [excelData, setExcelData] = useState([]);
@@ -93,12 +91,6 @@ const OrdersPage = () => {
     sortOrder,
     filterParams: filtersToParams(filters),
   });
-
-  // Fetch the Create and Edit windows quietly, so they open at once
-  useEffect(() => {
-    const timer = setTimeout(preloadSmallDialogs, 1500);
-    return () => clearTimeout(timer);
-  }, []);
 
   // The numbers above the orders: asked again whenever an order is created,
   // edited or deleted
@@ -201,6 +193,12 @@ const OrdersPage = () => {
     setCurrentPage(0);
     refetch();
   };
+
+  // an order made with "New order" (the + button, the bar or the N key)
+  useEffect(() => {
+    window.addEventListener(ORDER_CREATED, showFirstPageAgain);
+    return () => window.removeEventListener(ORDER_CREATED, showFirstPageAgain);
+  });
 
   const handleWhatsNewConfirmed = () => {
     markWhatsNewSeen(localStorage.getItem("userId"));
@@ -328,7 +326,7 @@ const OrdersPage = () => {
             <ActionsBar
               onCreateClick={
                 can(account, "createOrders")
-                  ? () => setShowCreateModal(true)
+                  ? openNewOrder
                   : null
               }
               onFileChange={isAdmin(account) ? handleBulkUpload : null}
@@ -438,17 +436,6 @@ const OrdersPage = () => {
           />
         )}
         {showStatusGuide && <StatusGuideDialog shop={shop} onClose={() => setShowStatusGuide(false)} />}
-
-        {showCreateModal && (
-          <CreateOrderModal
-            shopId={shop._id}
-            defaultExecutive={account?.name || ""}
-            canSeePrices={canSeeAmounts}
-            canManageProducts={can(account, "manageProducts")}
-            onClose={() => setShowCreateModal(false)}
-            onOrderCreated={showFirstPageAgain}
-          />
-        )}
 
         {showMappingModal && (
           <MappingModal

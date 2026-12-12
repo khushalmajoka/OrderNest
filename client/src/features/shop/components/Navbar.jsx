@@ -1,4 +1,4 @@
-import { Bird, LogOut, Menu } from "lucide-react";
+import { Bird, LogOut, Menu, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SideDrawer from "./SideDrawer";
@@ -10,6 +10,9 @@ import { getShopLogo } from "../../../common/utils/utils";
 import { preloadPage, preloadWhenIdle } from "../../../common/utils/pages";
 import { HELPERS, getHelper } from "../../helper/choice";
 import { helperAsk } from "../../helper/signals";
+import NewOrder from "../../orders/components/NewOrder";
+import { openNewOrder } from "../../orders/utils/newOrder";
+import { can } from "../../../common/utils/permissions";
 
 // The top bar. On a computer (768 px and wider) the pages and Logout are right
 // here as icons, one click away (names are written next to the icons on wider
@@ -134,6 +137,17 @@ const Navbar = ({ shop, account, onLogout }) => {
 
         {/* Computer: the daily pages, a Manage menu (owner) and the person menu */}
         <div className="hidden md:flex items-center gap-1 shrink-0">
+          {shop?._id && can(account, "createOrders") && (
+            <button
+              type="button"
+              onClick={openNewOrder}
+              title="New order (press N)"
+              className="mr-1 flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium bg-orange-700 text-white hover:bg-orange-800"
+            >
+              <Plus size={18} aria-hidden="true" /> New order
+              <kbd className="ml-1 hidden lg:inline rounded border border-white/60 px-1.5 text-xs font-sans">N</kbd>
+            </button>
+          )}
           <ul className="flex items-center gap-1" aria-label="Pages">
             {groups.work.map((item) => (
               <li key={item.path}>{barLink(item)}</li>
@@ -207,6 +221,8 @@ const Navbar = ({ shop, account, onLogout }) => {
         </button>
       </nav>
       </div>
+
+      <NewOrder shop={shop} account={account} />
 
       {/* The side menu is only for phones (hidden on a computer) */}
       <div className="md:hidden">

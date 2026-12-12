@@ -126,3 +126,8 @@ label:has(> input[type="radio"]) {
 .tick-hit-sm {
   margin: calc((16px - var(--tap)) / 2);
 }
+
+/* room under the last row for the "new order" + button (phones only) */
+@media (max-width: 767px) {
+  body.has-new-order:not(.has-helper) #main { padding-bottom: 5.5rem; }
+}

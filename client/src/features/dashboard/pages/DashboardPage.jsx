@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertTriangle, ChartColumn, ClipboardCheck, Clock, Eye, EyeOff, IndianRupee, RefreshCw } from "lucide-react";
 import Navbar from "../../shop/components/Navbar";
+import { ORDER_CREATED } from "../../orders/utils/newOrder";
 import LoadingScreen from "../../../common/components/LoadingScreen";
 import { Bar, SkeletonRegion } from "../../../common/components/Skeleton";
 import WhatsNewModal from "../../whatsNew/WhatsNewModal";
@@ -83,6 +84,12 @@ const DashboardPage = () => {
   const userId = localStorage.getItem("userId");
   const [hidden, toggleHidden] = useBalanceHidden(userId);
   const [showWhatsNew, setShowWhatsNew] = useState(() => !hasSeenWhatsNew(userId));
+
+  // an order made from this page: bring the numbers up to date
+  useEffect(() => {
+    window.addEventListener(ORDER_CREATED, reload);
+    return () => window.removeEventListener(ORDER_CREATED, reload);
+  }, [reload]);
 
   const handleLogout = () => {
     clearSession();

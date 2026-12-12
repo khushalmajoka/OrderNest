@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-helper";
+export const WHATS_NEW_VERSION = "2026-12-new-order";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -21,9 +21,22 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-pages",
   "2026-12-menus",
   "2026-12-helper",
+  "2026-12-new-order",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "A faster way to take an order",
+    since: "2026-12-new-order",
+    text: "A new order is now made one step at a time: phone number, products, pick-up or delivery, money and date. A returning customer's name and address are filled in for you, and \"Same order again\" repeats their last order. Open it from any page with the + button on a phone, or press N on a computer. If you like one long form, press \"Full form\" on the first step.",
+  },
+  {
+    highlight: true,
+    title: "Notes on orders",
+    since: "2026-12-new-order",
+    text: "Write anything about an order in Notes: on the last step of a new order, or by editing the order (the box under the product). Notes show under the product, you can search them, and they are in the Excel file. Customers never see them.",
+  },
   {
     highlight: true,
     title: "Meet your helper bird",

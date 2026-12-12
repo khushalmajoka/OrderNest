@@ -440,11 +440,13 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       )}
 
       {/* stays loaded from the start, so the name is already chosen at the last step */}
-      <div className={last ? "grid gap-3 md:grid-cols-2 md:items-start md:gap-5" : "hidden"}>
-        <div className="space-y-3 min-w-0">
-        <OrderNumberField order={number} />
+      <div className={last ? "grid gap-4 md:grid-cols-2 md:items-start md:gap-x-6" : "hidden"}>
+        <div className="md:col-span-2">
+          <OrderNumberField order={number} />
+        </div>
+        <div className="space-y-4 min-w-0">
         <div>
-          <p className="text-sm font-medium text-gray-700 mb-1">Expected delivery date <span className="font-normal text-gray-500">(optional)</span></p>
+          <p className="text-sm font-medium text-gray-700 mb-2">Expected delivery date <span className="font-normal text-gray-500">(optional)</span></p>
           <div className="flex flex-wrap gap-2 mb-2">
             <button type="button" aria-pressed={!date} onClick={() => setDate("")} className={chip(!date)}>No date</button>
             {DATES.map(([label, days]) => (
@@ -455,12 +457,12 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
         </div>
         <label className="block text-sm font-medium text-gray-700">
           Notes <span className="font-normal text-gray-500">(optional, only your shop sees them)</span>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} className={`${inputClass} mt-1 font-normal`} />
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} className={`${inputClass} mt-2 font-normal md:h-32`} />
         </label>
         </div>
-        <div className="space-y-3 min-w-0">
+        <div className="space-y-4 min-w-0">
         <div>
-          <p className="text-sm font-medium text-gray-700 mb-1">Order executive</p>
+          <p className="text-sm font-medium text-gray-700 mb-2">Order executive</p>
           <ExecutivePicker shopId={shopId} value={executive} preferred={defaultExecutive} onChange={setExecutive} />
         </div>
         <dl className="rounded-lg border border-stone-200 divide-y divide-stone-100 text-sm">

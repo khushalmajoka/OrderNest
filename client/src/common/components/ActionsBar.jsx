@@ -5,6 +5,7 @@ const ActionsBar = ({ onCreateClick, onFileChange, onExportClick }) => (
     {onCreateClick && (
     <button
       onClick={onCreateClick}
+      title="New order (or press N on any page)"
       className="flex flex-1 md:flex-none items-center justify-center gap-1 px-2.5 md:px-4 py-2 min-h-[44px] md:min-h-0 text-sm md:text-base whitespace-nowrap bg-orange-700 text-white rounded-md shadow hover:bg-orange-800 transition"
     >
       <Plus size={20} /> Create Order

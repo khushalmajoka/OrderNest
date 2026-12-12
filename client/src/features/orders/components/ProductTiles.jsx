@@ -60,7 +60,8 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
   const inOrder = (g) => lines.filter((l) => (l.product.family || l.product._id) === g.id).reduce((n, l) => n + (Number(l.quantity) || 0), 0);
 
   return (
-    <div className="space-y-3">
+    <div className="md:flex md:items-start md:gap-4">
+    <div className="space-y-3 md:flex-1 md:min-w-0">
       <div className="relative">
         <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
         <input
@@ -74,9 +75,10 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
-            if (!text.trim()) onEnter();
-            else if (visible.length === 1 && visible[0].sizes.length === 1) add(visible[0].sizes[0]);
-            else if (!visible.length) onEnter();
+            // empty box, or nothing listed: go on. Else take the first one found
+            if (!text.trim() || !visible.length) onEnter();
+            else if (visible[0].sizes.length === 1) add(visible[0].sizes[0]);
+            else setSizesOf(visible[0].id);
           }}
           className={`${inputClass} pl-10 text-base sm:text-sm`}
         />
@@ -96,8 +98,23 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
         </div>
       )}
 
+      {open && (
+        <div role="group" aria-label={`Sizes of ${open.name}`} className="rounded-lg border border-orange-300 bg-orange-50 p-2">
+          <p className="text-sm font-medium text-gray-800 mb-2">{open.name}: choose a size</p>
+          <div className="flex flex-wrap gap-2">
+            {open.sizes.map((p) => (
+              <button key={p._id} type="button" onClick={() => add(p)} className={chip(Boolean(quantityOf(p._id)))}>
+                {p.sizeLabel || "No size"}
+                {showPrice && p.price !== undefined && p.price !== null ? `, ₹${p.price}` : ""}
+                {quantityOf(p._id) ? ` × ${quantityOf(p._id).quantity}` : ""}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {visible.length > 0 && (
-        <ul aria-label="Your products" className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto p-0.5">
+        <ul aria-label="Your products" className="grid grid-cols-2 lg:grid-cols-3 gap-2">
           {visible.map((g) => {
             const count = inOrder(g);
             return (
@@ -124,27 +141,16 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
       )}
       {shown.length > visible.length && <p className="text-xs text-gray-600">{shown.length - visible.length} more: type to search.</p>}
 
-      {open && (
-        <div role="group" aria-label={`Sizes of ${open.name}`} className="rounded-lg border border-orange-300 bg-orange-50 p-2">
-          <p className="text-sm font-medium text-gray-800 mb-2">{open.name}: choose a size</p>
-          <div className="flex flex-wrap gap-2">
-            {open.sizes.map((p) => (
-              <button key={p._id} type="button" onClick={() => add(p)} className={chip(Boolean(quantityOf(p._id)))}>
-                {p.sizeLabel || "No size"}
-                {showPrice && p.price !== undefined && p.price !== null ? `, ₹${p.price}` : ""}
-                {quantityOf(p._id) ? ` × ${quantityOf(p._id).quantity}` : ""}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {words.length > 0 && data && !visible.length && (
         <p role="status" className="text-sm text-gray-700">
           {lines.length ? "Not in your products. It cannot be added next to listed products; clear the search." : <>Not in your products. <b className="break-all">{text.trim()}</b> will be used as typed.</>}
         </p>
       )}
 
+    </div>
+      {/* the order so far: beside the products on a wide screen, pinned under them on a phone */}
+      <div className={`mt-3 md:mt-0 md:w-64 md:shrink-0 sticky bottom-0 md:bottom-auto md:top-0 max-h-40 md:max-h-none overflow-y-auto md:overflow-visible bg-white ${lines.length ? "border-t border-gray-200 pt-2 md:border-0 md:pt-0" : ""}`}>
+      {!lines.length && <p className="hidden md:block rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-600">Tap a product to add it to the order.</p>}
       {lines.length > 0 && (
         <ul aria-label="Products in this order" className="space-y-2">
           {lines.map((line) => {
@@ -153,8 +159,8 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
             const sized = /\d\s*x\s*\d/i.test(line.product.sizeLabel || "");
             return (
               <li key={line.product._id} className="rounded-lg border border-stone-200 bg-stone-50 p-2">
-                <div className="flex items-center gap-2">
-                  <p className="min-w-0 flex-1 text-sm font-medium text-gray-900 break-words">{label}</p>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <p className="min-w-0 flex-1 md:basis-full text-sm font-medium text-gray-900 break-words">{label}</p>
                   <button type="button" onClick={() => step(line, -1)} aria-label={`One less ${label}`} className={roundButton}><Minus size={16} /></button>
                   <input
                     type="number"
@@ -183,6 +189,7 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
           })}
         </ul>
       )}
+      </div>
     </div>
   );
 };

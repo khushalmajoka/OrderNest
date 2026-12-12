@@ -61,6 +61,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const [made, setMade] = useState(null);
   const mainBox = useRef(null);
   const nextButton = useRef(null);
+  const body = useRef(null);
 
   const shopId = shop._id;
   const known = customer && typeof customer === "object" ? customer : null;
@@ -109,6 +110,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   // taken the focus itself). Not on a phone's product step: the keyboard would
   // cover the products.
   useEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
     const timer = setTimeout(() => {
       const fine = window.matchMedia?.("(pointer: fine)").matches;
       const box = current === "products" && !fine ? null : mainBox.current;
@@ -143,7 +145,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
 
   const create = async () => {
     setSaving(true);
-    const body = {
+    const order = {
       item: (lines.length ? lines.map((l) => productLabel(l.product)).join(", ") : text.trim()).slice(0, 200),
       customerName: finalName,
       phone,
@@ -164,7 +166,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
           }
         : {}),
     };
-    const send = (extra = {}) => axios.post(api("/api/orders/create"), { ...extra, ...body }, { headers: auth() });
+    const send = (extra = {}) => axios.post(api("/api/orders/create"), { ...extra, ...order }, { headers: auth() });
     try {
       let res;
       try {
@@ -224,7 +226,8 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
 
   if (made) {
     return (
-      <ModalShell title="Order created" dirty={false} onClose={onClose} onSubmit={(e) => e.preventDefault()}>
+      <ModalShell title="Order created" dirty={false} onClose={onClose} onSubmit={(e) => e.preventDefault()} frame>
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center gap-4 w-full max-w-sm mx-auto">
         <div role="status" className="text-center py-2">
           <p className="text-lg font-semibold text-green-800"><SavedLabel>{made.orderId}</SavedLabel></p>
           <p className="text-sm text-gray-700 mt-1">{made.item}</p>
@@ -241,11 +244,17 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
           <button type="button" ref={nextButton} onClick={again} className="min-h-[44px] rounded-md bg-orange-700 text-white hover:bg-orange-800">New order</button>
           <button type="button" onClick={onClose} className="min-h-[44px] rounded-md border hover:bg-gray-100">Done</button>
         </div>
+        </div>
       </ModalShell>
     );
   }
 
   const last = at === steps.length - 1;
+  // A click on a choice (a product, a size, +, Half, Tomorrow) must not move the
+  // keyboard to that button: Enter would then press it again instead of Next
+  const keepCursor = (e) => {
+    if (e.target.closest("button")) e.preventDefault();
+  };
   const skippable = current === "name" || current === "delivery";
   const summary = [
     ["phone", "Customer", [finalName, phone].filter(Boolean).join(", ")],
@@ -255,8 +264,8 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   ];
 
   return (
-    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back}>
-      <div>
+    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame>
+      <div className="shrink-0">
         <div role="progressbar" aria-label="Steps done" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1} className="flex gap-1">
           {steps.map((s, i) => (
             <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= at ? "bg-orange-600" : "bg-gray-200"}`} />
@@ -268,6 +277,8 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
         </div>
       </div>
 
+      <div ref={body} onMouseDown={keepCursor} className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 py-1">
+      <div className={current === "products" ? "" : "w-full max-w-md mx-auto space-y-3"}>
       {current === "phone" && (
         <div className="space-y-3">
           <input
@@ -388,7 +399,10 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
         </dl>
       </div>
 
-      <div className="sticky -bottom-4 sm:-bottom-6 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 bg-white border-t border-gray-100 px-4 sm:px-6 py-3 flex items-center gap-2">
+      </div>
+      </div>
+
+      <div className="shrink-0 border-t border-gray-100 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-3 flex items-center gap-2">
         {at > 0 && <button type="button" onClick={back} className="px-4 min-h-[44px] rounded-md border hover:bg-gray-100">Back</button>}
         {at === 0 && <button type="button" onClick={onFullForm} className="min-h-[44px] text-sm text-gray-600 underline">Full form</button>}
         <span className="flex-1" />

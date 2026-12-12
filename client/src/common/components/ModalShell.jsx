@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -27,7 +27,7 @@ export const mayClose = (dirty) => !dirty || window.confirm("Close without savin
 // wide: a bigger window for forms with a lot in them (the product form)
 // stepBack: for a window with steps. Returns true when it went one step back (the
 // phone's Back button then keeps the window open)
-const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack }) => {
+const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack, frame = false }) => {
   const formRef = useRef(null);
   const titleId = useId();
   // Escape listener always sees the newest values without re-attaching
@@ -70,6 +70,28 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  // A framed window fills a phone's screen: stay above the on-screen keyboard
+  // (some phones draw it over the page without making the page smaller)
+  const [seen, setSeen] = useState(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!frame || !view) return undefined;
+    const fit = () => setSeen({ top: view.offsetTop, height: view.height, bottom: "auto" });
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+    };
+  }, [frame]);
+
+  // framed: the same size whatever is in it, so the buttons never move; the
+  // content lays itself out as a column with its own scrolling part
+  const size = frame
+    ? "flex flex-col gap-3 h-full sm:h-[min(40rem,100%)] sm:max-w-3xl sm:rounded-lg overflow-hidden"
+    : `rounded-lg overflow-y-auto space-y-4 ${wide ? "max-w-3xl max-h-[94vh]" : "max-w-md max-h-[90vh]"}`;
+
   // Tab / Shift+Tab wrap around inside the window
   const keepFocusInside = (e) => {
     if (e.key !== "Tab") return;
@@ -93,7 +115,8 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
   return (
     <div
       role="presentation"
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 animate-fade-in motion-reduce:animate-none"
+      className={`fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 ${frame ? "p-0 sm:p-4" : "p-4"} animate-fade-in motion-reduce:animate-none`}
+      style={seen || undefined}
       onMouseDown={(e) => {
         // Only a tap on the dark area itself (not inside the card, not on the
         // date picker's calendar), and only if nothing was typed
@@ -108,10 +131,10 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
         tabIndex={-1}
         onSubmit={onSubmit}
         onKeyDown={keepFocusInside}
-        className={`bg-white rounded-lg shadow-lg p-4 sm:p-6 w-full ${wide ? "max-w-3xl max-h-[94vh]" : "max-w-md max-h-[90vh]"} overflow-y-auto space-y-4 relative outline-none animate-fade-up motion-reduce:animate-none`}
+        className={`bg-white shadow-lg p-4 sm:p-6 w-full ${size} relative outline-none animate-fade-up motion-reduce:animate-none`}
       >
         {/* The Close button sits beside the heading, not inside it, so the heading reads as just the title */}
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             type="button"
             onClick={() => mayClose(dirty) && onClose()}

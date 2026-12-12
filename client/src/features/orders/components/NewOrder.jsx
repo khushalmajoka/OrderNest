@@ -9,8 +9,7 @@ const QuickOrder = lazyWithRetry(() => import("./QuickOrder"));
 
 const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
-// "New order" on every screen: a + button on a phone, a button in the bar on a
-// computer (see Navbar), and the N key.
+// "New order" on every screen: a + button on a phone and the N key on a computer.
 const NewOrder = ({ shop, account }) => {
   const [open, setOpen] = useState(null); // null, "quick" or "full"
   const allowed = Boolean(shop?._id) && can(account, "createOrders");

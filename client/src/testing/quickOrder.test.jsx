@@ -176,3 +176,20 @@ test("the phone's Back button goes back one step", async () => {
   await settle(50);
   expect(text()).toContain("Step 1 of");
 });
+
+test("clicking a choice leaves the cursor where it was, so Enter still means Next", async () => {
+  await open();
+  await phone("9876500003");
+  await next();
+  await next();
+  const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  button(/^Mug/).dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+});
+
+test("the window fits the part of the screen above the keyboard", async () => {
+  window.visualViewport = { height: 420, offsetTop: 0, addEventListener: jest.fn(), removeEventListener: jest.fn() };
+  await open();
+  expect(query('[role="presentation"]').style.height).toBe("420px");
+  delete window.visualViewport;
+});

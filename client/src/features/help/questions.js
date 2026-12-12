@@ -6,7 +6,7 @@ export const HELP_TOPICS = [
   {
     title: "Orders",
     questions: [
-      { who: "createOrders", q: "How do I make a new order?", a: "Press New order at the top (the + button on a phone, or the N key on a computer), or Create Order on the Orders page. Answer one step at a time: phone number, products, pick-up or delivery, money and date. A returning customer's name and address are filled in for you. If you like one long form, press Full form on the first step.", show: { path: "/shop/orders", label: "Create Order" } },
+      { who: "createOrders", q: "How do I make a new order?", a: "From any page press the + button on a phone or the N key on a computer, or Create Order on the Orders page. Answer one step at a time: phone number, products, pick-up or delivery, money and date. A returning customer's name and address are filled in for you. If you like one long form, press Full form on the first step.", show: { path: "/shop/orders", label: "Create Order" } },
       { who: "createOrders", q: "The product I need is not in the list. What do I do?", a: "It has to be added to Products first. If you may manage products, use \"Add as a new product\" in Create Order or the Products page. If not, ask your admin." },
       { who: "editOrders", q: "How do I change an order?", a: "On a computer, double-click the order's row. On a phone, double-tap the card or press Edit. Make your change and press the tick (or Enter). Press the cross (or Esc) to leave it as it was." },
       { who: "editOrders", q: "How do I change the products of an order?", a: "Open the menu of the order and choose Change products." },

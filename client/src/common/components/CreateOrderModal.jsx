@@ -6,6 +6,7 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { isValid } from "date-fns";
 import { fromDateString, toDateString } from "../utils/dateUtils";
 import { getErrorMessage } from "../utils/api";
+import { cleanPhone } from "../utils/phone";
 import { nameProblem, isOwnNameAnswer, confirmOwnName } from "../utils/customerName";
 import ModalShell, { Field, inputClass } from "./ModalShell";
 import SavedLabel from "./SavedLabel";
@@ -56,8 +57,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
     const { name, value } = e.target;
 
     if (name === "phone") {
-      const numericValue = value.replace(/\D/g, "").slice(0, 10);
-      setFormData((prev) => ({ ...prev, phone: numericValue }));
+      setFormData((prev) => ({ ...prev, phone: cleanPhone(value) }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }

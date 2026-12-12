@@ -2,6 +2,7 @@ import { Package, X } from "lucide-react";
 import { orderLineTexts } from "../../products/utils/productOptions";
 import ExecutivePicker from "../../../common/components/ExecutivePicker";
 import StatusPicker from "../../../common/components/StatusPicker";
+import { cleanPhone } from "../../../common/utils/phone";
 import { offeredStatuses } from "../utils/statusInfo";
 import { COLUMN_EDITORS } from "../utils/orderColumns";
 
@@ -92,7 +93,7 @@ const FieldEditor = ({ column, form, set, shopId, shop, originalStatus, large = 
           type="tel"
           inputMode="numeric"
           value={value}
-          onChange={(e) => set(spec.field, e.target.value.replace(/\D/g, "").slice(0, 10))}
+          onChange={(e) => set(spec.field, cleanPhone(e.target.value))}
           onKeyDown={enter}
         />
       );

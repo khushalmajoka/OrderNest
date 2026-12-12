@@ -27,7 +27,7 @@ export const mayClose = (dirty) => !dirty || window.confirm("Close without savin
 // wide: a bigger window for forms with a lot in them (the product form)
 // stepBack: for a window with steps. Returns true when it went one step back (the
 // phone's Back button then keeps the window open)
-const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack, frame = false }) => {
+const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, stepBack, frame = false, roomy = false }) => {
   const formRef = useRef(null);
   const titleId = useId();
   // Escape listener always sees the newest values without re-attaching
@@ -86,10 +86,11 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
     };
   }, [frame]);
 
-  // framed: the same size whatever is in it, so the buttons never move; the
-  // content lays itself out as a column with its own scrolling part
+  // framed (a window with steps): only as big as what is in it, up to the screen.
+  // On a phone it is a sheet at the bottom, so its buttons stay in one place; on a
+  // computer its top stays put. roomy: wider, for a step with a lot to show
   const size = frame
-    ? "flex flex-col gap-3 h-full sm:h-[min(40rem,100%)] sm:max-w-3xl sm:rounded-lg overflow-hidden"
+    ? `flex flex-col gap-3 max-h-full sm:max-h-[min(44rem,100%)] rounded-t-2xl sm:rounded-lg overflow-hidden transition-[max-width] duration-300 motion-reduce:transition-none ${roomy ? "sm:max-w-3xl" : "sm:max-w-md"}`
     : `rounded-lg overflow-y-auto space-y-4 ${wide ? "max-w-3xl max-h-[94vh]" : "max-w-md max-h-[90vh]"}`;
 
   // Tab / Shift+Tab wrap around inside the window
@@ -115,7 +116,7 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
   return (
     <div
       role="presentation"
-      className={`fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 ${frame ? "p-0 sm:p-4" : "p-4"} animate-fade-in motion-reduce:animate-none`}
+      className={`fixed inset-0 bg-black bg-opacity-50 flex justify-center z-50 ${frame ? "items-end sm:items-start pt-3 sm:p-4 sm:pt-[7vh]" : "items-center p-4"} animate-fade-in motion-reduce:animate-none`}
       style={seen || undefined}
       onMouseDown={(e) => {
         // Only a tap on the dark area itself (not inside the card, not on the

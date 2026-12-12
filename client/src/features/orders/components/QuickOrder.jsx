@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { IndianRupee, Phone, Store, Truck, User } from "lucide-react";
+import { Store, Truck } from "lucide-react";
 import toast from "react-hot-toast";
 import ModalShell, { inputClass } from "../../../common/components/ModalShell";
 import ExecutivePicker from "../../../common/components/ExecutivePicker";
@@ -36,7 +36,8 @@ const dayFromToday = (days) => {
 };
 const DATES = [["Today", 0], ["Tomorrow", 1], ["In 3 days", 3], ["In 1 week", 7]];
 
-const PICTURES = { phone: Phone, name: User, delivery: Truck, money: IndianRupee };
+// more than any screen: the product step takes all the height it may
+const ALL = 1200;
 
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const api = (path) => `${process.env.REACT_APP_BASE_URL}${path}`;
@@ -69,6 +70,15 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const mainBox = useRef(null);
   const nextButton = useRef(null);
   const body = useRef(null);
+  // the height of the step's content, so the window grows and shrinks smoothly
+  const inside = useRef(null);
+  const [height, setHeight] = useState(null);
+  useEffect(() => {
+    if (!inside.current || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(() => setHeight(inside.current.offsetHeight + 8));
+    watch.observe(inside.current);
+    return () => watch.disconnect();
+  }, [made]);
 
   const shopId = shop._id;
   const known = customer && typeof customer === "object" ? customer : null;
@@ -249,7 +259,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   if (made) {
     return (
       <ModalShell title="Order created" dirty={false} onClose={onClose} onSubmit={(e) => e.preventDefault()} frame>
-        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center gap-4 w-full max-w-sm mx-auto">
+        <div className="min-h-0 overflow-y-auto flex flex-col gap-4 w-full max-w-sm mx-auto">
         <div role="status" className="text-center py-2">
           <p className="text-lg font-semibold text-green-800"><SavedLabel>{made.orderId}</SavedLabel></p>
           <p className="text-sm text-gray-700 mt-1">{made.item}</p>
@@ -278,7 +288,6 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
     if (e.target.closest("button")) e.preventDefault();
   };
   const skippable = current === "name" || current === "delivery";
-  const Picture = PICTURES[current];
   const soFar = [
     ["Customer", [finalName, phone].filter(Boolean).join(", ")],
     ["Products", productText],
@@ -291,7 +300,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   ];
 
   return (
-    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame>
+    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame roomy={current === "products"}>
       <div className="shrink-0">
         <div role="progressbar" aria-label="Steps done" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1} className="flex gap-1">
           {steps.map((s, i) => (
@@ -304,13 +313,10 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
         </div>
       </div>
 
-      <div ref={body} onMouseDown={keepCursor} className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 py-1">
-      <div className={current === "products" ? "" : `w-full max-w-md mx-auto space-y-3 ${Picture ? "min-h-full flex flex-col justify-center pb-4" : ""}`}>
-      {Picture && (
-        <span aria-hidden="true" className="mx-auto w-16 h-16 shrink-0 flex items-center justify-center rounded-full bg-orange-100 text-orange-800 [@media(max-height:40rem)]:hidden">
-          <Picture size={30} />
-        </span>
-      )}
+      <div ref={body} onMouseDown={keepCursor} style={{ height: current === "products" ? ALL : height ?? undefined }}
+        className="min-h-0 overflow-y-auto -mx-1 px-1 py-1 transition-[height] duration-300 ease-out motion-reduce:transition-none">
+      <div ref={inside}>
+      <div className={current === "products" ? "" : "w-full max-w-md mx-auto space-y-3"}>
       {current === "phone" && (
         <div className="space-y-3">
           <input
@@ -463,6 +469,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
         </dl>
       </div>
 
+      </div>
       </div>
       </div>
 

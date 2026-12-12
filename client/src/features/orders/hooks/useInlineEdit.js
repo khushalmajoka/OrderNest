@@ -3,6 +3,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "../../../common/utils/api";
 import { cleanName, nameProblem, isOwnNameAnswer, confirmOwnName } from "../../../common/utils/customerName";
+import { dueOf } from "../utils/money";
 
 // An order's saved values as the boxes show them (numbers as text, so an
 // emptied box stays empty instead of turning into 0)
@@ -24,7 +25,8 @@ export const toEditForm = (order) => ({
 //   orders: the orders on screen
 //   canSeeAmounts: false = the order keeps the amounts it has
 //   onSaved(order): called with the saved order
-export const useInlineEdit = ({ orders, canSeeAmounts, onSaved }) => {
+//   askMoney(orders): "Did you collect it?" when Delivered is chosen with money due
+export const useInlineEdit = ({ orders, canSeeAmounts, onSaved, askMoney }) => {
   const [editing, setEditing] = useState(null); // { id, form }
   const [saving, setSaving] = useState(false);
 
@@ -74,12 +76,19 @@ export const useInlineEdit = ({ orders, canSeeAmounts, onSaved }) => {
       return toast.error("Please enter a valid 10-digit mobile number.");
     }
 
-    const { total, advance, ...withoutMoney } = f;
+    let form = f;
+    if (askMoney && canSeeAmounts && f.status === "Delivered" && original.status !== "Delivered" && dueOf(f) > 0) {
+      const answer = await askMoney([{ ...f, orderId: original.orderId }]);
+      if (!answer) return undefined; // still being edited, nothing saved
+      if (answer === "collected") form = { ...f, advance: f.total };
+    }
+
+    const { total, advance, ...withoutMoney } = form;
     setSaving(true);
     try {
       const send = (extra = {}) => axios.put(
         `${process.env.REACT_APP_BASE_URL}/api/orders/${original._id}`,
-        { ...(canSeeAmounts ? f : withoutMoney), ...extra },
+        { ...(canSeeAmounts ? form : withoutMoney), ...extra },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
       let res;

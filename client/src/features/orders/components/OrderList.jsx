@@ -75,6 +75,7 @@ const OrderList = ({
   const inline = useInlineEdit({
     orders,
     canSeeAmounts,
+    askMoney: moves.askMoney,
     onSaved: (saved) => {
       const before = orders.find((o) => o._id === saved._id);
       onUpdated(saved);
@@ -116,14 +117,14 @@ const OrderList = ({
   const selectedOrders = orders.filter((o) => selected.has(o._id));
   const goNext = (order) => moves.moveMany([order], (o) => nextStatusOf(shop, o.status));
   const bulkNext = async () => {
-    await moves.moveMany(selectedOrders, (o) => nextStatusOf(shop, o.status), {
+    const moved = await moves.moveMany(selectedOrders, (o) => nextStatusOf(shop, o.status), {
       skippedNote: "None of these orders has a next step.",
     });
-    setSelected(new Set());
+    if (moved) setSelected(new Set()); // Cancel keeps the choice
   };
   const bulkSet = async (status) => {
-    await moves.moveMany(selectedOrders, () => status);
-    setSelected(new Set());
+    const moved = await moves.moveMany(selectedOrders, () => status);
+    if (moved) setSelected(new Set());
   };
   // The dashboard does not refresh the list in the background while an order is being edited
   const isEditing = Boolean(inline.editing);

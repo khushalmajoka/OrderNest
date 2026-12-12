@@ -1,4 +1,4 @@
-import { createElement as h, useState } from "react";
+import { createElement as h, Fragment, useCallback, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "../../../common/utils/api";
@@ -6,6 +6,8 @@ import { can } from "../../../common/utils/permissions";
 import { whatsappNumber } from "../../../common/utils/whatsapp";
 import { promptStatusesOf, statusLabel } from "../utils/statusInfo";
 import WhatsAppFollowUp from "../components/WhatsAppFollowUp";
+import MoneyDueDialog from "../components/MoneyDueDialog";
+import { dueOf } from "../utils/money";
 
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const TOAST_ID = "status-move";
@@ -13,12 +15,40 @@ const TOAST_ID = "status-move";
 // Moving orders to another status in one tap ("Next step", "Change status" on
 // several orders), with an Undo, and the question "Tell the customer on
 // WhatsApp?" when the new status is one the shop chose (Settings).
+// Marking Delivered while money is due asks "Did you collect it?" first.
 //   onChanged(orders): the orders as they are now (the list updates itself)
-// Returns { moveMany, askAfterEdit, followUpUI }: render followUpUI once.
+// Returns { moveMany, askAfterEdit, askMoney, followUpUI }: render followUpUI once.
 export const useStatusMoves = ({ shop, account, onChanged }) => {
   const [followUp, setFollowUp] = useState(null); // orders to tell the customers about
   const canTell = can(account, "shareSlip");
   const asks = promptStatusesOf(shop);
+  const asksMoney = can(account, "viewAmounts") && can(account, "editOrders");
+
+  // The question about money still due: askMoney() waits for the answer
+  const [money, setMoney] = useState(null); // the orders asked about
+  const answerMoney = useRef(null);
+  const askMoney = useCallback((orders) => {
+    if (answerMoney.current) return Promise.resolve(null); // already being asked
+    setMoney(orders);
+    return new Promise((resolve) => {
+      answerMoney.current = resolve;
+    });
+  }, []);
+  const onMoneyAnswer = useCallback((answer) => {
+    setMoney(null);
+    answerMoney.current?.(answer);
+    answerMoney.current = null;
+  }, []);
+
+  // Sets what has been paid on an order; gives back the order as saved
+  const savePaid = async (order, advance) => {
+    const res = await axios.put(
+      `${process.env.REACT_APP_BASE_URL}/api/orders/${order._id}`,
+      { total: order.total, advance },
+      { headers: headers() }
+    );
+    return res.data.order;
+  };
 
   const post = async (ids, status) => {
     const res = await axios.post(
@@ -47,7 +77,36 @@ export const useStatusMoves = ({ shop, account, onChanged }) => {
     return changed;
   };
 
+  // "Yes, collected": those orders become fully paid
+  const markPaid = async (changed) => {
+    const after = [];
+    for (const o of changed) {
+      if (o.status !== "Delivered" || !dueOf(o)) {
+        after.push(o);
+        continue;
+      }
+      try {
+        const saved = await savePaid(o, o.total);
+        after.push({ ...saved, previousStatus: o.previousStatus, previousAdvance: o.advance || 0 });
+      } catch (err) {
+        toast.error(getErrorMessage(err, `${o.orderId} is Delivered, but the payment could not be saved.`));
+        after.push(o);
+      }
+    }
+    if (onChanged) onChanged(after.map(({ previousStatus, previousAdvance, ...order }) => order));
+    return after;
+  };
+
   const undo = async (changed) => {
+    // the money first, so the status change that follows shows the order as it was
+    for (const o of changed) {
+      if (o.previousAdvance === undefined) continue;
+      try {
+        await savePaid(o, o.previousAdvance);
+      } catch (err) {
+        toast.error(getErrorMessage(err, `Could not undo the payment of ${o.orderId}.`));
+      }
+    }
     const byPrevious = new Map();
     for (const o of changed) {
       if (!byPrevious.has(o.previousStatus)) byPrevious.set(o.previousStatus, []);
@@ -78,8 +137,16 @@ export const useStatusMoves = ({ shop, account, onChanged }) => {
       toast(skippedNote || "Nothing to change.", { id: TOAST_ID });
       return [];
     }
-    const changed = await run([...groups].map(([status, ids]) => ({ ids, status })));
+    const unpaid = asksMoney ? orders.filter((o) => targetOf(o) === "Delivered" && o.status !== "Delivered" && dueOf(o) > 0) : [];
+    let collected = false;
+    if (unpaid.length) {
+      const answer = await askMoney(unpaid);
+      if (!answer) return null; // nothing changes
+      collected = answer === "collected";
+    }
+    let changed = await run([...groups].map(([status, ids]) => ({ ids, status })));
     if (!changed.length) return [];
+    if (collected) changed = await markPaid(changed);
 
     const targets = [...new Set(changed.map((o) => o.status))];
     const where = targets.length === 1 ? ` to ${statusLabel(targets[0])}` : "";
@@ -155,9 +222,12 @@ export const useStatusMoves = ({ shop, account, onChanged }) => {
     );
   };
 
-  const followUpUI = followUp
-    ? h(WhatsAppFollowUp, { orders: followUp, shop, onClose: () => setFollowUp(null) })
-    : null;
+  const followUpUI = h(
+    Fragment,
+    null,
+    money ? h(MoneyDueDialog, { orders: money, onAnswer: onMoneyAnswer }) : null,
+    followUp ? h(WhatsAppFollowUp, { orders: followUp, shop, onClose: () => setFollowUp(null) }) : null
+  );
 
-  return { moveMany, askAfterEdit, followUpUI };
+  return { moveMany, askAfterEdit, askMoney, followUpUI };
 };

@@ -175,4 +175,12 @@ test("it sleeps in its nest when the tab is not on screen, and wakes on a move",
   await run(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "a" })));
   expect(bird().querySelector("svg").getAttribute("class")).not.toContain("h-sleep");
   delete document.hidden;
+
+  // another window or app in front: asleep at once, with nothing left moving
+  await run(() => window.dispatchEvent(new Event("blur")));
+  expect(bird().querySelector("svg").getAttribute("class")).toContain("h-sleep");
+  expect(bird().parentElement.className).toContain("helper-still");
+  await run(() => window.dispatchEvent(new Event("focus")));
+  await run(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "a" })));
+  expect(bird().parentElement.className).not.toContain("helper-still");
 });

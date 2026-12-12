@@ -14,11 +14,7 @@ import { can } from "../../../common/utils/permissions";
 import { DayBars, NameBars } from "../components/Charts";
 import InfoTip from "../components/InfoTip";
 import Board from "../components/Board";
-import { COLOR_OPTIONS, resolveStatusColors } from "../../../common/utils/statusColors";
 import { useDashboardData } from "../hooks/useDashboardData";
-
-// one colour for each of the top 5 products
-const PRODUCT_BARS = ["bg-orange-600", "bg-blue-500", "bg-teal-500", "bg-purple-500", "bg-pink-400"];
 
 const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
 
@@ -230,7 +226,7 @@ const DashboardPage = () => {
                   {hidden ? (
                     <p className="text-sm text-gray-600">Amounts are hidden. Use the eye at the top to show them.</p>
                   ) : (
-                    <DayBars points={data.perDay} field="sales" label="Sales per day" formatValue={rupees} color="#15803d" />
+                    <DayBars points={data.perDay} field="sales" label="Sales per day" formatValue={rupees} />
                   )}
                 </Section>
               ) },
@@ -239,14 +235,13 @@ const DashboardPage = () => {
                 <NameBars
                   rows={data.byStatus.map((s) => ({ name: s.status, count: s.count }))}
                   valueOf={(r) => r.count}
-                  barClass={(r) => COLOR_OPTIONS[resolveStatusColors(shop)[r.name]?.color]?.swatch}
                   empty="No orders in the last 30 days."
                 />
               </Section>
               ) },
               { id: "products", title: "Top products", render: () => (
                 <Section title="Top products (by quantity)" tip="The 5 products ordered the most in the last 30 days, counted by quantity. Cancelled orders are left out. Only orders made with products from your Products list are counted. Old orders typed as free text are not.">
-                <NameBars rows={data.topProducts} valueOf={(r) => r.quantity} barClass={(r, i) => PRODUCT_BARS[i % PRODUCT_BARS.length]} empty="No products on orders in the last 30 days." />
+                <NameBars rows={data.topProducts} valueOf={(r) => r.quantity} empty="No products on orders in the last 30 days." />
               </Section>
               ) },
             ].filter(Boolean)} />

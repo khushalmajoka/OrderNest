@@ -71,6 +71,7 @@ const Helper = ({ kind }) => {
   const [carried, setCarried] = useState(null); // { x, y, ms } while it moves house
   const [doing, setDoing] = useState(""); // the name of what it is up to
   const [corner, setCorner] = useState("hidden"); // "nest", "peek" or "hidden"
+  const [resting, setResting] = useState(false); // nobody is looking: asleep, nothing moves
 
   const root = useRef(null);
   const brain = useRef(null);
@@ -287,6 +288,8 @@ const Helper = ({ kind }) => {
       const gently = e?.type === "pointermove" || e?.type === "keydown";
       if (!gently && self.fading) self.putBack();
       self.lastActive = Date.now();
+      self.resting = false;
+      setResting(false);
       setMood((now) => (now === "sleep" ? "happy" : now));
       // back from a break: drop the game, put things right, go home
       if (self.playing) {
@@ -370,21 +373,29 @@ const Helper = ({ kind }) => {
       setTip({ ...open });
     };
 
-    // the tab is not on screen: drop everything and sleep in the nest. It wakes
-    // when someone moves again after coming back
-    const onVisibility = () => {
-      self.lastActive = Date.now();
-      self.lastStroll = Date.now();
-      if (!document.hidden) return;
+    // nobody is looking (another tab, window or app): go to sleep in the nest at
+    // once, without the walk home, so there is nothing to see on coming back.
+    // It wakes when someone moves again
+    const rest = () => {
+      self.resting = true;
+      setResting(true);
+      setMenu(false);
+      // a box it is pointing at stays pointed at, unless the whole tab is gone
+      if (self.tip && !document.hidden) return;
       self.closeTip();
       self.endStroll();
-      setMenu(false);
       self.cancelMood();
       setMood("sleep");
     };
+    const back = () => {
+      self.resting = false;
+      self.lastActive = Date.now();
+      self.lastStroll = Date.now();
+    };
+    const onVisibility = () => (document.hidden ? rest() : back());
 
     const watch = setInterval(() => {
-      if (document.hidden) return;
+      if (self.resting) return;
       // (the corner can change while it is out, too)
       self.lookAround();
       if (self.walking) {
@@ -409,6 +420,8 @@ const Helper = ({ kind }) => {
     const passive = { capture: true, passive: true };
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", rest);
+    window.addEventListener("focus", back);
     document.addEventListener("focusout", onFocusOut);
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("input", onInput, true);
@@ -436,6 +449,8 @@ const Helper = ({ kind }) => {
       self.closeTip();
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", rest);
+      window.removeEventListener("focus", back);
       document.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("input", onInput, true);
@@ -496,7 +511,7 @@ const Helper = ({ kind }) => {
   const windowOpen = menu && Boolean(document.querySelector('[aria-modal="true"]'));
 
   return (
-    <div ref={root} className="print:hidden" data-doing={doing || undefined}>
+    <div ref={root} className={`print:hidden${resting ? " helper-still" : ""}`} data-doing={doing || undefined}>
       <div ref={(el) => (brain.current.nestEl = el)} className={`helper-home${nest}`} style={nestWay}>
         <Nest layer="back" />
       </div>

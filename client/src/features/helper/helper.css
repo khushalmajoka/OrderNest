@@ -207,3 +207,10 @@ body.has-helper #main { padding-bottom: 6rem; }
   .h-sleep .zzz text,
   .h-party .confetti * { opacity: 1; }
 }
+
+/* nobody is looking: put it straight where it sleeps, so no walk home is seen */
+.helper-still .helper-bird,
+.helper-still .helper-home,
+.helper-still .helper-call {
+  transition: none !important;
+}

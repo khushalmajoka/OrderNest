@@ -159,4 +159,20 @@ class OrdersApiTest {
         assertEquals("Test Shop", right.get(0).get("shopName").stringValue());
         assertTrue(!right.get(0).has("total") && !right.get(0).has("phone"));
     }
+
+    @Test
+    void notesAreSavedSearchedAndNeverShownWhenTracking() throws Exception {
+        JsonNode made = create(HELPER, "{\"item\":\"Mug\",\"phone\":\"9876543210\",\"total\":9,\"notes\":\"pink ribbon\"}");
+        String id = made.get("_id").stringValue();
+        assertEquals("pink ribbon", made.get("notes").stringValue());
+        JsonNode found = send("GET", "/api/orders/shop/" + SHOP.toHexString() + "?search=ribbon", OWNER, null).body();
+        assertEquals(1, found.get("orders").size());
+        assertEquals(200, send("PUT", "/api/orders/" + id, HELPER, "{\"notes\":\"call first\",\"total\":9}").status());
+        assertEquals("call first", mongo.getCollection("orders").find().first().get("notes"));
+        assertEquals(400, send("PUT", "/api/orders/" + id, OWNER, "{\"total\":9,\"notes\":\"" + "x".repeat(501) + "\"}").status());
+        assertEquals(400, send("PUT", "/api/orders/" + id, OWNER, "{\"total\":9,\"notes\":[1]}").status());
+        JsonNode tracked = send("POST", "/api/orders/track", null,
+                "{\"orderId\":\"" + made.get("orderId").stringValue() + "\",\"phone\":\"9876543210\"}").body().get("orders");
+        assertFalse(tracked.get(0).has("notes"));
+    }
 }

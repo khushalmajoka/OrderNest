@@ -57,6 +57,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const [advance, setAdvance] = useState("");
   const [date, setDate] = useState("");
   const [executive, setExecutive] = useState("");
+  const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [made, setMade] = useState(null);
   const mainBox = useRef(null);
@@ -71,7 +72,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const productText = lines.length ? lines.map((l) => `${productLabel(l.product)} × ${l.quantity}`).join(", ") : text.trim();
   const steps = ["phone", ...(known?.name && !askName ? [] : ["name"]), "products", "delivery", "money", "finish"];
   const at = Math.max(0, steps.indexOf(current));
-  const dirty = !made && (phone !== "" || name !== "" || lines.length > 0 || text.trim() !== "");
+  const dirty = !made && (notes !== "" || phone !== "" || name !== "" || lines.length > 0 || text.trim() !== "");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -153,6 +154,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       total,
       advance,
       orderExecutive: executive,
+      notes: notes.trim(),
       status: "Order Received",
       expectedDeliveryDate: date,
       ...(lines.length
@@ -212,6 +214,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
     setOwnTotal(null);
     setAdvance("");
     setDate("");
+    setNotes("");
   };
 
   // the same products as the last order, as they are sold today
@@ -384,6 +387,10 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
           </div>
           <input type="date" aria-label="Pick another date" min={dayFromToday(0)} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
         </div>
+        <label className="block text-sm font-medium text-gray-700">
+          Notes <span className="font-normal text-gray-500">(optional, only your shop sees them)</span>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} className={`${inputClass} mt-1 font-normal`} />
+        </label>
         <div>
           <p className="text-sm font-medium text-gray-700 mb-1">Order executive</p>
           <ExecutivePicker shopId={shopId} value={executive} preferred={defaultExecutive} onChange={setExecutive} />

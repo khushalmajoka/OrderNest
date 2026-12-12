@@ -127,6 +127,7 @@ class OrderController {
             amounts(made, checked);
             made.append("status", body.has("status") ? body.get("status").stringValue() : OrderStatuses.RECEIVED);
             copyText(body, made, "orderExecutive");
+            copyText(body, made, "notes");
             if (lines != null) {
                 made.append("lines", lines);
             }
@@ -206,6 +207,7 @@ class OrderController {
         amounts(set, checked);
         copyText(body, set, "status");
         copyText(body, set, "orderExecutive");
+        copyText(body, set, "notes");
         if (lines != null) {
             set.append("lines", lines);
         }

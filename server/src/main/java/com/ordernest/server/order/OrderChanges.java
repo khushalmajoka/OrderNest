@@ -53,6 +53,7 @@ final class OrderChanges {
             new Field("advance", "Advance", OrderChanges::amount, v -> "₹" + v),
             new Field("status", "Status", JsValue::string),
             new Field("orderExecutive", "Executive", TEXT),
+            new Field("notes", "Notes", TEXT),
             new Field("expectedDeliveryDate", "Delivery date",
                     v -> v instanceof Date date ? Days.utcDay(date.toInstant()).toString() : "",
                     v -> v.isEmpty() ? "" : Days.shown(java.time.LocalDate.parse(v))));

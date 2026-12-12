@@ -44,6 +44,7 @@ final class OrderInput {
             "[\\-()\\t\\n\\x0B\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]");
     private static final Pattern PHONE = Pattern.compile("[0-9]{10,13}");
     private static final int MAX_ADDRESS = 500;
+    static final int MAX_NOTES = 500;
 
     private OrderInput() {
     }
@@ -117,6 +118,16 @@ final class OrderInput {
             }
             if (address.stringValue().length() > MAX_ADDRESS) {
                 return Checked.wrong("Address is too long (" + MAX_ADDRESS + " letters at most).");
+            }
+        }
+
+        JsonNode notes = input.get("notes");
+        if (given(notes)) {
+            if (!notes.isString()) {
+                return Checked.wrong("Notes must be text.");
+            }
+            if (notes.stringValue().length() > MAX_NOTES) {
+                return Checked.wrong("The notes are too long (" + MAX_NOTES + " letters at most).");
             }
         }
 

@@ -16,6 +16,7 @@ const HEADERS = [
   "Order Executive",
   "Created",
   "Updated",
+  "Notes",
 ];
 
 // Excel counts days from 30 Dec 1899
@@ -60,13 +61,14 @@ export const buildOrdersSheet = (orders, withSku = false) => {
     textCell(o.orderExecutive),
     timeCell(o.createdAt),
     timeCell(o.updatedAt),
+    textCell(o.notes),
   ]);
 
   const headers = withSku ? [...HEADERS.slice(0, 5), "SKU", ...HEADERS.slice(5)] : HEADERS;
   const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const widths = [
     { wch: 22 }, { wch: 20 }, { wch: 14 }, { wch: 34 }, { wch: 24 }, { wch: 10 }, { wch: 10 },
-    { wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 20 },
+    { wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 40 },
   ];
   sheet["!cols"] = withSku ? [...widths.slice(0, 5), { wch: 22 }, ...widths.slice(5)] : widths;
   return sheet;

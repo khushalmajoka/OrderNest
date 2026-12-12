@@ -16,7 +16,26 @@ const base =
 //   onEnter: what the Enter key does (save)
 // Fields that cannot be edited (Order ID, Balance, Created, Updated) have no
 // editor: the caller shows them greyed out.
-const FieldEditor = ({ column, form, set, shopId, shop, originalStatus, large = false, onEnter, canCloseOld = false, order, onChangeProduct }) => {
+// The product box of an order being edited has the Notes box under it
+const FieldEditor = (props) => {
+  if (props.column.key !== "item" || !props.order) return <Editor {...props} />;
+  return (
+    <div className="space-y-1">
+      <Editor {...props} />
+      <textarea
+        aria-label="Notes"
+        placeholder="Notes (only your shop sees them)"
+        rows={2}
+        maxLength={500}
+        value={props.form.notes || ""}
+        onChange={(e) => props.set("notes", e.target.value)}
+        className={`${base} px-2 py-1 ${props.large ? "text-base px-3 py-2" : "text-sm"}`}
+      />
+    </div>
+  );
+};
+
+const Editor = ({ column, form, set, shopId, shop, originalStatus, large = false, onEnter, canCloseOld = false, order, onChangeProduct }) => {
   const spec = COLUMN_EDITORS[column.key];
   if (!spec) return null;
 

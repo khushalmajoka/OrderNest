@@ -12,6 +12,7 @@ export const toEditForm = (order) => ({
   item: order?.item || "",
   phone: order?.phone || "",
   address: order?.address || "",
+  notes: order?.notes || "",
   total: String(order?.total ?? ""),
   advance: String(order?.advance ?? ""),
   orderExecutive: order?.orderExecutive || "",

@@ -25,6 +25,7 @@ const EMPTY_ORDER = {
   orderExecutive: "",
   status: "Order Received",
   expectedDeliveryDate: "",
+  notes: "",
 };
 
 // `defaultExecutive`: the logged-in person's name, chosen in "Order executive"
@@ -236,6 +237,10 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
           />
         </Field>
       </div>
+
+      <Field label="Notes" hint="(optional, only your shop sees them)">
+        <textarea name="notes" value={formData.notes} onChange={handleChange} rows={2} maxLength={500} className={inputClass} />
+      </Field>
 
       <div>
         <span className="block text-sm font-medium text-gray-700 mb-1">Order executive</span>

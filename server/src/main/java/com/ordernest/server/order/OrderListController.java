@@ -50,7 +50,7 @@ class OrderListController {
     private static final int REVIEW_LIST_MAX = 200;
     private static final Pattern DIGIT = Pattern.compile("\\p{Nd}");
     private static final List<String> EXPORT_FIELDS = List.of("orderId", "customerName", "phone", "address", "item",
-            "total", "advance", "balance", "status", "expectedDeliveryDate", "orderExecutive", "createdAt", "updatedAt");
+            "total", "advance", "balance", "status", "expectedDeliveryDate", "orderExecutive", "createdAt", "updatedAt", "notes");
 
     private final MongoTemplate mongo;
     private final BusinessDay day;

@@ -32,7 +32,7 @@ record OrderListQuery(Document filter, String sortBy, int sortDir, boolean workF
     private static final Set<String> SORTABLE = Set.of("orderId", "customerName", "item", "phone", "total", "advance",
             "balance", "status", "expectedDeliveryDate", "orderExecutive", "createdAt", "updatedAt");
     private static final Set<String> TEXT = Set.of("orderId", "customerName", "item", "phone", "status", "orderExecutive");
-    private static final List<String> SEARCH = List.of("customerName", "orderId", "item", "phone");
+    private static final List<String> SEARCH = List.of("customerName", "orderId", "item", "phone", "notes");
     private static final Set<String> AMOUNTS = Set.of("total", "advance", "balance");
     private static final Set<String> AMOUNT_KEYS = Set.of("totalMin", "totalMax", "advanceMin", "advanceMax",
             "balanceMin", "balanceMax", "hasBalance");

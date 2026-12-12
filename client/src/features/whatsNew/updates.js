@@ -31,7 +31,7 @@ export const WHATS_NEW_ITEMS = [
     highlight: true,
     title: "Order numbers to match your paper slips",
     since: "2026-12-numbers",
-    text: "A new order now shows its Order number, already filled in. If your paper slip has another number, type it. A higher number: the counting goes on from there. A lower number is an older order: the app asks the day it was taken and its status, so it is counted on that day. The owner can set the Next order number in Settings, Orders.",
+    text: "A new order now shows its Order number, already filled in. If your paper slip has another number, type it. A higher number: the counting goes on from there. A lower number is an older order: the app asks the day it was taken and its status, so it is counted on that day. The owner can set the Next order number in Settings, Orders. The new order window was also tidied: it has a cross to close, shows your most used products first, and grows only as big as each step needs.",
   },
   {
     highlight: true,

@@ -102,3 +102,62 @@ test("choosing Delivered while editing asks too", async () => {
   expect(axios.put.mock.calls[0][1].advance).toBe("500");
   expect(onSaved).toHaveBeenCalled();
 });
+
+test("tapping outside is Cancel, and two orders are added up", async () => {
+  await start();
+  const { act } = require("react");
+  let result;
+  await act(async () => {
+    result = api.moves.moveMany([order, { ...order, _id: "o2", orderId: "A2" }], () => "Delivered");
+  });
+  expect(document.body.textContent).toContain("₹500 is still due");
+  expect(document.body.textContent).toContain("On 2 of these orders.");
+  const backdrop = document.querySelector('[role="alertdialog"]').parentElement;
+  await act(async () => {
+    backdrop.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  });
+  expect(await result).toBeNull();
+});
+
+test("a payment that cannot be saved or undone says so", async () => {
+  const { act } = require("react");
+  await start();
+  axios.put.mockRejectedValueOnce(new Error("offline"));
+  let { result } = await move();
+  await click(button("Yes, collected"));
+  await result;
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  await settle(20);
+  ({ result } = await move());
+  await click(button("Yes, collected"));
+  await result;
+  axios.put.mockRejectedValueOnce(new Error("offline"));
+  const message = toast.mock.calls.at(-1)[0]({ id: "t" });
+  const undo = [].concat(message.props.children).find((c) => c?.props?.children === "Undo");
+  await act(async () => undo.props.onClick());
+  await settle(20);
+  expect(toast.error).toHaveBeenCalledTimes(2);
+});
+
+test("editing: Cancel keeps the edit open, Not yet leaves the money", async () => {
+  const { act } = require("react");
+  const { onSaved } = await start();
+  await act(async () => api.inline.start(order));
+  await act(async () => api.inline.set("status", "Delivered"));
+  let saving;
+  await act(async () => {
+    saving = api.inline.save();
+  });
+  await click(button("Cancel"));
+  await act(async () => saving);
+  expect(axios.put).not.toHaveBeenCalled();
+  expect(api.inline.editing).not.toBeNull();
+  await settle(20);
+  await act(async () => {
+    saving = api.inline.save();
+  });
+  await click(button("Not yet, still mark Delivered"));
+  await act(async () => saving);
+  expect(axios.put.mock.calls[0][1].advance).toBe("250");
+  expect(onSaved).toHaveBeenCalled();
+});

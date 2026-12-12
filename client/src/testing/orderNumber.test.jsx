@@ -23,21 +23,29 @@ afterEach(async () => {
 });
 
 const box = () => query('input[placeholder="Automatic"]');
+// the number is locked until "Change" is pressed
+const unlock = async () => click(button("Change"));
 
 test("left alone it sends nothing; a higher number is sent as it is", async () => {
   await render(<Host />);
   await settle(10);
+  expect(box()).toBeFalsy();
+  expect(document.body.textContent).toContain("600");
+  await unlock();
   expect(box().value).toBe("600");
   expect(order.fields()).toEqual({});
   await type(box(), "650");
   expect(order.fields()).toEqual({ orderNumber: 650 });
   expect(order.problem()).toBe("");
   expect(document.body.textContent).toContain("numbered from 651");
+  await click(button(/Keep the usual number/));
+  expect(order.fields()).toEqual({});
 });
 
 test("a lower number asks for the day and status, unless it is today's", async () => {
   await render(<Host />);
   await settle(10);
+  await unlock();
   await type(box(), "487");
   expect(order.problem()).toContain("choose the day");
   await type(query('input[type="date"]'), "2026-01-05");
@@ -51,6 +59,7 @@ test("a big jump is confirmed twice", async () => {
   window.confirm = jest.fn(() => true);
   await render(<Host />);
   await settle(10);
+  await unlock();
   await type(box(), "47000");
   expect(order.confirm()).toBe(true);
   expect(window.confirm).toHaveBeenCalledTimes(2);

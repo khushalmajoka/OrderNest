@@ -36,8 +36,9 @@ class OrderNumbers {
     List<String> reserve(ObjectId shop, int count) {
         String date = day.today();
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-            // after a clash inside this shop, take the next numbers, then skip ahead by 1, 2, 4...
-            int step = count + (attempt < 2 ? 0 : 1 << (attempt - 2));
+            // after a clash inside this shop, take the very next numbers (so it matches what
+            // next() showed); only after many clashes skip ahead by 1, 2, 4...
+            int step = count + (attempt < 10 ? 0 : 1 << (attempt - 10));
             Document counted = mongo.getCollection("shops").findOneAndUpdate(
                     new Document("_id", shop),
                     new Document("$inc", new Document("totalOrderCount", step).append("dailyOrderCounts." + date, step)),

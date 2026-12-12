@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { IndianRupee, Phone, Store, Truck, User } from "lucide-react";
 import toast from "react-hot-toast";
 import ModalShell, { inputClass } from "../../../common/components/ModalShell";
 import ExecutivePicker from "../../../common/components/ExecutivePicker";
 import SavedLabel from "../../../common/components/SavedLabel";
 import ProductTiles from "./ProductTiles";
 import OrderNumberField, { useOrderNumber } from "./OrderNumberField";
-import { customerFrom, soldCounts } from "../utils/newOrder";
+import { customerFrom, recentCustomers, soldCounts } from "../utils/newOrder";
 import { rupees } from "../utils/money";
 import { getErrorMessage } from "../../../common/utils/api";
 import { toDateString } from "../../../common/utils/dateUtils";
@@ -35,6 +36,8 @@ const dayFromToday = (days) => {
 };
 const DATES = [["Today", 0], ["Tomorrow", 1], ["In 3 days", 3], ["In 1 week", 7]];
 
+const PICTURES = { phone: Phone, name: User, delivery: Truck, money: IndianRupee };
+
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const api = (path) => `${process.env.REACT_APP_BASE_URL}${path}`;
 
@@ -50,6 +53,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const [data, setData] = useState(null);
   const [productsFailed, setProductsFailed] = useState(false);
   const [sold, setSold] = useState({});
+  const [recent, setRecent] = useState([]);
   const [lines, setLines] = useState([]);
   const [text, setText] = useState("");
   const [delivery, setDelivery] = useState("pickup");
@@ -87,8 +91,11 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
         setProductsFailed(true);
       });
     get(`/api/orders/shop/${shopId}`, { limit: 100 })
-      .then((res) => setSold(soldCounts(res.data.orders)))
-      .catch(() => {}); // only the order of the products depends on it
+      .then((res) => {
+        setSold(soldCounts(res.data.orders));
+        setRecent(recentCustomers(res.data.orders));
+      })
+      .catch(() => {}); // only the suggestions depend on it
     return () => controller.abort();
   }, [shopId]);
 
@@ -121,6 +128,12 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
     }, 0);
     return () => clearTimeout(timer);
   }, [current, made]);
+
+  // someone else may have made an order meanwhile: ask for the number again
+  const { refresh } = number;
+  useEffect(() => {
+    if (current === "finish") refresh();
+  }, [current, refresh]);
 
   const problem = () => {
     if (current === "phone" && !/^[6-9]\d{9}$/.test(phone)) return "Please enter a 10-digit mobile number.";
@@ -265,6 +278,11 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
     if (e.target.closest("button")) e.preventDefault();
   };
   const skippable = current === "name" || current === "delivery";
+  const Picture = PICTURES[current];
+  const soFar = [
+    ["Customer", [finalName, phone].filter(Boolean).join(", ")],
+    ["Products", productText],
+  ].filter(([, value]) => value);
   const summary = [
     ["phone", "Customer", [finalName, phone].filter(Boolean).join(", ")],
     ["products", "Products", productText],
@@ -287,7 +305,12 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       </div>
 
       <div ref={body} onMouseDown={keepCursor} className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 py-1">
-      <div className={current === "products" ? "" : "w-full max-w-md mx-auto space-y-3"}>
+      <div className={current === "products" ? "" : `w-full max-w-md mx-auto space-y-3 ${Picture ? "min-h-full flex flex-col justify-center pb-4" : ""}`}>
+      {Picture && (
+        <span aria-hidden="true" className="mx-auto w-16 h-16 shrink-0 flex items-center justify-center rounded-full bg-orange-100 text-orange-800 [@media(max-height:40rem)]:hidden">
+          <Picture size={30} />
+        </span>
+      )}
       {current === "phone" && (
         <div className="space-y-3">
           <input
@@ -304,6 +327,21 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
             }}
             className={`${inputClass} text-2xl tracking-wide text-center`}
           />
+          {!phone && recent.length > 0 && (
+            <div>
+              <p className="text-sm font-medium text-gray-700 mb-2">Or pick a recent customer</p>
+              <ul aria-label="Recent customers" className="space-y-2">
+                {recent.map((c) => (
+                  <li key={c.phone}>
+                    <button type="button" onClick={() => setPhone(c.phone)} className="w-full min-h-[48px] flex items-center justify-between gap-3 rounded-lg border border-stone-200 px-3 text-left text-sm hover:bg-stone-100">
+                      <span className="min-w-0 truncate font-medium text-gray-900">{c.name || "Name not known"}</span>
+                      <span className="shrink-0 text-gray-600">{c.phone}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {customer === "loading" && <p role="status" className="text-sm text-gray-600">Looking for earlier orders...</p>}
           {customer === "new" && <p role="status" className="text-sm text-gray-600">New customer.</p>}
           {known && (
@@ -337,13 +375,14 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       {current === "delivery" && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            {[["pickup", "Customer picks up"], ["deliver", "We deliver"]].map(([key, label]) => (
+            {[["pickup", "Customer picks up", Store], ["deliver", "We deliver", Truck]].map(([key, label, Icon]) => (
               <button key={key} type="button" aria-pressed={delivery === key} onClick={() => {
                   setDelivery(key);
                   // their last address is the likely one
                   if (key === "deliver" && !address && known?.addresses.length) setAddress(known.addresses[0]);
                 }}
-                className={chip(delivery === key)}>{label}</button>
+                className={`flex flex-col items-center justify-center gap-2 min-h-[96px] rounded-xl border text-sm ${delivery === key ? "bg-orange-700 border-orange-700 text-white" : "bg-white border-gray-300 text-gray-700 hover:bg-stone-100"}`}>
+                <Icon size={26} aria-hidden="true" />{label}</button>
             ))}
           </div>
           {delivery === "deliver" && (
@@ -379,6 +418,17 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
           </div>
           <p className="text-sm text-gray-700">Still to collect: <b>{rupees(due)}</b></p>
         </div>
+      )}
+
+      {(current === "delivery" || current === "money") && soFar.length > 0 && (
+        <dl aria-label="The order so far" className="rounded-lg bg-stone-50 border border-stone-200 px-3 py-2 text-sm space-y-1">
+          {soFar.map(([label, value]) => (
+            <div key={label} className="flex gap-2">
+              <dt className="w-20 shrink-0 text-gray-600">{label}</dt>
+              <dd className="min-w-0 flex-1 text-gray-900 break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {/* stays loaded from the start, so the name is already chosen at the last step */}

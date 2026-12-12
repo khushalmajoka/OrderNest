@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
+import { Pencil } from "lucide-react";
 import { inputClass } from "../../../common/components/ModalShell";
 import { toDateString } from "../../../common/utils/dateUtils";
 import { STATUSES, CLOSED_OLD } from "../utils/filters";
@@ -18,6 +19,7 @@ export const useOrderNumber = () => {
   const [status, setStatus] = useState("Delivered");
   const [todays, setTodays] = useState(false);
   const [round, setRound] = useState(0);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,17 +35,26 @@ export const useOrderNumber = () => {
   const changed = Boolean(typed) && number !== next;
   const older = changed && next !== null && number < next;
 
+  const refresh = useCallback(() => setRound((n) => n + 1), []);
+
   const reset = useCallback(() => {
     setTyped(null);
     setNext(null);
     setDate("");
     setTodays(false);
     setStatus("Delivered");
+    setEditing(false);
     setRound((n) => n + 1);
   }, []);
 
   return {
-    next, value, older, date, status, todays, changed, reset,
+    next, value, older, date, status, todays, changed, reset, refresh,
+    editing,
+    change: () => setEditing(true),
+    keep: () => {
+      setEditing(false);
+      setTyped(null);
+    },
     setTyped: (text) => setTyped(text.replace(/\D/g, "").slice(0, 7)),
     setDate, setStatus, setTodays,
     // what is wrong, or ""
@@ -62,18 +73,38 @@ export const useOrderNumber = () => {
   };
 };
 
+// Shown locked, so nobody changes it by the way
 const OrderNumberField = ({ order }) => (
-  <div>
-    <label className="block text-sm font-medium text-gray-700">
-      Order number
-      <input type="text" inputMode="numeric" value={order.value} placeholder="Automatic"
-        // typing replaces the filled-in number instead of adding to it
-        onFocus={(e) => e.target.select()} onMouseUp={(e) => e.preventDefault()}
-        onChange={(e) => order.setTyped(e.target.value)} className={`${inputClass} mt-1 font-normal`} />
-    </label>
-    <p className="mt-1 text-xs text-gray-600">Filled in for you. Change it only if your paper slip has a different number.</p>
+  <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3">
+    {!order.editing ? (
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-sm text-gray-700">
+          Order number
+          <span className="block text-2xl font-bold text-gray-900">{order.value || "Automatic"}</span>
+        </p>
+        <button type="button" onClick={order.change} className="shrink-0 flex items-center gap-1 min-h-[44px] px-3 rounded-md border border-amber-500 bg-white text-sm font-medium text-gray-800 hover:bg-amber-100">
+          <Pencil size={15} aria-hidden="true" /> Change
+        </button>
+      </div>
+    ) : (
+      <>
+        <label className="block text-sm font-medium text-gray-700">
+          Order number
+          <input type="text" inputMode="numeric" value={order.value} placeholder="Automatic" autoFocus
+            // typing replaces the filled-in number instead of adding to it
+            onFocus={(e) => e.target.select()} onMouseUp={(e) => e.preventDefault()}
+            // Enter here must not create the order by accident
+            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            onChange={(e) => order.setTyped(e.target.value)} className={`${inputClass} mt-1 text-2xl font-bold bg-white`} />
+        </label>
+        <p className="mt-1 text-xs text-gray-800">Change it only to match your paper slip. The counting goes on from a higher number.</p>
+        <button type="button" onClick={order.keep} className="mt-1 min-h-[44px] text-sm text-orange-800 underline">
+          Keep the usual number{order.next ? ` (${order.next})` : ""}
+        </button>
+      </>
+    )}
     {order.older && (
-      <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2">
+      <div className="mt-2 border-t border-amber-300 pt-2 space-y-2">
         <p className="text-sm text-gray-800">
           <b>{Number(order.value)}</b> is an older number (the next new one is {order.next}). When was this order taken?
         </p>

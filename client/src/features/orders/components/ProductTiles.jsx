@@ -59,6 +59,34 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
   };
   const inOrder = (g) => lines.filter((l) => (l.product.family || l.product._id) === g.id).reduce((n, l) => n + (Number(l.quantity) || 0), 0);
 
+  // nothing searched or filtered: the things sold most come first, under their own heading
+  const top = !words.length && !category ? visible.filter((g) => g.sold > 0).slice(0, 6) : [];
+  const rest = visible.filter((g) => !top.includes(g));
+  const sections = (top.length ? [["Most used", top], ["All products", rest]] : [["", visible]]).filter(([, list]) => list.length);
+
+  const tile = (g) => {
+            const count = inOrder(g);
+            return (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  onClick={() => (g.sizes.length === 1 ? add(g.sizes[0]) : setSizesOf(sizesOf === g.id ? null : g.id))}
+                  aria-expanded={g.sizes.length > 1 ? open?.id === g.id : undefined}
+                  className={`w-full h-full min-h-[60px] text-left rounded-lg border p-2 flex items-center gap-2 ${count || open?.id === g.id ? "border-orange-600 bg-orange-50" : "border-gray-200 bg-white hover:bg-stone-100"}`}
+                >
+                  {g.images.length > 0 && <ProductThumb product={g} size="w-10 h-10" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-gray-900 break-words">{g.name}</span>
+                    <span className="block text-xs text-gray-600">
+                      {g.sizes.length > 1 ? `${g.sizes.length} sizes` : [g.sizes[0].sizeLabel, showPrice ? priceText(g.sizes[0]) : ""].filter(Boolean).join(", ")}
+                    </span>
+                  </span>
+                  {count > 0 && <span className="min-w-6 h-6 px-1 rounded-full bg-orange-700 text-white text-xs flex items-center justify-center">{count}</span>}
+                </button>
+              </li>
+            );
+  };
+
   return (
     <div className="md:flex md:items-start md:gap-4">
     <div className="space-y-3 md:flex-1 md:min-w-0">
@@ -113,32 +141,14 @@ const ProductTiles = ({ data, failed, sold, lines, onLines, text, onText, showPr
         </div>
       )}
 
-      {visible.length > 0 && (
-        <ul aria-label="Your products" className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-          {visible.map((g) => {
-            const count = inOrder(g);
-            return (
-              <li key={g.id}>
-                <button
-                  type="button"
-                  onClick={() => (g.sizes.length === 1 ? add(g.sizes[0]) : setSizesOf(sizesOf === g.id ? null : g.id))}
-                  aria-expanded={g.sizes.length > 1 ? open?.id === g.id : undefined}
-                  className={`w-full h-full min-h-[60px] text-left rounded-lg border p-2 flex items-center gap-2 ${count || open?.id === g.id ? "border-orange-600 bg-orange-50" : "border-gray-200 bg-white hover:bg-stone-100"}`}
-                >
-                  {g.images.length > 0 && <ProductThumb product={g} size="w-10 h-10" />}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-gray-900 break-words">{g.name}</span>
-                    <span className="block text-xs text-gray-600">
-                      {g.sizes.length > 1 ? `${g.sizes.length} sizes` : [g.sizes[0].sizeLabel, showPrice ? priceText(g.sizes[0]) : ""].filter(Boolean).join(", ")}
-                    </span>
-                  </span>
-                  {count > 0 && <span className="min-w-6 h-6 px-1 rounded-full bg-orange-700 text-white text-xs flex items-center justify-center">{count}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {sections.map(([title, list]) => (
+        <div key={title || "all"}>
+          {title && <p className="mb-1 text-xs font-medium text-gray-600">{title}</p>}
+          <ul aria-label={title || "Your products"} className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+            {list.map(tile)}
+          </ul>
+        </div>
+      ))}
       {shown.length > visible.length && <p className="text-xs text-gray-600">{shown.length - visible.length} more: type to search.</p>}
 
       {words.length > 0 && data && !visible.length && (

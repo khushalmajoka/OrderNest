@@ -23,6 +23,19 @@ export const customerFrom = (orders, phone) => {
   };
 };
 
+// The last few customers (the list comes newest first), one row per number
+export const recentCustomers = (orders, most = 4) => {
+  const seen = new Map();
+  for (const o of orders || []) {
+    const phone = lastTen(o.phone);
+    if (!/^[6-9]\d{9}$/.test(phone)) continue;
+    const name = String(o.customerName || "").trim();
+    if (!seen.has(phone)) seen.set(phone, { phone, name });
+    else if (!seen.get(phone).name) seen.get(phone).name = name;
+  }
+  return [...seen.values()].slice(0, most);
+};
+
 // { productId: how many recent orders had it }, to show the most sold first
 export const soldCounts = (orders) => {
   const counts = {};

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
@@ -139,9 +139,10 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false, s
             type="button"
             onClick={() => mayClose(dirty) && onClose()}
             aria-label="Close"
-            className="absolute -left-1 sm:left-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-md text-gray-600 hover:text-black hover:bg-gray-100"
+            className={`absolute ${frame ? "-right-1 sm:right-0" : "-left-1 sm:left-1"} top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-md text-gray-600 hover:text-black hover:bg-gray-100`}
           >
-            <ArrowLeft size={20} aria-hidden="true" />
+            {/* a window with steps has its own Back button: this one gives up the whole thing */}
+            {frame ? <X size={22} aria-hidden="true" /> : <ArrowLeft size={20} aria-hidden="true" />}
           </button>
           <h2 id={titleId} className="text-xl font-bold text-center text-gray-800 px-10">{title}</h2>
         </div>

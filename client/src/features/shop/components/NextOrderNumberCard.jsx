@@ -12,6 +12,17 @@ const NextOrderNumberCard = () => {
   const [current, setCurrent] = useState(null);
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
+  const [from, setFrom] = useState("");
+
+  const lookFrom = async () => {
+    try {
+      const res = await axios.put(url().replace("next-number", "missing-numbers"), { from: Number(from) }, { headers: auth() });
+      toast.success(`${res.data.count} missing numbers are listed on the Orders page.`);
+      setFrom("");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not save the number. Try again."));
+    }
+  };
 
   useEffect(() => {
     axios
@@ -53,6 +64,18 @@ const NextOrderNumberCard = () => {
         <button type="submit" disabled={saving || !value || Number(value) === current}
           className="px-4 min-h-[44px] rounded-md bg-orange-700 text-white hover:bg-orange-800 disabled:opacity-50">
           {saving ? "Saving..." : "Save"}
+        </button>
+      </div>
+      <p className="text-sm text-gray-600 mt-4 mb-2">
+        Numbers you skip are listed on the Orders page, so you can add them later. To also look further back, give the first number to check.
+      </p>
+      <div className="flex gap-2">
+        <input type="text" inputMode="numeric" aria-label="Look for missing numbers from" placeholder="e.g. 4492" value={from}
+          onChange={(e) => setFrom(e.target.value.replace(/\D/g, "").slice(0, 7))}
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+          className="w-40 border rounded px-3 min-h-[44px]" />
+        <button type="button" onClick={lookFrom} disabled={!Number(from)} className="px-4 min-h-[44px] rounded-md border hover:bg-gray-100 disabled:opacity-50">
+          Check from here
         </button>
       </div>
     </form>

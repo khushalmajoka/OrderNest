@@ -128,6 +128,13 @@ class OrderController {
             }
         }
 
+        if (typed != null) {
+            long usual = numbers.next(shop.id());
+            if (typed > usual) {
+                numbers.watchFrom(shop.id(), usual); // the numbers jumped over are asked about later
+            }
+        }
+
         Document order = null;
         for (int attempt = 0; attempt < 5 && order == null; attempt++) {
             String orderId = typed == null ? numbers.reserve(shop.id(), 1).getFirst()
@@ -202,8 +209,42 @@ class OrderController {
         }
         long before = numbers.next(shop.id());
         numbers.continueFrom(shop.id(), next);
+        if (next > before) {
+            numbers.watchFrom(shop.id(), before);
+        }
         record(account, shop, "order.number", "", "Set the next order number to " + next + " (it was " + before + ")", List.of());
         return Map.of("next", next);
+    }
+
+    @NeedsShop
+    @Needs(Permission.CREATE_ORDERS)
+    @GetMapping("/missing-numbers")
+    OrderNumbers.Missing missingNumbers(CurrentShop shop) {
+        return numbers.missing(shop.id());
+    }
+
+    /** "from": look from this number. "unused": this one was never used. "all": stop asking about these. */
+    @NeedsShop
+    @AdminOnly
+    @PutMapping("/missing-numbers")
+    OrderNumbers.Missing setMissingNumbers(Account account, CurrentShop shop, HttpServletRequest request) {
+        JsonNode body = RequestBodies.of(request);
+        Long from = typedNumber(body.get("from"));
+        Long unused = typedNumber(body.get("unused"));
+        if (from != null) {
+            numbers.lookFrom(shop.id(), from);
+            record(account, shop, "order.number", "", "Looks for missing order numbers from " + from, List.of());
+        } else if (unused != null) {
+            numbers.unused(shop.id(), unused);
+            record(account, shop, "order.number", "", "Marked order number " + unused + " as not used", List.of());
+        } else if (body.has("all") && body.get("all").asBoolean(false)) {
+            long next = numbers.next(shop.id());
+            numbers.lookFrom(shop.id(), next);
+            record(account, shop, "order.number", "", "Stopped asking about the missing numbers before " + next, List.of());
+        } else {
+            throw ApiException.message(400, "Please send a number.");
+        }
+        return numbers.missing(shop.id());
     }
 
     /** null when none was sent; a whole number from 1 to 9999999 otherwise. */

@@ -46,7 +46,7 @@ const api = (path) => `${process.env.REACT_APP_BASE_URL}${path}`;
 
 // Create an order one question at a time: phone first (a known number fills the
 // rest), then products, delivery, money and date. Enter goes to the next step.
-const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose, onCreated, onFullForm }) => {
+const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose, onCreated, onFullForm, orderNumber }) => {
   const [current, setCurrent] = useState("phone");
   const [phone, setPhone] = useState("");
   // null = not looked up, "loading", "new", or what earlier orders tell
@@ -68,7 +68,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [made, setMade] = useState(null);
-  const number = useOrderNumber();
+  const number = useOrderNumber(orderNumber);
   const mainBox = useRef(null);
   const nextButton = useRef(null);
   const body = useRef(null);
@@ -90,7 +90,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const productText = lines.length ? lines.map((l) => `${productLabel(l.product)} × ${l.quantity}`).join(", ") : text.trim();
   const steps = ["phone", ...(known?.name && !askName ? [] : ["name"]), "products", "delivery", "money", "finish"];
   const at = Math.max(0, steps.indexOf(current));
-  const dirty = !made && (number.changed || notes !== "" || phone !== "" || name !== "" || lines.length > 0 || text.trim() !== "");
+  const dirty = !made && (number.touched || notes !== "" || phone !== "" || name !== "" || lines.length > 0 || text.trim() !== "");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -302,7 +302,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   ];
 
   return (
-    <ModalShell title="New order" dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame width={WIDTHS[current]}>
+    <ModalShell title={orderNumber ? `Order ${orderNumber}` : "New order"} dirty={dirty} onClose={onClose} onSubmit={submit} stepBack={back} frame width={WIDTHS[current]}>
       <div className="shrink-0">
         <div role="progressbar" aria-label="Steps done" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1} className="flex gap-1">
           {steps.map((s, i) => (

@@ -12,6 +12,7 @@ import { useAutoRefresh } from "../hooks/useAutoRefresh";
 import UpdatedLabel from "../components/UpdatedLabel";
 import StatusGuideDialog from "../components/StatusGuideDialog";
 import NeedsReviewBanner from "../components/NeedsReviewBanner";
+import MissingNumbers from "../components/MissingNumbers";
 import NeedsReviewDialog from "../components/NeedsReviewDialog";
 import { trackUse } from "../../../common/utils/usage";
 import { useBalanceHidden, useListAmountsHidden } from "../hooks/useAmountsHidden";
@@ -345,6 +346,8 @@ const OrdersPage = () => {
           amountsHidden={balanceHidden}
           onToggleAmounts={toggleBalanceHidden}
         />
+
+        <MissingNumbers account={account} />
 
         {can(account, "editOrders") && (
           <NeedsReviewBanner

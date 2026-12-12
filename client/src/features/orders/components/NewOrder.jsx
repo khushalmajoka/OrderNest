@@ -12,11 +12,15 @@ const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$
 // "New order" on every screen: a + button on a phone and the N key on a computer.
 const NewOrder = ({ shop, account }) => {
   const [open, setOpen] = useState(null); // null, "quick" or "full"
+  const [number, setNumber] = useState(undefined);
   const allowed = Boolean(shop?._id) && can(account, "createOrders");
 
   useEffect(() => {
     if (!allowed) return undefined;
-    const show = () => setOpen((now) => now || "quick");
+    const show = (e) => {
+      setNumber(e?.detail || undefined);
+      setOpen((now) => now || "quick");
+    };
     const onKey = (e) => {
       if (e.key?.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
       // not while typing, and not on top of another window
@@ -46,7 +50,10 @@ const NewOrder = ({ shop, account }) => {
       {!open && (
         <button
           type="button"
-          onClick={() => setOpen("quick")}
+          onClick={() => {
+            setNumber(undefined);
+            setOpen("quick");
+          }}
           aria-label="New order"
           className="new-order-button md:hidden fixed right-4 bottom-4 z-30 w-14 h-14 rounded-full bg-orange-700 text-white shadow-lg flex items-center justify-center active:bg-orange-800"
         >
@@ -54,8 +61,8 @@ const NewOrder = ({ shop, account }) => {
         </button>
       )}
       <WithOpening>
-        {open === "quick" && <QuickOrder {...shared} shop={shop} onCreated={announceOrder} onFullForm={() => setOpen("full")} />}
-        {open === "full" && <CreateOrderModal {...shared} shopId={shop._id} canManageProducts={can(account, "manageProducts")} onOrderCreated={announceOrder} />}
+        {open === "quick" && <QuickOrder {...shared} shop={shop} orderNumber={number} onCreated={announceOrder} onFullForm={() => setOpen("full")} />}
+        {open === "full" && <CreateOrderModal {...shared} orderNumber={number} shopId={shop._id} canManageProducts={can(account, "manageProducts")} onOrderCreated={announceOrder} />}
       </WithOpening>
     </>
   );

@@ -2,7 +2,8 @@
 export const OPEN_NEW_ORDER = "ordernest:new-order";
 export const ORDER_CREATED = "ordernest:order-created";
 
-export const openNewOrder = () => window.dispatchEvent(new Event(OPEN_NEW_ORDER));
+// preset.number: a paper slip number to fill in (a click event has none)
+export const openNewOrder = (preset) => window.dispatchEvent(new CustomEvent(OPEN_NEW_ORDER, { detail: preset?.number }));
 export const announceOrder = (order) => window.dispatchEvent(new CustomEvent(ORDER_CREATED, { detail: order }));
 
 export const lastTen = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);

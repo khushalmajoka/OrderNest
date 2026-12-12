@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-numbers";
+export const WHATS_NEW_VERSION = "2026-12-missing";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -24,9 +24,16 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-new-order",
   "2026-12-arrange",
   "2026-12-numbers",
+  "2026-12-missing",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "Missing order numbers",
+    since: "2026-12-missing",
+    text: "If the order numbers jump ahead, the skipped ones are now listed above your orders. Press Check them to add each from its paper slip, or (owner) mark it Not used.",
+  },
   {
     highlight: true,
     title: "Order numbers to match your paper slips",

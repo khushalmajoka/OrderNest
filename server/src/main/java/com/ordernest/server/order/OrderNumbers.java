@@ -1,5 +1,9 @@
 package com.ordernest.server.order;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 import org.bson.BsonRegularExpression;
@@ -83,6 +87,63 @@ class OrderNumbers {
             next++;
         }
         return next;
+    }
+
+    /**
+     * Numbers that were jumped over and have no order yet. They are looked for
+     * from "missingFrom" (set at the first jump) up to the last number counted.
+     */
+    record Missing(long from, long to, long count, List<Long> numbers) {
+    }
+
+    private static final Pattern NUMBER = Pattern.compile("^ORD-[0-9]{8}-([0-9]{1,7})-[0-9]+$");
+    private static final int SHOWN = 50;
+
+    Missing missing(ObjectId shop) {
+        Document counted = mongo.getCollection("shops").find(new Document("_id", shop))
+                .projection(new Document("totalOrderCount", 1).append("missingFrom", 1).append("unusedNumbers", 1)).first();
+        if (counted == null || !(counted.get("missingFrom") instanceof Number start)
+                || !(counted.get("totalOrderCount") instanceof Number total)) {
+            return new Missing(0, 0, 0, List.of());
+        }
+        long from = start.longValue();
+        long to = total.longValue();
+        Set<Long> taken = new HashSet<>();
+        mongo.getCollection("orders").find(new Document("shop", shop)).projection(new Document("orderId", 1)).forEach(o -> {
+            Matcher m = NUMBER.matcher(String.valueOf(o.getString("orderId")));
+            if (m.matches()) {
+                taken.add(Long.valueOf(m.group(1)));
+            }
+        });
+        if (counted.get("unusedNumbers") instanceof List<?> unused) {
+            unused.stream().filter(Number.class::isInstance).forEach(n -> taken.add(((Number) n).longValue()));
+        }
+        long count = Math.max(0, to - from + 1) - taken.stream().filter(n -> n >= from && n <= to).count();
+        List<Long> numbers = new ArrayList<>();
+        for (long n = from; n <= to && numbers.size() < Math.min(SHOWN, count); n++) {
+            if (!taken.contains(n)) {
+                numbers.add(n);
+            }
+        }
+        return new Missing(from, to, count, numbers);
+    }
+
+    /** The first jump decides where to start looking; later ones change nothing. */
+    void watchFrom(ObjectId shop, long number) {
+        mongo.getCollection("shops").updateOne(new Document("_id", shop).append("missingFrom", new Document("$exists", false)),
+                new Document("$set", new Document("missingFrom", number)));
+    }
+
+    /** The admin says where to look from. */
+    void lookFrom(ObjectId shop, long number) {
+        mongo.getCollection("shops").updateOne(new Document("_id", shop),
+                new Document("$set", new Document("missingFrom", number)));
+    }
+
+    /** A slip that was never used (torn, cancelled): stop asking about it. */
+    void unused(ObjectId shop, long number) {
+        mongo.getCollection("shops").updateOne(new Document("_id", shop),
+                new Document("$addToSet", new Document("unusedNumbers", number)));
     }
 
     /** The admin sets where the counting goes on. The number must be free (see holder). */

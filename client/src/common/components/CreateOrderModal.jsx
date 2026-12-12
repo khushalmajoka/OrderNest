@@ -31,13 +31,13 @@ const EMPTY_ORDER = {
 
 // `defaultExecutive`: the logged-in person's name, chosen in "Order executive"
 // to save a tap (it can be changed)
-const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = "", canSeePrices = true, canManageProducts = false }) => {
+const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = "", canSeePrices = true, canManageProducts = false, orderNumber }) => {
   const [initial, setInitial] = useState(EMPTY_ORDER);
   const [formData, setFormData] = useState(EMPTY_ORDER);
   const [loading, setLoading] = useState(false);
   // The products picked from the shop's list (optional): [{ product, quantity }]
   const [lines, setLines] = useState([]);
-  const number = useOrderNumber();
+  const number = useOrderNumber(orderNumber);
   // What is typed in the product box. With no product picked, this text is the
   // order's product (a shop need not keep a product list to take orders)
   const [typed, setTyped] = useState("");
@@ -54,7 +54,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
   };
 
   // Anything typed yet? Then tapping outside or Escape will not close the window
-  const dirty = number.changed || JSON.stringify(formData) !== JSON.stringify(initial) || lines.length > 0 || typed.trim() !== "";
+  const dirty = number.touched || JSON.stringify(formData) !== JSON.stringify(initial) || lines.length > 0 || typed.trim() !== "";
 
   const handleChange = (e) => {
     const { name, value } = e.target;

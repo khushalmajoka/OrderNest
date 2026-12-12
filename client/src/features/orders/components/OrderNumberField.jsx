@@ -12,14 +12,15 @@ const url = () => `${process.env.REACT_APP_BASE_URL}/api/orders/next-number`;
 // The number a new order gets. It is filled in; a shop with a paper slip book
 // can type the number of the slip. A lower number is an older order, so its day
 // and status are asked too.
-export const useOrderNumber = () => {
+// start: a number already chosen (from the list of missing ones)
+export const useOrderNumber = (start) => {
   const [next, setNext] = useState(null); // null = not known (the server numbers it)
-  const [typed, setTyped] = useState(null); // null = left as it is
+  const [typed, setTyped] = useState(start ? String(start) : null); // null = left as it is
   const [date, setDate] = useState("");
   const [status, setStatus] = useState("Delivered");
   const [todays, setTodays] = useState(false);
   const [round, setRound] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(Boolean(start));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,6 +51,9 @@ export const useOrderNumber = () => {
   return {
     next, value, older, date, status, todays, changed, reset, refresh,
     editing,
+    given: Boolean(start),
+    // typed by the person, not just filled in from the list
+    touched: changed && typed !== String(start),
     change: () => setEditing(true),
     keep: () => {
       setEditing(false);
@@ -90,7 +94,7 @@ const OrderNumberField = ({ order }) => (
       <>
         <label className="block text-sm font-medium text-gray-700">
           Order number
-          <input type="text" inputMode="numeric" value={order.value} placeholder="Automatic" autoFocus
+          <input type="text" inputMode="numeric" value={order.value} placeholder="Automatic" autoFocus={!order.given}
             // typing replaces the filled-in number instead of adding to it
             onFocus={(e) => e.target.select()} onMouseUp={(e) => e.preventDefault()}
             // Enter here must not create the order by accident

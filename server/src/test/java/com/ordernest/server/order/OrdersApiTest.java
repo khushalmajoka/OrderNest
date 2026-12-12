@@ -211,4 +211,27 @@ class OrdersApiTest {
         assertEquals(12, send("GET", "/api/orders/next-number", OWNER, null).body().get("next").intValue());
         assertTrue(create(OWNER, "{\"item\":\"x\",\"total\":1}").get("orderId").stringValue().contains("-12-"));
     }
+
+    private String missing() throws Exception {
+        return send("GET", "/api/orders/missing-numbers", HELPER, null).body().get("numbers").toString();
+    }
+
+    @Test
+    void numbersJumpedOverAreAskedAboutUntilFilledOrMarkedUnused() throws Exception {
+        create(OWNER, "{\"item\":\"x\",\"total\":1}");
+        assertEquals("[]", missing()); // nothing was jumped yet
+        create(OWNER, "{\"item\":\"x\",\"total\":1,\"orderNumber\":6}");
+        assertEquals("[2,3,4,5]", missing());
+        create(HELPER, "{\"item\":\"x\",\"total\":1,\"orderNumber\":3,\"orderDate\":\"2026-01-05\"}");
+        assertEquals(200, send("PUT", "/api/orders/missing-numbers", OWNER, "{\"unused\":4}").status());
+        assertEquals("[2,5]", missing());
+        assertEquals(403, send("PUT", "/api/orders/missing-numbers", HELPER, "{\"all\":true}").status());
+        assertEquals(400, send("PUT", "/api/orders/missing-numbers", OWNER, "{}").status());
+        send("PUT", "/api/orders/next-number", OWNER, "{\"next\":9}");
+        assertEquals("[2,5,7,8]", missing());
+        send("PUT", "/api/orders/missing-numbers", OWNER, "{\"all\":true}");
+        assertEquals("[]", missing());
+        send("PUT", "/api/orders/missing-numbers", OWNER, "{\"from\":5}");
+        assertEquals("[5,7,8]", missing());
+    }
 }

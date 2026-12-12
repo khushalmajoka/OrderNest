@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-new-order";
+export const WHATS_NEW_VERSION = "2026-12-arrange";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -22,9 +22,16 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-menus",
   "2026-12-helper",
   "2026-12-new-order",
+  "2026-12-arrange",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "Arrange your Dashboard",
+    since: "2026-12-arrange",
+    text: "On the Dashboard, press the Arrange button (top right). Drag a box by its title, or use the arrows, to put it where you like. On a computer you can also make a box wide or half. It is remembered on this device only. Your helper bird now goes to sleep when you leave the window.",
+  },
   {
     highlight: true,
     title: "A faster way to take an order",

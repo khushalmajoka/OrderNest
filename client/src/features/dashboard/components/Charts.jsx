@@ -4,7 +4,7 @@ const BAR = "#c2410c"; // orange-700
 
 // One bar per day. Drawn with plain SVG (no chart package). The text below
 // gives the same facts for people who cannot see the picture.
-export const DayBars = ({ points, field, label, formatValue, dateLabel = (d) => format(parseISO(d), "d MMM"), unit = "days" }) => {
+export const DayBars = ({ points, field, label, formatValue, color = BAR, dateLabel = (d) => format(parseISO(d), "d MMM"), unit = "days" }) => {
   const values = points.map((p) => Number(p[field]) || 0);
   const max = Math.max(1, ...values);
   const total = values.reduce((a, b) => a + b, 0);
@@ -21,7 +21,7 @@ export const DayBars = ({ points, field, label, formatValue, dateLabel = (d) => 
         {points.map((p, i) => {
           const h = (values[i] / max) * (height - 6);
           return (
-            <rect key={p.date} x={i * (barWidth + gap)} y={height - h} width={barWidth} height={Math.max(h, values[i] ? 2 : 0)} fill={BAR} rx="1.5">
+            <rect key={p.date} x={i * (barWidth + gap)} y={height - h} width={barWidth} height={Math.max(h, values[i] ? 2 : 0)} fill={color} rx="1.5">
               <title>{`${dateLabel(p.date)}: ${formatValue(values[i])}`}</title>
             </rect>
           );
@@ -37,19 +37,20 @@ export const DayBars = ({ points, field, label, formatValue, dateLabel = (d) => 
 };
 
 // A list of names with a bar behind each number.
-export const NameBars = ({ rows, valueOf, formatValue = (v) => v, empty }) => {
+// barClass(row, index): a colour class for that row's bar
+export const NameBars = ({ rows, valueOf, formatValue = (v) => v, empty, barClass }) => {
   const max = Math.max(1, ...rows.map(valueOf));
   if (!rows.length) return <p className="text-sm text-gray-600">{empty}</p>;
   return (
     <ul className="space-y-2">
-      {rows.map((row) => (
+      {rows.map((row, i) => (
         <li key={row.name} className="text-sm">
           <div className="flex justify-between gap-3">
             <span className="truncate">{row.name}</span>
             <span className="font-semibold shrink-0">{formatValue(valueOf(row))}</span>
           </div>
           <div className="h-2 rounded bg-stone-100" aria-hidden="true">
-            <div className="h-2 rounded" style={{ width: `${(valueOf(row) / max) * 100}%`, background: BAR }} />
+            <div className={`h-2 rounded ${barClass?.(row, i) || "bg-orange-700"}`} style={{ width: `${(valueOf(row) / max) * 100}%` }} />
           </div>
         </li>
       ))}

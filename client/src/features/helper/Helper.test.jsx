@@ -161,3 +161,18 @@ test("tapping it offers Help", async () => {
   await click(button("Change or hide me"));
   expect(query("#where").textContent).toBe("/shop/settings");
 });
+
+test("it sleeps in its nest when the tab is not on screen, and wakes on a move", async () => {
+  await open();
+  await settle(50);
+  const hide = (hidden) => run(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await hide(true);
+  expect(bird().querySelector("svg").getAttribute("class")).toContain("h-sleep");
+  await hide(false);
+  await run(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "a" })));
+  expect(bird().querySelector("svg").getAttribute("class")).not.toContain("h-sleep");
+  delete document.hidden;
+});

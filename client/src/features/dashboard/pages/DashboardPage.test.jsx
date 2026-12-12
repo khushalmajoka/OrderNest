@@ -129,3 +129,18 @@ test("an (i) button opens its note and closes with a tap, Escape or a tap elsewh
   await fire(tip(), pointer("pointerout"));
   expect(note()).toBeNull();
 });
+
+test("the boxes can be moved and widened, and the choice is remembered", async () => {
+  const ids = () => [...document.querySelectorAll("[data-block]")].map((el) => el.dataset.block);
+  await open();
+  expect(ids()).toEqual(["needs", "numbers", "perDay", "salesPerDay", "status", "products"]);
+  await click(query('button[aria-label="Arrange the dashboard"]'));
+  await click(query('button[aria-label="Move Orders by status up"]'));
+  await click(query('button[aria-label="Make Orders by status full width"]'));
+  expect(ids()).toEqual(["needs", "numbers", "perDay", "status", "salesPerDay", "products"]);
+  await click(button("Done"));
+  await cleanup();
+  await open();
+  expect(ids()[3]).toBe("status");
+  expect(query('[data-block="status"]').className).toContain("lg:col-span-2");
+});

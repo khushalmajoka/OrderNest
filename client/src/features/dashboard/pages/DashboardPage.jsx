@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, ChartColumn, ClipboardCheck, Clock, Eye, EyeOff, IndianRupee, RefreshCw } from "lucide-react";
+import { AlertTriangle, ChartColumn, ClipboardCheck, Clock, Eye, EyeOff, IndianRupee, LayoutDashboard, RefreshCw } from "lucide-react";
 import Navbar from "../../shop/components/Navbar";
 import { ORDER_CREATED } from "../../orders/utils/newOrder";
 import LoadingScreen from "../../../common/components/LoadingScreen";
@@ -13,7 +13,12 @@ import { MASK } from "../../orders/utils/orderColumns";
 import { can } from "../../../common/utils/permissions";
 import { DayBars, NameBars } from "../components/Charts";
 import InfoTip from "../components/InfoTip";
+import Board from "../components/Board";
+import { COLOR_OPTIONS, resolveStatusColors } from "../../../common/utils/statusColors";
 import { useDashboardData } from "../hooks/useDashboardData";
+
+// one colour for each of the top 5 products
+const PRODUCT_BARS = ["bg-orange-600", "bg-blue-500", "bg-teal-500", "bg-purple-500", "bg-pink-400"];
 
 const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
 
@@ -55,7 +60,7 @@ const ActionCard = ({ to, icon: Icon, tone, title, count, note, tip }) => (
 );
 
 const Section = ({ title, tip, children, className = "" }) => (
-  <section aria-label={title} className={`bg-white rounded-lg border border-stone-200 shadow-sm p-4 ${className}`}>
+  <section aria-label={title} className={`h-full bg-white rounded-lg border border-stone-200 shadow-sm p-4 ${className}`}>
     <div className="flex items-start justify-between gap-2 mb-3">
       <h2 className="font-semibold text-gray-800">{title}</h2>
       <InfoTip label={title}>{tip}</InfoTip>
@@ -83,6 +88,7 @@ const DashboardPage = () => {
   const { data, error, loading, reload } = useDashboardData(shop?._id);
   const userId = localStorage.getItem("userId");
   const [hidden, toggleHidden] = useBalanceHidden(userId);
+  const [arranging, setArranging] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(() => !hasSeenWhatsNew(userId));
 
   // an order made from this page: bring the numbers up to date
@@ -138,16 +144,23 @@ const DashboardPage = () => {
     <div className="min-h-screen bg-stone-50 font-poppins">
       <Navbar shop={shop} account={account} onLogout={handleLogout} />
       <main id="main" tabIndex={-1} className="scroll-mt-24 outline-none p-4 md:p-8 max-w-6xl mx-auto">
-        <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-gray-800">Dashboard</h1>
             <p className="text-sm text-gray-600">{shop.name}</p>
           </div>
           <div className="flex items-center gap-1">
             {can(account, "viewReports") && (
-              <Link to="/shop/reports" className="flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-stone-300 bg-white text-sm font-medium text-gray-800 hover:bg-stone-50">
+              <Link to="/shop/reports" className="flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-stone-300 bg-white text-sm font-medium text-gray-800 whitespace-nowrap hover:bg-stone-50">
                 <ChartColumn size={18} aria-hidden="true" /> Full report
               </Link>
+            )}
+            {data && (
+              <button type="button" onClick={() => setArranging((on) => !on)} aria-pressed={arranging}
+                aria-label="Arrange the dashboard" title="Arrange the dashboard"
+                className={`w-11 h-11 flex items-center justify-center rounded-md hover:bg-gray-100 ${arranging ? "bg-orange-100 text-orange-800" : "text-gray-600"}`}>
+                <LayoutDashboard size={20} />
+              </button>
             )}
             {data && seesMoney && (
               <button type="button" onClick={toggleHidden} aria-pressed={!hidden}
@@ -173,21 +186,24 @@ const DashboardPage = () => {
 
         {data && (
           <div className="space-y-5">
+            <Board storageKey={`dashboardLayout:${userId}`} arranging={arranging} onDone={() => setArranging(false)} blocks={[
+              { id: "needs", title: "Needs action", wide: true, render: (wide) => (
             <section aria-label="Needs action">
               <div className="flex items-center gap-2 mb-2">
                 <h2 className="font-semibold text-gray-800">Needs action</h2>
                 <InfoTip label="Needs action">These are the orders that need you today. A card shows only when there is something to do. Tap a card to open those orders.</InfoTip>
               </div>
               {cards.length ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">{cards}</div>
+                <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${wide ? "lg:grid-cols-4" : ""}`}>{cards}</div>
               ) : (
                 <p role="status" className="bg-white border border-stone-200 rounded-lg p-4 text-sm text-gray-700">
                   All clear. Nothing needs action right now.
                 </p>
               )}
             </section>
-
-            <section aria-label="Numbers" className={`grid grid-cols-2 gap-3 ${seesMoney ? "lg:grid-cols-5" : "lg:grid-cols-3"}`}>
+              ) },
+              { id: "numbers", title: "Numbers", wide: true, render: (wide) => (
+            <section aria-label="Numbers" className={`grid grid-cols-2 gap-3 ${wide ? (seesMoney ? "lg:grid-cols-5" : "lg:grid-cols-3") : ""}`}>
               <Tile label="Orders today" value={data.today.orders} note={compare(data.today.orders, data.yesterday.orders, "yesterday")}
                 tip="How many orders were created today. The line below compares it with yesterday (the whole day)." />
               <Tile label="Orders, last 7 days" value={data.last7.orders} note={compare(data.last7.orders, data.previous7.orders, "the 7 days before")}
@@ -203,31 +219,37 @@ const DashboardPage = () => {
                 </>
               )}
             </section>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Section title={`Orders per day (last ${data.days} days)`} tip="One bar for each day: how many orders were created that day. A taller bar is a busier day. Point at a bar to see the day and the number. The line below the chart gives the total and the busiest day.">
+              ) },
+              { id: "perDay", title: "Orders per day", render: () => (
+                <Section title={`Orders per day (last ${data.days} days)`} tip="One bar for each day: how many orders were created that day. A taller bar is a busier day. Point at a bar to see the day and the number. The line below the chart gives the total and the busiest day.">
                 <DayBars points={data.perDay} field="orders" label="Orders per day" formatValue={(v) => `${v}`} />
               </Section>
-              {seesMoney && (
+              ) },
+              seesMoney && { id: "salesPerDay", title: "Sales per day", render: () => (
                 <Section title={`Sales per day (last ${data.days} days)`} tip="One bar for each day: the total amount of the orders created that day, cancelled orders left out. Point at a bar to see the day and the amount.">
                   {hidden ? (
                     <p className="text-sm text-gray-600">Amounts are hidden. Use the eye at the top to show them.</p>
                   ) : (
-                    <DayBars points={data.perDay} field="sales" label="Sales per day" formatValue={rupees} />
+                    <DayBars points={data.perDay} field="sales" label="Sales per day" formatValue={rupees} color="#15803d" />
                   )}
                 </Section>
-              )}
-              <Section title="Orders by status" tip="Of the orders created in the last 30 days, how many are in each status right now. It shows where your orders are waiting.">
+              ) },
+              { id: "status", title: "Orders by status", render: () => (
+                <Section title="Orders by status" tip="Of the orders created in the last 30 days, how many are in each status right now. It shows where your orders are waiting.">
                 <NameBars
                   rows={data.byStatus.map((s) => ({ name: s.status, count: s.count }))}
                   valueOf={(r) => r.count}
+                  barClass={(r) => COLOR_OPTIONS[resolveStatusColors(shop)[r.name]?.color]?.swatch}
                   empty="No orders in the last 30 days."
                 />
               </Section>
-              <Section title="Top products (by quantity)" tip="The 5 products ordered the most in the last 30 days, counted by quantity. Cancelled orders are left out. Only orders made with products from your Products list are counted. Old orders typed as free text are not.">
-                <NameBars rows={data.topProducts} valueOf={(r) => r.quantity} empty="No products on orders in the last 30 days." />
+              ) },
+              { id: "products", title: "Top products", render: () => (
+                <Section title="Top products (by quantity)" tip="The 5 products ordered the most in the last 30 days, counted by quantity. Cancelled orders are left out. Only orders made with products from your Products list are counted. Old orders typed as free text are not.">
+                <NameBars rows={data.topProducts} valueOf={(r) => r.quantity} barClass={(r, i) => PRODUCT_BARS[i % PRODUCT_BARS.length]} empty="No products on orders in the last 30 days." />
               </Section>
-            </div>
+              ) },
+            ].filter(Boolean)} />
             <p className="text-xs text-gray-600">
               Charts show orders made in the last {data.days} days. <Link to="/shop/orders" className="underline">Go to all orders</Link>
             </p>

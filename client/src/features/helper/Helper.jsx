@@ -274,7 +274,7 @@ const Helper = ({ kind }) => {
     const self = brain.current;
     if (self.tip || self.walking) return;
     // but never in the middle of a celebration
-    setMood((now) => (now === "party" ? now : "walk"));
+    setMood((now) => (now === "party" || now === "sleep" ? now : "walk"));
     self.later(() => !self.tip && !self.walking && setMood((now) => (now === "walk" ? "happy" : now)), 1100);
   }, [corner]);
 
@@ -370,7 +370,21 @@ const Helper = ({ kind }) => {
       setTip({ ...open });
     };
 
+    // the tab is not on screen: drop everything and sleep in the nest. It wakes
+    // when someone moves again after coming back
+    const onVisibility = () => {
+      self.lastActive = Date.now();
+      self.lastStroll = Date.now();
+      if (!document.hidden) return;
+      self.closeTip();
+      self.endStroll();
+      setMenu(false);
+      self.cancelMood();
+      setMood("sleep");
+    };
+
     const watch = setInterval(() => {
+      if (document.hidden) return;
       // (the corner can change while it is out, too)
       self.lookAround();
       if (self.walking) {
@@ -384,7 +398,7 @@ const Helper = ({ kind }) => {
       }
       const quiet = Date.now() - self.lastActive;
       // "Calm", or a device set to less motion: no wandering at all
-      if (calm() || getCalm() || document.hidden || document.querySelector('[aria-modal="true"], .helper-menu')) return;
+      if (calm() || getCalm() || document.querySelector('[aria-modal="true"], .helper-menu')) return;
       const level = quiet > PLAY_AFTER ? 1 : 0;
       const every = level ? self.pause || IDLE_EVERY : ACTIVE_EVERY;
       // not in the middle of typing a word
@@ -394,6 +408,7 @@ const Helper = ({ kind }) => {
 
     const passive = { capture: true, passive: true };
     document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("focusout", onFocusOut);
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("input", onInput, true);
@@ -420,6 +435,7 @@ const Helper = ({ kind }) => {
       self.timers.clear();
       self.closeTip();
       document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("input", onInput, true);

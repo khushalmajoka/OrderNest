@@ -13,13 +13,19 @@ import com.ordernest.server.config.AppSettings;
 public class BusinessDay {
 
     private final DateTimeFormatter format;
+    private final ZoneId zone;
 
     public BusinessDay(AppSettings settings) {
-        this.format = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneId.of(settings.timeZone()));
+        this.zone = ZoneId.of(settings.timeZone());
+        this.format = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(zone);
     }
 
     public String stamp(Instant moment) {
         return format.format(moment);
+    }
+
+    public ZoneId zone() {
+        return zone;
     }
 
     public String today() {

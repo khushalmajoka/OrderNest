@@ -5,6 +5,7 @@ import ModalShell, { inputClass } from "../../../common/components/ModalShell";
 import ExecutivePicker from "../../../common/components/ExecutivePicker";
 import SavedLabel from "../../../common/components/SavedLabel";
 import ProductTiles from "./ProductTiles";
+import OrderNumberField, { useOrderNumber } from "./OrderNumberField";
 import { customerFrom, soldCounts } from "../utils/newOrder";
 import { rupees } from "../utils/money";
 import { getErrorMessage } from "../../../common/utils/api";
@@ -60,6 +61,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [made, setMade] = useState(null);
+  const number = useOrderNumber();
   const mainBox = useRef(null);
   const nextButton = useRef(null);
   const body = useRef(null);
@@ -72,7 +74,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
   const productText = lines.length ? lines.map((l) => `${productLabel(l.product)} × ${l.quantity}`).join(", ") : text.trim();
   const steps = ["phone", ...(known?.name && !askName ? [] : ["name"]), "products", "delivery", "money", "finish"];
   const at = Math.max(0, steps.indexOf(current));
-  const dirty = !made && (notes !== "" || phone !== "" || name !== "" || lines.length > 0 || text.trim() !== "");
+  const dirty = !made && (number.changed || notes !== "" || phone !== "" || name !== "" || lines.length > 0 || text.trim() !== "");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -157,6 +159,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
       notes: notes.trim(),
       status: "Order Received",
       expectedDeliveryDate: date,
+      ...number.fields(),
       ...(lines.length
         ? {
             lines: lines.map((l) => ({
@@ -196,6 +199,8 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
     if (wrong) return void toast.error(wrong);
     if (at === steps.length - 1) {
       if (!executive) return void toast.error("Please choose the order executive.");
+      if (number.problem()) return void toast.error(number.problem());
+      if (!number.confirm()) return undefined;
       return void create();
     }
     setCurrent(steps[at + 1]);
@@ -215,6 +220,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
     setAdvance("");
     setDate("");
     setNotes("");
+    number.reset();
   };
 
   // the same products as the last order, as they are sold today
@@ -377,6 +383,7 @@ const QuickOrder = ({ shop, defaultExecutive = "", canSeePrices = true, onClose,
 
       {/* stays loaded from the start, so the name is already chosen at the last step */}
       <div className={last ? "space-y-3" : "hidden"}>
+        <OrderNumberField order={number} />
         <div>
           <p className="text-sm font-medium text-gray-700 mb-1">Expected delivery date <span className="font-normal text-gray-500">(optional)</span></p>
           <div className="flex flex-wrap gap-2 mb-2">

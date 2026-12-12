@@ -175,4 +175,40 @@ class OrdersApiTest {
                 "{\"orderId\":\"" + made.get("orderId").stringValue() + "\",\"phone\":\"9876543210\"}").body().get("orders");
         assertFalse(tracked.get(0).has("notes"));
     }
+
+    @Test
+    void aNumberFromAPaperSlipCanBeTypedAndTheCounterOnlyMovesForward() throws Exception {
+        assertEquals(1, send("GET", "/api/orders/next-number", HELPER, null).body().get("next").intValue());
+        // jump ahead: a new order, counting goes on from there
+        assertTrue(create(HELPER, "{\"item\":\"x\",\"total\":1,\"orderNumber\":500}").get("orderId").stringValue().contains("-500-"));
+        assertEquals(501, send("GET", "/api/orders/next-number", OWNER, null).body().get("next").intValue());
+        // an older slip, with its own day: the counter stays
+        JsonNode old = create(HELPER,
+                "{\"item\":\"y\",\"total\":1,\"orderNumber\":\"487\",\"orderDate\":\"2026-01-05\",\"status\":\"Delivered\"}");
+        assertEquals("ORD-20260105-487-1", old.get("orderId").stringValue());
+        assertTrue(old.get("createdAt").stringValue().startsWith("2026-01-0"));
+        assertEquals("Delivered", old.get("status").stringValue());
+        assertTrue(create(OWNER, "{\"item\":\"z\",\"total\":1}").get("orderId").stringValue().contains("-501-"));
+        // a used number is refused, whatever day it was
+        Answer used = send("POST", "/api/orders/create", OWNER, "{\"item\":\"x\",\"total\":1,\"orderNumber\":487}");
+        assertEquals(409, used.status());
+        assertTrue(used.body().get("message").stringValue().contains("ORD-20260105-487-1"));
+        for (String wrong : List.of("\"orderNumber\":0", "\"orderNumber\":\"12a\"", "\"orderNumber\":9,\"orderDate\":\"2999-01-01\"",
+                "\"orderNumber\":9,\"orderDate\":\"soon\"")) {
+            assertEquals(400, send("POST", "/api/orders/create", OWNER, "{\"item\":\"x\",\"total\":1," + wrong + "}").status(), wrong);
+        }
+    }
+
+    @Test
+    void onlyTheAdminSetsTheNextNumberAndUsedNumbersAreSkipped() throws Exception {
+        assertEquals(403, send("PUT", "/api/orders/next-number", HELPER, "{\"next\":10}").status());
+        create(OWNER, "{\"item\":\"x\",\"total\":1,\"orderNumber\":11}");
+        assertEquals(409, send("PUT", "/api/orders/next-number", OWNER, "{\"next\":11}").status());
+        assertEquals(400, send("PUT", "/api/orders/next-number", OWNER, "{}").status());
+        assertEquals(200, send("PUT", "/api/orders/next-number", OWNER, "{\"next\":10}").status());
+        assertTrue(create(OWNER, "{\"item\":\"x\",\"total\":1}").get("orderId").stringValue().contains("-10-"));
+        // 11 is taken: it is stepped over
+        assertEquals(12, send("GET", "/api/orders/next-number", OWNER, null).body().get("next").intValue());
+        assertTrue(create(OWNER, "{\"item\":\"x\",\"total\":1}").get("orderId").stringValue().contains("-12-"));
+    }
 }

@@ -13,6 +13,7 @@ import CleanNamesCard from "../components/CleanNamesCard";
 import CloseOldOrdersCard from "../components/CloseOldOrdersCard";
 import OrderStatusesCard from "../components/OrderStatusesCard";
 import WhatsAppPromptCard from "../components/WhatsAppPromptCard";
+import NextOrderNumberCard from "../components/NextOrderNumberCard";
 import NeedsReviewCard from "../components/NeedsReviewCard";
 import SharePictureCard from "../components/SharePictureCard";
 import SkuSettingsCard from "../components/SkuSettingsCard";
@@ -100,6 +101,7 @@ const Settings = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                     <div className="space-y-6 min-w-0">
                       <OrderStatusesCard shop={shop} onSaved={reload} />
+                      <NextOrderNumberCard />
                       <NeedsReviewCard shop={shop} onSaved={reload} />
                       <AmountsPrivacyCard />
                     </div>

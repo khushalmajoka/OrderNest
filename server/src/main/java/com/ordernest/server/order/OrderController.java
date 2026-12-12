@@ -25,6 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.ReturnDocument;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import com.ordernest.server.common.BusinessDay;
+import org.springframework.web.bind.annotation.GetMapping;
 import com.ordernest.server.activity.ActivityLog;
 import com.ordernest.server.activity.ActivityLog.Change;
 import com.ordernest.server.common.ApiException;
@@ -58,16 +64,18 @@ class OrderController {
     private final MongoTemplate mongo;
     private final OrderLines orderLines;
     private final OrderNumbers numbers;
+    private final BusinessDay day;
     private final OwnNames ownNames;
     private final ActivityLog activity;
     private final UsageRecorder usage;
 
-    OrderController(MongoTemplate mongo, OrderLines orderLines, OrderNumbers numbers, OwnNames ownNames, ActivityLog activity,
+    OrderController(MongoTemplate mongo, OrderLines orderLines, OrderNumbers numbers, BusinessDay day, OwnNames ownNames, ActivityLog activity,
             UsageRecorder usage) {
         this.mongo = mongo;
         this.ownNames = ownNames;
         this.orderLines = orderLines;
         this.numbers = numbers;
+        this.day = day;
         this.activity = activity;
         this.usage = usage;
     }
@@ -109,10 +117,22 @@ class OrderController {
             }
         }
 
+        requireAllowedStatus(body.get("status"));
+        // a number from a paper slip, and for an older one the day it was taken
+        Long typed = typedNumber(body.get("orderNumber"));
+        LocalDate taken = typed == null ? null : takenOn(body.get("orderDate"));
+        if (typed != null) {
+            String holder = numbers.holder(shop.id(), List.of(typed));
+            if (holder != null) {
+                throw ApiException.message(409, "Order number " + typed + " is already used by " + holder + ".");
+            }
+        }
+
         Document order = null;
         for (int attempt = 0; attempt < 5 && order == null; attempt++) {
-            String orderId = numbers.reserve(shop.id(), 1).getFirst();
-            requireAllowedStatus(body.get("status"));
+            String orderId = typed == null ? numbers.reserve(shop.id(), 1).getFirst()
+                    : numbers.claim(shop.id(), typed,
+                            taken == null ? day.today() : taken.format(DateTimeFormatter.BASIC_ISO_DATE));
             // shop and user always come from the login, never from the screen
             Document made = new Document("_id", new ObjectId()).append("orderId", orderId)
                     .append("shop", shop.id()).append("userId", account.id());
@@ -131,7 +151,12 @@ class OrderController {
             if (lines != null) {
                 made.append("lines", lines);
             }
-            stamp(made, new Date());
+            Date now = new Date();
+            stamp(made, now);
+            if (taken != null) {
+                // made to look entered on that day, so reports count it there
+                made.put("createdAt", Date.from(taken.atTime(LocalTime.now(day.zone())).atZone(day.zone()).toInstant()));
+            }
             try {
                 order = mongo.insert(made, COLLECTION);
             } catch (DuplicateKeyException e) {
@@ -154,6 +179,64 @@ class OrderController {
         answer.put("message", "Order created");
         answer.put("order", OrderViews.forAccount(account, order));
         return answer;
+    }
+
+    @NeedsShop
+    @Needs(Permission.CREATE_ORDERS)
+    @GetMapping("/next-number")
+    Map<String, Object> nextNumber(CurrentShop shop) {
+        return Map.of("next", numbers.next(shop.id()));
+    }
+
+    @NeedsShop
+    @AdminOnly
+    @PutMapping("/next-number")
+    Map<String, Object> setNextNumber(Account account, CurrentShop shop, HttpServletRequest request) {
+        Long next = typedNumber(RequestBodies.of(request).get("next"));
+        if (next == null) {
+            throw ApiException.message(400, "Please enter the next order number.");
+        }
+        String holder = numbers.holder(shop.id(), List.of(next));
+        if (holder != null) {
+            throw ApiException.message(409, "Order number " + next + " is already used by " + holder + ".");
+        }
+        long before = numbers.next(shop.id());
+        numbers.continueFrom(shop.id(), next);
+        record(account, shop, "order.number", "", "Set the next order number to " + next + " (it was " + before + ")", List.of());
+        return Map.of("next", next);
+    }
+
+    /** null when none was sent; a whole number from 1 to 9999999 otherwise. */
+    private static Long typedNumber(JsonNode sent) {
+        if (sent == null || sent.isNull()) {
+            return null;
+        }
+        String text = sent.isString() || sent.isNumber() ? JsText.trim(JsValue.string(sent)) : "";
+        if (text.isEmpty()) {
+            return null;
+        }
+        if (!text.matches("[1-9][0-9]{0,6}")) {
+            throw ApiException.message(400, "The order number must be a whole number from 1 to 9999999.");
+        }
+        return Long.valueOf(text);
+    }
+
+    /** The day an older order was taken, "2026-12-05"; null means today. */
+    private LocalDate takenOn(JsonNode sent) {
+        if (sent == null || sent.isNull() || (sent.isString() && sent.stringValue().isEmpty())) {
+            return null;
+        }
+        LocalDate date;
+        try {
+            date = LocalDate.parse(sent.isString() ? sent.stringValue() : "");
+        } catch (DateTimeParseException e) {
+            throw ApiException.message(400, "The order date is not a valid date.");
+        }
+        LocalDate today = LocalDate.now(day.zone());
+        if (date.isAfter(today) || date.getYear() < 2000) {
+            throw ApiException.message(400, "The order date cannot be in the future.");
+        }
+        return date.equals(today) ? null : date;
     }
 
     @NeedsShop

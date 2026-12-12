@@ -11,6 +11,7 @@ import { nameProblem, isOwnNameAnswer, confirmOwnName } from "../utils/customerN
 import ModalShell, { Field, inputClass, mayClose } from "./ModalShell";
 import SavedLabel from "./SavedLabel";
 import ExecutivePicker from "./ExecutivePicker";
+import OrderNumberField, { useOrderNumber } from "../../features/orders/components/OrderNumberField";
 import LinesEditor from "../../features/products/components/LinesEditor";
 import { helperCheer, helperTip } from "../../features/helper/signals";
 import { linesTotal, productLabel } from "../../features/products/utils/productOptions";
@@ -36,6 +37,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
   const [loading, setLoading] = useState(false);
   // The products picked from the shop's list (optional): [{ product, quantity }]
   const [lines, setLines] = useState([]);
+  const number = useOrderNumber();
   // What is typed in the product box. With no product picked, this text is the
   // order's product (a shop need not keep a product list to take orders)
   const [typed, setTyped] = useState("");
@@ -52,7 +54,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
   };
 
   // Anything typed yet? Then tapping outside or Escape will not close the window
-  const dirty = JSON.stringify(formData) !== JSON.stringify(initial) || lines.length > 0 || typed.trim() !== "";
+  const dirty = number.changed || JSON.stringify(formData) !== JSON.stringify(initial) || lines.length > 0 || typed.trim() !== "";
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -101,6 +103,9 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
     if (lines.length && typed.trim()) return aboutProduct(`"${typed.trim()}" is not added yet. Pick it from the list, or clear that box.`);
     if (lines.some((l) => !(Number(l.quantity) > 0))) return toast.error("Please enter the quantity (more than 0) for each product.");
 
+    if (number.problem()) return toast.error(number.problem());
+    if (!number.confirm()) return undefined;
+
     setLoading(true);
 
     const token = localStorage.getItem("token");
@@ -110,6 +115,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
         {
           ...extra,
           ...formData,
+          ...number.fields(),
           item: lines.length ? formData.item : typed.trim(),
           ...(lines.length
             ? {
@@ -159,6 +165,8 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
       onClose={onClose}
       onSubmit={handleSubmit}
     >
+      <OrderNumberField order={number} />
+
       <p className="text-sm font-medium text-gray-800">Product <span className="font-normal text-gray-500">(choose from your products, or just type it)</span></p>
       <LinesEditor
         lines={lines}

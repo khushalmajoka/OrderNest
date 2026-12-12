@@ -3,7 +3,7 @@
 // To announce a new update later: change WHATS_NEW_VERSION (any new text) and
 // edit the list below. Everyone then sees the popup once more.
 // An item with highlight: true is shown in an orange box at the top.
-export const WHATS_NEW_VERSION = "2026-12-arrange";
+export const WHATS_NEW_VERSION = "2026-12-numbers";
 
 // Every version so far, oldest first. Each item says in which one it was added ("since").
 // Someone who already read an earlier version is shown only the items added after it;
@@ -23,9 +23,16 @@ export const WHATS_NEW_RELEASES = [
   "2026-12-helper",
   "2026-12-new-order",
   "2026-12-arrange",
+  "2026-12-numbers",
 ];
 
 export const WHATS_NEW_ITEMS = [
+  {
+    highlight: true,
+    title: "Order numbers to match your paper slips",
+    since: "2026-12-numbers",
+    text: "A new order now shows its Order number, already filled in. If your paper slip has another number, type it. A higher number: the counting goes on from there. A lower number is an older order: the app asks the day it was taken and its status, so it is counted on that day. The owner can set the Next order number in Settings, Orders.",
+  },
   {
     highlight: true,
     title: "Arrange your Dashboard",

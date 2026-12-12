@@ -3,14 +3,16 @@ import { ArrowLeft } from "lucide-react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import { useBackToClose } from "../hooks/useBackToClose";
 
 // The frame of a form window (Create / Edit order): dark backdrop, white card,
 // title with a back arrow.
 //
 // Closing rules, so typed text is never lost by accident:
-//  - the back-arrow and Cancel buttons always close it (the caller does that);
+//  - the back-arrow, the Cancel button and the phone's Back button close it, but
+//    ask first when something has been typed or changed (`dirty`);
 //  - tapping the dark area or pressing Escape closes it ONLY while nothing has
-//    been typed or changed (`dirty` is false).
+//    been typed or changed.
 // It also locks the page behind it from scrolling, moves the keyboard focus into
 // the window, and keeps Tab inside it.
 // The date box and its calendar come from a library with its own colours:
@@ -19,6 +21,9 @@ const darkDates = createTheme({ palette: { mode: "dark", primary: { main: "#fb92
 const DateColours = ({ children }) =>
   document.documentElement.dataset.theme === "dark" ? <ThemeProvider theme={darkDates}>{children}</ThemeProvider> : children;
 
+// Asked before typed text is thrown away
+export const mayClose = (dirty) => !dirty || window.confirm("Close without saving? What you typed will be lost.");
+
 // wide: a bigger window for forms with a lot in them (the product form)
 const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false }) => {
   const formRef = useRef(null);
@@ -26,6 +31,17 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false })
   // Escape listener always sees the newest values without re-attaching
   const latest = useRef({ dirty, onClose });
   latest.current = { dirty, onClose };
+
+  useBackToClose(titleId, () => {
+    // Back with the calendar open closes only the calendar
+    if (document.querySelector(".MuiPickersPopper-root, .MuiDialog-root")) {
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      return false;
+    }
+    if (!mayClose(latest.current.dirty)) return false;
+    latest.current.onClose();
+    return true;
+  });
 
   // Lock the page behind the window; put focus inside it (the card itself,
   // so no keyboard pops up on a phone)
@@ -95,7 +111,7 @@ const ModalShell = ({ title, dirty, onClose, onSubmit, children, wide = false })
         <div className="relative">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => mayClose(dirty) && onClose()}
             aria-label="Close"
             className="absolute -left-1 sm:left-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-md text-gray-600 hover:text-black hover:bg-gray-100"
           >

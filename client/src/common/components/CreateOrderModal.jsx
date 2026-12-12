@@ -8,7 +8,7 @@ import { fromDateString, toDateString } from "../utils/dateUtils";
 import { getErrorMessage } from "../utils/api";
 import { cleanPhone } from "../utils/phone";
 import { nameProblem, isOwnNameAnswer, confirmOwnName } from "../utils/customerName";
-import ModalShell, { Field, inputClass } from "./ModalShell";
+import ModalShell, { Field, inputClass, mayClose } from "./ModalShell";
 import SavedLabel from "./SavedLabel";
 import ExecutivePicker from "./ExecutivePicker";
 import LinesEditor from "../../features/products/components/LinesEditor";
@@ -153,7 +153,8 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
   return (
     <ModalShell
       title="Create New Order"
-      dirty={dirty}
+      // once saved there is nothing left to lose
+      dirty={dirty && !done}
       onClose={onClose}
       onSubmit={handleSubmit}
     >
@@ -282,7 +283,7 @@ const CreateOrderModal = ({ shopId, onClose, onOrderCreated, defaultExecutive = 
       <div className="flex justify-end gap-2 pt-2">
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => mayClose(dirty && !done) && onClose()}
           className="px-4 py-2 border rounded hover:bg-gray-100"
         >
           Cancel

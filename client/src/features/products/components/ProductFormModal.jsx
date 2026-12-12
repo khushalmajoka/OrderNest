@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Plus, Trash2 } from "lucide-react";
-import ModalShell, { Field, inputClass } from "../../../common/components/ModalShell";
+import ModalShell, { Field, inputClass, mayClose } from "../../../common/components/ModalShell";
 import { getErrorMessage } from "../../../common/utils/api";
 import { DIM_UNITS, PRICE_UNITS, SIZE_KINDS, WEIGHT_UNITS } from "../utils/productOptions";
 import { uploadPicture } from "../utils/pictures";
@@ -19,24 +19,27 @@ const headers = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}
 const num = "w-full border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-orange-400";
 
 let counter = 0;
-const newRow = () => ({
-  key: `new${(counter += 1)}`,
-  id: null,
-  kind: "none",
-  weight: "",
-  weightUnit: "kg",
-  length: "",
-  breadth: "",
-  height: "",
-  dimUnit: "inch",
-  text: "",
-  price: "",
-  priceUnit: "piece",
-  sku: "",
-  skuOrig: "",
-  removed: false,
-  orig: "",
-});
+// an empty size line; "orig" is how it looked before anything was typed
+const newRow = () => {
+  const row = {
+    key: `new${(counter += 1)}`,
+    id: null,
+    kind: "none",
+    weight: "",
+    weightUnit: "kg",
+    length: "",
+    breadth: "",
+    height: "",
+    dimUnit: "inch",
+    text: "",
+    price: "",
+    priceUnit: "piece",
+    sku: "",
+    skuOrig: "",
+    removed: false,
+  };
+  return { ...row, orig: snap(row) };
+};
 
 // what can be changed in a size line (to know if it was changed)
 const snap = (r) => JSON.stringify([r.kind, r.weight, r.weightUnit, r.length, r.breadth, r.height, r.dimUnit, r.text, r.price, r.priceUnit, r.sku]);
@@ -257,7 +260,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
 
   const dirty =
     form.name !== initial.name || form.categories.join() !== initial.categories.join() || form.notes !== initial.notes || form.inCatalog !== initial.inCatalog || form.onlyHere !== initial.onlyHere || form.hidePrice !== initial.hidePrice || pending.length > 0 ||
-    rows.length !== initial.rows.length || rows.some((r) => r.removed || (!r.id && !(copyOf && r.orig)) || snap(r) !== r.orig);
+    rows.length !== initial.rows.length || rows.some((r) => r.removed || snap(r) !== r.orig);
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   // the products already in the list: used for the hint under the name (the page works without it)
@@ -547,7 +550,7 @@ const ProductFormModal = ({ family, copyOf = null, sizes = [], canSetPrice, cate
       </div>
 
       <div className="flex gap-2 pt-1">
-        <button type="button" onClick={onClose} className="flex-1 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+        <button type="button" onClick={() => mayClose(dirty) && onClose()} className="flex-1 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
           Cancel
         </button>
         <button type="submit" disabled={saving} className="flex-1 px-4 py-2 rounded-lg bg-orange-700 text-white font-medium hover:bg-orange-800 disabled:opacity-60">
